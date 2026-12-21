@@ -2,7 +2,7 @@
 
 ## Yerel test sonuçları
 
-21 Aralık 2026 tarihinde Windows 11 Pro 26H2, x64, Windows PowerShell 5.1 ve .NET Framework 4.8.1 ile tek bir fiziksel internet bağlantısında ölçüldü. Sonuçlar bu ortama aittir.
+21 Aralık 2026 tarihinde Windows 11 Pro 26H2, x64, Windows PowerShell 5.1 ve .NET Framework 4.8.1 ile tek bir fiziksel internet bağlantısında ölçüldü. Sonuçlar bu ortama aittir. Yedi hedefli ölçümlerde mevcut kurulumun Discord ve Roblox profilleri açıktı. Yeni kurulum yalnızca dört Discord adresini sınar.
 
 | Deneme | Gözlem |
 | --- | --- |
@@ -21,7 +21,8 @@
 | Adres bulma | Açık bir HTTPS bağlantısından `www.iana.org` bulundu. DNS önbelleğine erişimi kısıtlı oturumda isteğe bağlı izin düğmesi ve bağlantı yapıştırma sınandı. |
 | Yeni kayıtla bağlantı | Panelin oluşturduğu geçici ayarlar, test için ayrı bir yerel adreste çalıştırılan motorla DNS yanıtı ve HTTPS 200 verdi. Kurulu hizmetin ayarları değiştirilmedi. |
 | Bildirim alanı | X ile gizleme, simgeye tıklayarak taslağı geri getirme, menüden açma ve panelden çıkma sınandı. Kurulu başlatıcı pencereyi aynı işlemde geri açtı. Hizmet yeniden başlamadı. |
-| Çekirdek | 32 ve 64 bit süreçlerde ayrı ayrı 146 kontrol ve 250 bozuk girdi örneği geçti. İki farklı kodlamada geçici `hosts` dosyasının baytları korundu. |
+| İlk kurulum ve güncelleme | Geçici ayarlarla yeni panelde yalnızca Discord göründü. Roblox elle eklenip kaldırıldı. Eski ayarlarda Roblox anahtarı açık ve kapalı durumlarda korundu. |
+| Çekirdek | 32 ve 64 bit süreçlerde ayrı ayrı 155 kontrol ve 250 bozuk girdi örneği geçti. İki farklı kodlamada geçici `hosts` dosyasının baytları korundu. |
 
 Aşağıdaki süreler 5 gerçek HTTPS isteğinin ortancasıdır. Ortam, sunucu ve önbelleğe göre değişir. Oyun gecikmesi veya paket kaybı ölçümü değildir.
 
@@ -64,7 +65,7 @@ Aşağıdaki komutlar internet bağlantısı gerektirir. İlk iki komutu kurulum
 .\tests\Resolvers.ps1
 ```
 
-Kurulumdan sonra iki hazır profil açıkken uygulanabilecek kontroller aşağıdadır. Her betiği ayrı bir Windows PowerShell sürecinde çalıştırmak, yüklenmiş .NET derlemelerinin başka bir kontrolün sonucunu etkilemesini önler.
+Kurulumdan sonra Discord yönlendirmesi açıkken aşağıdaki kontrolleri çalıştırabilirsiniz. `Services.ps1` eski Roblox profili de etkinse Roblox hizmetlerini ayrıca sınar. Her betiği ayrı bir Windows PowerShell sürecinde çalıştırmak, yüklenmiş .NET derlemelerinin başka bir kontrolün sonucunu etkilemesini önler.
 
 ```powershell
 powershell.exe -NoProfile -File .\tests\Network.ps1 -Scope Installed -Repeat 5
@@ -74,4 +75,4 @@ powershell.exe -NoProfile -STA -File .\tests\Tray.ps1 -Installed
 powershell.exe -NoProfile -File .\tests\App.ps1
 ```
 
-`Services.ps1` hesap veya oturum bilgisi kullanmaz. `Panel.ps1` test listelerini geçici klasöre yazar, sistem profillerini uygulamaz. `-Installed` kurulu paneli seçer. Bu seçenek olmadan kaynak dizinindeki panel, kurulu motorla sınanır. `-CheckSuggestions` bir HTTPS bağlantısı açar. DNS önbelleği kısıtlıysa izin seçeneğini ve elle eklemeyi kontrol eder. `App.ps1` küçük bir yerel test istemcisi derler ve ana işlem ile alt işlemin bağlantı kapsamını kontrol eder. `Resolvers.ps1` yalnızca kendi test sürecindeki sunucu listesini geçici olarak değiştirir. ISS kesintisini veya tüm ağ topolojilerini simüle etmez.
+`Services.ps1` hesap veya oturum bilgisi kullanmaz. `Panel.ps1` test listelerini geçici klasöre yazar, sistem profillerini uygulamaz. `-Installed` kurulu paneli seçer. Bu seçenek olmadan kaynak dizinindeki panel ve `Build.ps1` ile derlenen motor sınanır. `-CheckSuggestions` bir HTTPS bağlantısı açar. DNS önbelleği kısıtlıysa izin seçeneğini ve elle eklemeyi kontrol eder. `App.ps1` küçük bir yerel test istemcisi derler ve ana işlem ile alt işlemin bağlantı kapsamını kontrol eder. `Resolvers.ps1` yalnızca kendi test sürecindeki sunucu listesini geçici olarak değiştirir. ISS kesintisini veya tüm ağ topolojilerini simüle etmez.

@@ -205,11 +205,7 @@ function Invoke-JosqueChange {
         if ($next.Hosts -and -not $previous.Hosts -and -not $UseHosts) { throw 'hosts için ayrıca onay verin.' }
     } elseif ($Action -ne 'Uninstall') {
         if ($existing) { $next = [Settings]::Parse($saved) }
-        else {
-            $next = [Settings]::Parse('{"Discord":true,"Roblox":true,"Active":true,"Mode":"auto","Hosts":false,"Sites":[]}')
-            $next.Hosts = [bool]$UseHosts
-            $next.Active = -not $StartPaused
-        }
+        else { $next = [Settings]::NewInstallation((-not $StartPaused),[bool]$UseHosts) }
     }
 
     Assert-JosqueRules $previous $next

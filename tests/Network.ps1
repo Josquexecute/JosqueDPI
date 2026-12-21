@@ -9,10 +9,11 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $exe = if ($Scope -eq 'Installed') { Join-Path $env:ProgramFiles 'JosqueDPI\JosqueDPI.exe' } else { Join-Path $root 'bin\JosqueDPI.exe' }
 [void][Reflection.Assembly]::Load([IO.File]::ReadAllBytes($exe))
-$config = if ($Scope -eq 'Installed') { [IO.File]::ReadAllText((Join-Path $env:ProgramData 'JosqueDPI\settings.json')) } else {
-    '{"Discord":true,"Roblox":true,"Active":true,"Hosts":false,"Mode":"auto","Sites":[]}'
+$settings = if ($Scope -eq 'Installed') {
+    [Settings]::Parse([IO.File]::ReadAllText((Join-Path $env:ProgramData 'JosqueDPI\settings.json')))
+} else {
+    [Settings]::NewInstallation($true,$false)
 }
-$settings = [Settings]::Parse($config)
 $local = [JosqueRoutes]::Address
 if ($Scope -eq 'Installed' -and -not $settings.Active) { throw 'Önce JosqueDPI yönlendirmesini başlatın.' }
 $outside = @('www.iana.org','www.microsoft.com','www.mozilla.org') | Where-Object { -not [JosqueRoutes]::Matches($_,$settings.Namespaces()) } | Select-Object -First 1

@@ -151,7 +151,9 @@ if ($Setup) {
     return
 }
 
-[void][Reflection.Assembly]::Load([IO.File]::ReadAllBytes($Exe))
+$panelEngine = Join-Path $PSScriptRoot 'bin\JosqueDPI.exe'
+if ($PSScriptRoot -eq $InstallDir -or -not (Test-Path -LiteralPath $panelEngine)) { $panelEngine = $Exe }
+[void][Reflection.Assembly]::Load([IO.File]::ReadAllBytes($panelEngine))
 $ui.Version.Text = 'Sürüm ' + [JosqueProxy]::Version
 $ui.Method.ItemsSource = [string[]](@('Otomatik') + [JosqueProxy]::Strategies)
 $script:Loading = $true
@@ -214,7 +216,8 @@ function Read-Configuration {
         $settingsText = [IO.File]::ReadAllText($SettingsFile)
         $script:Config = [Settings]::Parse($settingsText)
         $ui.Discord.IsChecked = $script:Config.Discord
-        $ui.Roblox.IsChecked = $script:Config.Roblox
+        $ui.RobloxRow.Visibility = if ($null -eq $script:Config.Roblox) { 'Collapsed' } else { 'Visible' }
+        $ui.Roblox.IsChecked = [bool]$script:Config.Roblox
         $ui.UseHosts.IsChecked = $script:Config.Hosts
         $ui.Method.SelectedItem = if ($script:Config.Mode -eq 'auto') { 'Otomatik' } else { $script:Config.Mode }
         # Anahtarlar, kullanıcı Uygula'ya basana kadar kayıtlı ayarları değiştirmemeli.
@@ -233,7 +236,7 @@ function Read-Configuration {
 function Save-Configuration([bool]$Active, [SiteProfile[]]$Profiles = $ui.SiteRows.ItemsSource) {
     $next = [Settings]::new()
     $next.Discord = $ui.Discord.IsChecked
-    $next.Roblox = $ui.Roblox.IsChecked
+    if ($null -ne $script:Config.Roblox) { $next.Roblox = $ui.Roblox.IsChecked }
     $next.Hosts = $ui.UseHosts.IsChecked
     $next.Mode = if ($ui.Method.SelectedIndex -eq 0) { 'auto' } else { $ui.Method.SelectedItem }
     $next.Active = $Active

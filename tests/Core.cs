@@ -85,6 +85,19 @@ static class Core
     }
     static void Main()
     {
+        var fresh = Settings.Parse(Settings.NewInstallation(true, false).ToJson());
+        Check(fresh.Discord && fresh.Roblox == null && fresh.Sites.Length == 0, "yeni kurulumda yalnızca Discord");
+        Check(!fresh.ToJson().Contains("\"Roblox\""), "yeni kurulumda eski motorun okuyamayacağı null alan yok");
+        Check(fresh.Active && !fresh.Hosts && fresh.Mode == "auto", "ilk kurulum ayarları");
+        Check(fresh.CheckHosts().Length == 4 && Array.TrueForAll(fresh.CheckHosts(),
+            h => JosqueRoutes.Within(h, JosqueRoutes.Discord)), "yalnızca Discord bağlantı testi");
+        Check(!JosqueRoutes.Matches("www.roblox.com", fresh.Namespaces()), "yeni kurulumda Roblox kuralı yok");
+        var paused = Settings.NewInstallation(false, true);
+        Check(!paused.Active && paused.Hosts && paused.Discord && paused.Roblox == null, "durdurulmuş kurulum");
+        var legacy = Settings.Parse(@"{""Active"":true,""Mode"":""auto"",""Discord"":true,""Roblox"":true,""Sites"":[]}");
+        Check(JosqueRoutes.Matches("auth.roblox.com", legacy.Namespaces()) && legacy.CheckHosts().Length == 7, "eski Roblox profili");
+        legacy.Roblox = false;
+        Check(Settings.Parse(legacy.ToJson()).Roblox == false, "eski kapalı profil korunur");
         var config = Settings.Parse(@"{""Active"":true,""Mode"":""auto"",""Discord"":true,""Sites"":[{""Name"":""Türkçe"",""Enabled"":true,""Domains"":[""ÖRNEK.com.""]}]}");
         string[] scopes = config.Namespaces();
         Check(config.Sites[0].Domains[0] == "xn--rnek-4qa.com", "IDN");
@@ -100,6 +113,7 @@ static class Core
             @"{""Active"":true,""Mode"":""auto"",""Sites"":[]}",
             @"{""Active"":true,""Mode"":""bogus"",""Sites"":[],""Discord"":true}",
             @"{""Mode"":""auto"",""Sites"":[{""Name"":""Discord"",""Domains"":[""abc.org""]}]}",
+            @"{""Mode"":""auto"",""Roblox"":false,""Sites"":[{""Name"":""Roblox"",""Domains"":[""abc.org""]}]}",
             @"{""Mode"":""auto"",""Sites"":[{""Name"":""Test"",""Domains"":[""a.com"",""A.COM.""]}]}",
             @"{""Mode"":""auto"",""Discord"":true,""Sites"":[{""Name"":""Test"",""Domains"":[""cdn.discord.com""]}]}" })
             Reject(delegate { Settings.Parse(invalid); }, "geçersiz profil");

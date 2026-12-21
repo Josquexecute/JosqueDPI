@@ -105,7 +105,7 @@
    </StackPanel>
    <TextBox Grid.Row="1" Name="TermsText" AutomationProperties.Name="Kullanım koşulları" IsReadOnly="True" TextWrapping="Wrap" Padding="15" VerticalScrollBarVisibility="Auto"/>
    <StackPanel Grid.Row="2" Margin="0,10,0,0">
-    <CheckBox Name="SetupAuto" IsChecked="True">Discord ve Roblox yönlendirmesini aç ve Windows ile başlat</CheckBox>
+    <CheckBox Name="SetupAuto" IsChecked="True">Discord yönlendirmesini aç ve Windows ile başlat</CheckBox>
     <CheckBox Name="SetupHosts">Ayrıca hosts dosyasını yedekle ve uyumluluk kayıtlarını ekle</CheckBox>
     <CheckBox Name="Agree" FontWeight="SemiBold">Kullanım koşullarını okudum ve kabul ediyorum</CheckBox>
     <DockPanel Margin="0,13,0,0">
@@ -185,14 +185,16 @@
         <StackPanel><TextBlock FontSize="16" FontWeight="SemiBold">Discord</TextBlock><TextBlock Style="{StaticResource Hint}">Giriş, mesajlaşma ve medya</TextBlock></StackPanel>
        </DockPanel>
        <Border Style="{StaticResource Line}"/>
-       <DockPanel Margin="0,15,3,15">
-        <CheckBox Name="Roblox" Style="{StaticResource Switch}" DockPanel.Dock="Right" AutomationProperties.Name="Roblox yönlendirmesi"/>
-        <Border DockPanel.Dock="Left" Background="#303C50" CornerRadius="10" Width="40" Height="40" Margin="0,0,14,0">
-         <Path Fill="#F1F5FE" Width="23" Height="23" Stretch="Uniform" Data="M6 0 L24 6 18 24 0 18 Z M10 8 L16 10 14 16 8 14 Z"/>
-        </Border>
-        <StackPanel><TextBlock FontSize="16" FontWeight="SemiBold">Roblox</TextBlock><TextBlock Style="{StaticResource Hint}">Web, hesap ve oyuna katılma hizmetleri</TextBlock></StackPanel>
-       </DockPanel>
-       <Border Style="{StaticResource Line}"/>
+       <StackPanel Name="RobloxRow" Visibility="Collapsed">
+        <DockPanel Margin="0,15,3,15">
+         <CheckBox Name="Roblox" Style="{StaticResource Switch}" DockPanel.Dock="Right" AutomationProperties.Name="Roblox yönlendirmesi"/>
+         <Border DockPanel.Dock="Left" Background="#303C50" CornerRadius="10" Width="40" Height="40" Margin="0,0,14,0">
+          <Path Fill="#F1F5FE" Width="23" Height="23" Stretch="Uniform" Data="M6 0 L24 6 18 24 0 18 Z M10 8 L16 10 14 16 8 14 Z"/>
+         </Border>
+         <StackPanel><TextBlock FontSize="16" FontWeight="SemiBold">Roblox</TextBlock><TextBlock Style="{StaticResource Hint}">Web, hesap ve oyuna katılma hizmetleri</TextBlock></StackPanel>
+        </DockPanel>
+        <Border Style="{StaticResource Line}"/>
+       </StackPanel>
        <ItemsControl Name="SiteRows" AutomationProperties.Name="Eklediğiniz uygulamalar ve siteler">
         <ItemsControl.ItemTemplate>
          <DataTemplate>

@@ -45,6 +45,18 @@ $win.ShowActivated = $win.ShowInTaskbar = $false
 $win.Opacity = 0
 $win.Show()
 try {
+    if (-not $ui.Roblox.IsVisible -or -not $ui.Roblox.IsChecked) { throw 'Eski Roblox profili kayboldu.' }
+    foreach ($enabled in @($false,$true)) {
+        Invoke-TestClick $ui.Roblox
+        Invoke-TestClick $ui.Apply
+        if (-not $ui.Roblox.IsVisible -or $script:Config.Roblox -ne $enabled) { throw 'Eski Roblox anahtarı korunmadı.' }
+    }
+    [IO.File]::WriteAllText($SettingsFile,[Settings]::NewInstallation($false,$false).ToJson())
+    Read-Configuration
+    if (-not $ui.Discord.IsVisible -or -not $ui.Discord.IsChecked -or $ui.Roblox.IsVisible -or $ui.SiteRows.Items.Count) {
+        throw 'Yeni kurulumda yalnızca Discord görünmeli.'
+    }
+    'PASS  Eski kurulumun Roblox tercihi korundu, yeni kurulumda yalnızca Discord var'
     Invoke-TestClick $ui.GoSites
     if (-not $ui.Editor.IsVisible -or $ui.Discovery.IsVisible) { throw 'Site formu açılmadı.' }
     foreach ($invalid in @('','localhost','https://127.0.0.1/path','https://user:pass@example.org/','https://discord.com/app')) {
@@ -67,18 +79,25 @@ try {
     if ($script:Config.Sites[0].Enabled -or $ui.Apply.IsVisible) { throw 'Anahtar kaydedilmedi.' }
     $win.UpdateLayout()
     Invoke-TestClick (Find-Button $ui.SiteRows 'EditSite')
-    $ui.SiteName.Text = 'İkinci ad'
-    $ui.Domains.Text = "api.example.org, WWW.EXAMPLE.ORG, api.example.org`r`nexample.org/test"
+    $ui.SiteName.Text = 'Roblox'
+    $ui.Domains.Text = "api.example.org, WWW.EXAMPLE.ORG, api.example.org`r`nwww.roblox.com/test"
     Invoke-TestClick $ui.SaveSite
     $profile = $script:Config.Sites[0]
-    if ($profile.Name -ne 'İkinci ad' -or $profile.Domains.Count -ne 3 -or $profile.Enabled) { throw "Düzenleme hatalı. $($ui.InputError.Text)" }
+    if ($profile.Name -ne 'Roblox' -or $profile.Domains.Count -ne 3 -or $profile.Enabled -or
+        $null -ne $script:Config.Roblox -or $ui.Roblox.IsVisible) { throw "Düzenleme hatalı. $($ui.InputError.Text)" }
+    $win.UpdateLayout()
+    Invoke-TestClick (Find-Button $ui.SiteRows 'ToggleSite')
+    Invoke-TestClick $ui.Apply
+    if ('www.roblox.com' -notin $script:Config.CheckHosts() -or [JosqueRoutes]::Matches('auth.roblox.com',$script:Config.Namespaces())) {
+        throw 'Elle eklenen Roblox adresi tam eşleşmeli.'
+    }
     $win.UpdateLayout()
     Invoke-TestClick (Find-Button $ui.SiteRows 'EditSite')
     Invoke-TestClick $ui.RemoveSite
     if ($script:Config.Sites.Count -ne 1 -or -not $ui.Editor.IsVisible) { throw 'Onaysız silindi.' }
     $script:confirmed = $true
     Invoke-TestClick $ui.RemoveSite
-    if ($script:Config.Sites.Count -or $ui.SiteRows.Items.Count) { throw 'Listeden çıkarılamadı.' }
+    if ($script:Config.Sites.Count -or $ui.SiteRows.Items.Count -or $ui.Roblox.IsVisible -or $script:Config.CheckHosts().Count -ne 4) { throw 'Listeden çıkarılamadı.' }
     'PASS  Adres doğrulama, bağlantıdan ad alma, taslak, ekleme, aç/kapat, düzenleme, onaylı silme'
 
     $ui.AppsTab.IsChecked = $true

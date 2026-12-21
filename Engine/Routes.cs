@@ -61,11 +61,17 @@ public sealed class SiteProfile
 public sealed class Settings
 {
     public bool Discord { get; set; }
-    public bool Roblox { get; set; }
+    // Eski kurulumlarda false, kullanıcının kapattığı hazır profili ifade eder.
+    public bool? Roblox { get; set; }
     public bool Hosts { get; set; }
     public bool Active { get; set; }
     public string Mode { get; set; }
     public SiteProfile[] Sites { get; set; }
+
+    public static Settings NewInstallation(bool active, bool hosts)
+    {
+        return new Settings { Discord = true, Active = active, Hosts = hosts, Mode = "auto", Sites = new SiteProfile[0] };
+    }
 
     public static Settings Parse(string json)
     {
@@ -76,7 +82,8 @@ public sealed class Settings
             throw new FormatException("Profil listesini kontrol edin.");
         if (s.Mode != "auto" && Array.IndexOf(JosqueProxy.Strategies, s.Mode) < 0)
             throw new FormatException("Geçersiz bağlantı yöntemi.");
-        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Discord", "Roblox" };
+        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Discord" };
+        if (s.Roblox.HasValue) names.Add("Roblox");
         var sites = new HashSet<string>();
         foreach (SiteProfile item in s.Sites)
         {
@@ -89,7 +96,7 @@ public sealed class Settings
             {
                 string host = JosqueRoutes.Normalize(item.Domains[i]);
                 if (!sites.Add(host) || (s.Discord && JosqueRoutes.Within(host, JosqueRoutes.Discord)) ||
-                    (s.Roblox && JosqueRoutes.Within(host, JosqueRoutes.Roblox)))
+                    (s.Roblox == true && JosqueRoutes.Within(host, JosqueRoutes.Roblox)))
                     throw new FormatException("Adres başka bir profilde bulunuyor: " + host);
                 item.Domains[i] = host;
             }
@@ -99,13 +106,19 @@ public sealed class Settings
         return s;
     }
 
-    public string ToJson() { return new JavaScriptSerializer().Serialize(this); }
+    public string ToJson()
+    {
+        var codec = new JavaScriptSerializer();
+        // Eski sürümler Roblox için null okuyamaz, eksik alanı kapalı sayar.
+        if (!Roblox.HasValue) return codec.Serialize(new { Discord, Hosts, Active, Mode, Sites });
+        return codec.Serialize(this);
+    }
 
     public string[] Namespaces()
     {
         var rules = new List<string>();
         if (Discord) foreach (string d in JosqueRoutes.Discord) { rules.Add(d); rules.Add("." + d); }
-        if (Roblox) foreach (string d in JosqueRoutes.Roblox) { rules.Add(d); rules.Add("." + d); }
+        if (Roblox == true) foreach (string d in JosqueRoutes.Roblox) { rules.Add(d); rules.Add("." + d); }
         foreach (SiteProfile item in Sites) if (item.Enabled) rules.AddRange(item.Domains);
         return rules.ToArray();
     }
@@ -114,7 +127,7 @@ public sealed class Settings
     {
         var hosts = new List<string>();
         if (Discord) hosts.AddRange(new[] { "discord.com", "gateway.discord.gg", "cdn.discordapp.com", "media.discordapp.net" });
-        if (Roblox) hosts.AddRange(new[] { "www.roblox.com", "auth.roblox.com", "gamejoin.roblox.com" });
+        if (Roblox == true) hosts.AddRange(new[] { "www.roblox.com", "auth.roblox.com", "gamejoin.roblox.com" });
         foreach (SiteProfile item in Sites) if (item.Enabled) hosts.AddRange(item.Domains);
         return hosts.ToArray();
     }

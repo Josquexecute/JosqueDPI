@@ -4,9 +4,10 @@ param()
 $ErrorActionPreference = 'Stop'
 $dir = Join-Path $env:ProgramData 'JosqueDPI'
 $settings = [IO.File]::ReadAllText((Join-Path $dir 'settings.json')) | ConvertFrom-Json
-if (-not $settings.Active -or -not $settings.Discord -or -not $settings.Roblox) { throw 'Bu kontrol için iki hazır profil de açık olmalı.' }
+if (-not $settings.Active -or -not $settings.Discord) { throw 'Bu kontrol için Discord yönlendirmesi açık olmalı.' }
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-$hostnames = @('discord.com','gateway.discord.gg','clientsettingscdn.roblox.com','games.roblox.com')
+$hostnames = @('discord.com','gateway.discord.gg')
+if ($settings.Roblox) { $hostnames += 'clientsettingscdn.roblox.com','games.roblox.com' }
 foreach ($name in $hostnames) {
     $addresses = @([Net.Dns]::GetHostAddresses($name) | ForEach-Object IPAddressToString)
     if ($addresses.Count -ne 1 -or $addresses[0] -ne '127.53.53.53') { throw "$name yerel proxy üzerinden geçmiyor." }
@@ -29,6 +30,7 @@ try {
     $null = $ws.CloseOutputAsync([Net.WebSockets.WebSocketCloseStatus]::NormalClosure,'Test',$limit.Token).GetAwaiter().GetResult()
     'PASS  Discord API ve WebSocket HELLO'
 } finally { $ws.Dispose(); $limit.Dispose() }
+if (-not $settings.Roblox) { 'SKIP  Hazır Roblox profili etkin değil.'; return }
 $version = Invoke-RestMethod -Uri 'https://clientsettingscdn.roblox.com/v2/client-version/WindowsPlayer' -TimeoutSec 12 -UseBasicParsing -MaximumRedirection 0
 $games = Invoke-RestMethod -Uri 'https://games.roblox.com/v1/games?universeIds=65241' -TimeoutSec 12 -UseBasicParsing -MaximumRedirection 0
 if (-not $version.clientVersionUpload -or $games.data[0].id -ne 65241) { throw 'Roblox sürüm veya oyun bilgisi alınamadı.' }

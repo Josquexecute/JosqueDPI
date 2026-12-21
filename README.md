@@ -1,6 +1,6 @@
 # JosqueDPI
 
-Windows'ta Discord, Roblox ve seçtiğiniz HTTPS adresleri için yerel proxy ve şifreli DNS. Kullanıcı arayüzü PowerShell ve WPF, ağ motoru C# ile yazıldı. Ek ağ sürücüsü, tarayıcı eklentisi veya kök sertifika yüklemez.
+Windows'ta Discord ve seçtiğiniz HTTPS adresleri için yerel proxy ve şifreli DNS. Kullanıcı arayüzü PowerShell ve WPF, ağ motoru C# ile yazıldı. Ek ağ sürücüsü, tarayıcı eklentisi veya kök sertifika yüklemez.
 
 **[Kaynak kodu ve kurucuyu indir](https://github.com/Josquexecute/JosqueDPI/archive/refs/heads/main.zip)** · [Kullanım koşulları](KULLANIM-KOSULLARI.txt) · [Testler ve sınırlar](docs/testler.md) · [MIT lisansı](LICENSE)
 
@@ -13,7 +13,9 @@ Windows 10 1809 veya daha yeni bir sürüm, Windows PowerShell 5.1 ve .NET Frame
 1. ZIP dosyasını yazma izniniz olan bir klasöre çıkarın. Dosyaları arşivin içinden çalıştırmayın.
 2. İsterseniz kurmadan önce **Baglanti-Testi.bat** dosyasını açın. Normal bağlantıyı ve geçici proxy'yi sırayla sınar. Etkin bir kurulum varsa yalnızca o kurulumu kontrol eder.
 3. **Kur.bat** dosyasını açın. Kullanım koşullarını okuyun. Başlangıç tercihinizi seçin ve kabul ediyorsanız kutuyu işaretleyip **Kur** düğmesine basın. `hosts` seçeneği başlangıçta kapalıdır.
-4. Başlat menüsünde **JosqueDPI**'yi açın. **Bağlantıyı test et** düğmesine basın. Daha önce açık olan Discord veya Roblox eski bağlantısını kullanıyorsa kendiniz kapatıp yeniden açın.
+4. Başlat menüsünde **JosqueDPI**'yi açın. **Bağlantıyı test et** düğmesine basın. Discord eski bağlantısını kullanıyorsa kapatıp yeniden açın.
+
+İlk kurulumda yalnızca **Discord** hazır gelir. Diğer programları ve siteleri **Bağlantı → Uygulama ekle** veya **Site ekle** ile ekleyin. Güncelleme, önceki kurulumdaki Roblox anahtarını ve diğer tercihlerinizi korur.
 
 **X** düğmesi paneli saatin yanındaki bildirim alanına küçültür. Açık sekme ve uygulanmamış değişiklikler korunur. Geri dönmek için JosqueDPI simgesine tıklayın veya Başlat menüsünden uygulamayı tekrar açın. Simge görünmüyorsa saatin yanındaki gizli simgeler menüsüne bakın. **–** düğmesi pencereyi normal şekilde görev çubuğuna küçültür.
 
@@ -25,7 +27,7 @@ Windows indirilen betikleri engelliyorsa kaynağı ve dosyaları doğrulayın. K
 
 | Amaç | Yapılacak işlem | Kapsam |
 | --- | --- | --- |
-| Discord veya Roblox | **Bağlantı** ekranında anahtarı açın ve **Değişiklikleri uygula** düğmesine basın. | Hazır profillerin alan adları ve alt alan adları |
+| Discord | **Bağlantı** ekranında anahtarı açın ve **Değişiklikleri uygula** düğmesine basın. | Discord adresleri ve alt alan adları |
 | Uygulama eklemek | **Bağlantı → Uygulama ekle** ile bir uygulama seçin. Tanıdığınız adresleri işaretleyip **Ekle** düğmesine basın. | Seçtiğiniz adreslere bağlanan tüm programlar |
 | Site eklemek | **Bağlantı → Site ekle** ile bağlantıyı yapıştırın ve **Ekle** düğmesine basın. Adı boş bırakabilirsiniz. | Yalnızca yazdığınız tam alan adı, tüm kullanıcılar için |
 | Sadece bir program | **Tek uygulama → Dosyadan seç** ile güvenilir bir `.exe` seçin. Varsa açık örneği kapatın ve **Başlat** düğmesine basın. | Başlatılan işlem ve desteklenen alt işlemleri |

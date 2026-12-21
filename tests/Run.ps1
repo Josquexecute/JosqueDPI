@@ -31,6 +31,8 @@ function Assert-Rejected([scriptblock]$Script,[string]$Text) {
     throw "Beklenen hata gerçekleşmedi. $Text"
 }
 $sample = "127.0.0.1`tlocalhost`r`n# deneme `n192.0.2.1 other.net www.other.net"
+$freshBlock = Get-JosqueBlock ([Settings]::NewInstallation($true,$true))
+Assert-True ($freshBlock.Contains("`tdiscord.com") -and $freshBlock -notmatch 'roblox|blox\.com') 'Yeni kurulum hosts kapsamı'
 foreach ($enc in @([Text.Encoding]::UTF8,[Text.Encoding]::GetEncoding(1254))) {
     $binary = $enc.GetBytes($sample + ' # İstanbul, şğüç')
     $before = $HostsEncoding.GetString($binary)
@@ -61,6 +63,7 @@ Assert-Rejected { & (Join-Path $root 'Manage.ps1') -Action Install } 'kullanım 
 'PASS  PowerShell söz dizimi, hosts koruması, çakışma ve onay denetimleri'
 . (Join-Path $root 'JosqueDPI.ps1') -Setup
 Assert-True (-not $ui.Agree.IsChecked -and -not $ui.InstallNow.IsEnabled -and -not $ui.SetupHosts.IsChecked) 'Kurulum onayı'
+Assert-True ($ui.SetupAuto.IsChecked -and $ui.SetupAuto.Content -match 'Discord' -and $ui.SetupAuto.Content -notmatch 'Roblox') 'İlk kurulum seçeneği'
 $ui.Agree.IsChecked = $true
 Assert-True $ui.InstallNow.IsEnabled 'Kurulum düğmesi'
 $win.Close()
