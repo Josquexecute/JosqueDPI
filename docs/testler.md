@@ -4,10 +4,10 @@
 
 ## İndirilen dosyayı kontrol etme
 
-2.0.0 kurucusunun adı `JosqueDPI-Setup.exe`. Dosyanın SHA-256 özeti aşağıdadır.
+2.0.1 kurucusunun adı `JosqueDPI-Setup.exe`. Dosyanın SHA-256 özeti aşağıdadır.
 
 ```text
-3558807799C02790301EE498CFC3F55A823F2D6AE8E3007EB83C6AC687BB340D
+A9E97EF9CDDEDFD259C70858C2B64A58DB933FAADE95BE7580ED03A26DDCFFAA
 ```
 
 İndirdiğiniz klasörde PowerShell’i açıp şu komutu çalıştırabilirsiniz.
@@ -18,7 +18,7 @@
 
 Sonuç eşleşmiyorsa dosyayı açmayın. Dosya ve bu sayfa aynı depodan gelir. Eşleşme, yayıncının kimliğinin bağımsız olarak doğrulandığı anlamına gelmez.
 
-İlk kurucunun Windows Authenticode imzası projeye ait, kendinden imzalı bir sertifika kullanır. Windows bu köke güvenmediğinde `CERT_E_UNTRUSTEDROOT` veya yayıncı uyarısı görülebilir. Kurucu kök sertifika yüklemez. Projenin [açık sertifikasının](../windows/publisher.cer) SHA-256 özeti aşağıdadır.
+Windows Authenticode imzası projeye ait, kendinden imzalı bir sertifika kullanır. Denememizde Windows `Bilinmeyen Yayımcı` uyarısı gösterdi (`CERT_E_UNTRUSTEDROOT`). Kurucu kök sertifika yüklemez. Projenin [açık sertifikasının](../windows/publisher.cer) SHA-256 özeti aşağıdadır.
 
 ```text
 CEF9E8A19AED59E3310E504FDE0B78DD7DCCE978B19537E1935A1BAB8AC10D12
@@ -30,6 +30,8 @@ Paneldeki güncelleyici `main/windows/current.p7m` dosyasının CMS imzasını u
 
 | Kapsam | Gözlenen sonuç |
 | --- | --- |
+| 2.0.1 kurucusu | Kurulum dilini değiştirdikten sonra koşullara yeniden onay gerekiyor. İptal edildiğinde kurulu panelin dil tercihi korunuyor. Türkçe ve İngilizce ekranlarla doğrulandı. |
+| Çekirdek | 32 ve 64 bit derlemelerin her birinde 161 kontrol ve 250 bozuk veri örneği geçti. |
 | Windows 11, 1.1.0 → 2.0.0 | İmzalı kurucu onay kutusu boşken güncellemeyi engelledi. Onaydan sonra kurulu EXE dağıtım dosyasıyla birebir eşleşti. Önceki sürümün yedi dosyası yedeklendi ve özetleri doğrulandı. |
 | Ayarlar | Discord ve Roblox seçimleri, kayıtlı uygulamalar, `hosts`, bağdaştırıcı DNS ayarları, DNS kuralları, sistem proxy ayarı ve otomatik başlangıç korundu. Etkin VPN ve JosqueDPI hizmeti aynı işlemlerde çalışmaya devam etti. |
 | Yeni motor | Ayrı bir geri döngü adresinde doğrudan UDP DNS yanıtı ve dört Discord ile üç Roblox adresinde HTTPS doğrulandı. Test motoru kapanınca bağlantı noktaları serbest kaldı. |

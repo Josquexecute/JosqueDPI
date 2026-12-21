@@ -44,7 +44,11 @@ internal sealed class Setup
         }
         Ui.SetupVersion.Text = JosqueProxy.Version;
         Ui.SetupLanguage.Content = Locale.Pick("English", "Türkçe");
-        Ui.SetupLanguage.Click += delegate { switchLanguage = true; Window.Close(); };
+        Ui.SetupLanguage.Click += delegate {
+            Locale.English = !Locale.English;
+            switchLanguage = true;
+            Window.Close();
+        };
         Ui.CancelSetup.Click += delegate { Window.Close(); };
         Ui.InstallNow.Click += delegate { Install(); };
         Window.Closing += delegate(object sender, CancelEventArgs e) { e.Cancel = busy; };
@@ -62,7 +66,6 @@ internal sealed class Setup
             setup.Ui.SetupHosts.IsChecked = useHosts;
             setup.Window.ShowDialog();
             if (!setup.switchLanguage) return 0;
-            Locale.Choose(!Locale.English);
             useHosts = setup.Ui.SetupHosts.IsChecked == true;
             start = setup.Ui.SetupAuto.IsChecked == true;
         }
@@ -99,6 +102,8 @@ internal sealed class Setup
             Ui.SetupHint.Text = Locale.Pick("Kurulum için yönetici izni gerekir.", "Administrator permission is required.");
         }
         if (!complete) return;
+        try { Locale.Choose(Locale.English); }
+        catch (Exception e) { Alert(e); }
         try { OpenPanel(); }
         catch (Exception e) { Alert(e); }
         Window.Close();

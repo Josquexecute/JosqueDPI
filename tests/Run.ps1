@@ -81,5 +81,17 @@ $setup=$assembly.GetType('Setup',$true).GetConstructors($flags)[0].Invoke(@($tru
 $win=$setup.GetType().GetField('Window',$flags).GetValue($setup)
 Assert-True ($win.FindName('InstallNow').Content -eq 'Güncelle' -and $win.FindName('SetupAuto').Visibility -eq 'Collapsed' -and
     $win.FindName('SetupAdvanced').Visibility -eq 'Collapsed' -and !$win.FindName('Agree').IsChecked) 'Güncelleme izinleri'
-$win.Close()
+$languageFile = Join-Path $env:LOCALAPPDATA 'JosqueDPI\language.txt'
+function Get-CurrentLanguageSetting {
+    if ([IO.File]::Exists($languageFile)) { return [IO.File]::ReadAllText($languageFile) }
+}
+$prior = Get-CurrentLanguageSetting
+$win.FindName('Agree').IsChecked=$true
+$win.FindName('SetupLanguage').RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Button]::ClickEvent))
+$setup=$assembly.GetType('Setup',$true).GetConstructors($flags)[0].Invoke(@($true))
+$win=$setup.GetType().GetField('Window',$flags).GetValue($setup)
+Assert-True ($win.FindName('InstallNow').Content -eq 'Update' -and !$win.FindName('Agree').IsChecked -and
+    !$win.FindName('InstallNow').IsEnabled) 'Dil değişiminde koşullara tekrar onay gerekir'
+$win.FindName('CancelSetup').RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Button]::ClickEvent))
+Assert-True ((Get-CurrentLanguageSetting) -ceq $prior) 'Kurulum iptal edilince panelin dil tercihi değişmemeli'
 'PASS  WPF ve kurulum ekranı'

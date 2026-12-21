@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <strong>2.0.0</strong> · Windows 10 (1809+) ve 11 · Türkçe &amp; English<br>
+  <strong>2.0.1</strong> · Windows 10 (1809+) ve 11 · Türkçe &amp; English<br>
   <a href="docs/english.md">English guide</a> · <a href="docs/kullanim.md">Kullanım kılavuzu</a> · <a href="docs/testler.md">Testler</a>
 </p>
 
@@ -22,7 +22,7 @@
 2. [Koşulları](KULLANIM-KOSULLARI.txt) kabul ediyorsanız kutuyu işaretleyin. **Kur**’a basın ve Windows yönetici iznini onaylayın.
 3. **Bağlantıyı kontrol et**’e basın. Discord açıksa kapatıp yeniden açın.
 
-Kurucu projenin kendi sertifikasıyla imzalıdır. Windows yayıncı uyarısı gösterebilir. [İmzayı ve dosyayı kontrol etme](docs/testler.md#indirilen-dosyayı-kontrol-etme)
+Kurucu projenin kendi sertifikasıyla imzalıdır. Windows **Bilinmeyen Yayımcı** uyarısı gösterebilir. [İmzayı ve dosyayı kontrol etme](docs/testler.md#indirilen-dosyayı-kontrol-etme)
 
 <p align="center">
   <img src="docs/baglanti.png" width="690" alt="JosqueDPI bağlantı ekranı. İlk kurulumda yalnızca Discord açık.">
