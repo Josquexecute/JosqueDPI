@@ -36,7 +36,9 @@ Aynı sunucuyu birden fazla site kullanabilir. Yalnızca tanıdığınız adresl
 3. Brave’i kapatıp normal simgesinden açın. Yeni bağlantılarda otomatik yönlendirme uygulanır. Paneli açık tutmanız gerekmez.
 4. **Yönet → Listeden çıkar** ile bir programı kaldırabilirsiniz. Otomatik mod açıkken yeni bir EXE eklemek veya kaldırmak da yönetici izni gerektirir.
 
-![Brave kendi simgesinden açılabilir](brave.png)
+![Brave listede ve Her açılışta yönlendir anahtarı kapalı](brave.png)
+
+**Otomatik modu açarken zaman aşımı olursa** uygulamanın yanında “Yalnızca Başlat ile” yazıyorsa otomatik mod devreye girmemiştir. Bir oyun açıksa normal şekilde kapattıktan sonra yeniden deneyin. Güvenlik yazılımını veya VPN’i kapatmanız gerekmez. Sorun sürerse desteklenen uygulamalar için **Başlat** düğmesini kullanabilirsiniz.
 
 Anahtar kapalıyken **Başlat** ile açılan uyumlu uygulama ve alt işlemleri yerel proxy ayarını alır. Bazı programlar bu ayarı yok sayabilir. Bilgisayar genelindeki adresler ayrı çalışır.
 

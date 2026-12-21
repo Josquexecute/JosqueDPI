@@ -53,6 +53,10 @@ Paneldeki güncelleyici `main/windows/current.p7m` dosyasının CMS imzasını u
 
 Bu sonuçlar tek bir bilgisayara ve test sırasındaki ağa aittir. Temiz Windows kurulumu, farklı operatörler, her VPN, her cihaz, gerçek kullanıcı hesabıyla giriş, sesli kanal ve oyun oturumu doğrulanmadı. TLS testinde 403 ve 404 yanıtları sunucuya ulaşıldığını gösterir. Uygulama içindeki her özelliğin çalıştığını kanıtlamaz.
 
+### Bilinen uyumluluk sorunu
+
+Bir Windows 11 x64 bilgisayarda ilk denemeler geçti. Aynı bilgisayarda daha sonra Windows, WinDivert ağ filtresinin açılışını `0x8032000A` (FWP_E_IN_USE) ile reddetti. Panel zaman aşımı bildirdi. Easy Anti-Cheat o sırada çalışıyordu. Hatanın kaynağı doğrulanmadı. Otomatik mod kapalı kaldı, yardımcı hizmetler kaldırıldı ve mevcut site ayarları korundu.
+
 ### Otomatik yönlendirme testi
 
 `tests\Automatic.ps1 -EnableDriver` yönetici izniyle gerçek WinDivert sürücüsünü çalıştırır. Yalnızca sürücü dosyalarının doğrulanıp hazırlandığı, WinDivert veya JosqueDPIApps hizmetinin kurulu olmadığı x64 test bilgisayarında kullanın. Kullanımda olan bir hizmet algılanırsa test durur.
