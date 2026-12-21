@@ -130,7 +130,7 @@ Geçersiz bağlantı yöntemi.	Invalid connection method.
 Geri dönülebilecek bir sürüm bulunamadı.	There is no previous version to restore.
 Gösterilecek olay yok.	No events to display.
 Güncelleme ayarları okunamadı.	Could not read update preferences.
-Güncelleme başlatılamadı. Kurulu sürüm korundu.	Could not start the update. Your installed version is unchanged.
+Güncelleme açılamadı. Kurulu sürüm korundu. GitHub sayfasından kurucuyu yeniden indirebilirsiniz.	The update could not open. Your installed version is unchanged. You can download the installer from GitHub.
 Güncelleme doğrulanamadı. Kurulu sürüm korundu.	Update verification failed. Your installed version is unchanged.
 Güncelleme kontrol ediliyor…	Checking for updates…
 Güncelleme sunucusuna ulaşılamadı. Daha sonra tekrar deneyin.	Could not reach the update server. Try again later.

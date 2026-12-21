@@ -143,6 +143,8 @@ internal sealed class WindowsHost : ISystemHost
 
     static void EnsureResult(ManagementBaseObject output)
     {
+        if (output == null || output["ReturnValue"] == null)
+            throw new IOException(Locale.Pick("Windows işlem sonucunu bildirmedi.", "Windows did not report the result of the operation."));
         uint result = Convert.ToUInt32(output["ReturnValue"]);
         if (result != 0) throw new InvalidOperationException(Locale.Pick("Windows işlemi tamamlanamadı. Kod ", "Windows could not complete the operation. Code ") + result);
     }
@@ -164,7 +166,10 @@ internal sealed class WindowsHost : ISystemHost
         try
         {
             using (var key = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Services\JosqueDPI", true))
+            {
+                if (key == null) throw new IOException("Hizmet bulunamadı. Kurulumu tekrar açın.");
                 key.SetValue("Description", Locale.Pick("Seçilen adresler için yerel bağlantı ve şifreli DNS.", "Local connections and encrypted DNS for selected sites."));
+            }
             using (var process = Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "sc.exe"),
                 "failure JosqueDPI reset= 86400 actions= restart/3000/restart/10000/restart/30000") {
                 UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = Environment.SystemDirectory }))
@@ -219,9 +224,12 @@ internal sealed class WindowsHost : ISystemHost
         using (var input = cls.GetMethodParameters(method))
         {
             if (effective) input["Effective"] = true;
+            if (method != "Get") input["PassThru"] = true;
             if (configure != null) configure(input);
             using (var output = cls.InvokeMethod(method, input, null))
             {
+                // The NRPT provider can return no WMI object at all for an empty query.
+                if (output == null && method == "Get") return new DnsRule[0];
                 EnsureResult(output);
                 if (method != "Get") return null;
                 var list = new List<DnsRule>();
@@ -263,6 +271,9 @@ internal sealed class WindowsHost : ISystemHost
                 input["DisplayName"] = Name;
             });
         }
+        var saved = Rules(false).Where(r => r.Owned).ToArray();
+        if (zones == null ? saved.Length != 0 : saved.Length != 1 || !saved[0].Matches(zones))
+            throw new IOException("Windows DNS kuralı uygulanmadı.");
         if (!DnsFlushResolverCache()) throw new IOException("Windows DNS önbelleği yenilenemedi.");
     }
 

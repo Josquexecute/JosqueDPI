@@ -4,10 +4,10 @@
 
 ## İndirilen dosyayı kontrol etme
 
-2.0.1 kurucusunun adı `JosqueDPI-Setup.exe`. Dosyanın SHA-256 özeti aşağıdadır.
+2.0.2 kurucusunun adı `JosqueDPI-Setup.exe`. Dosyanın SHA-256 özeti aşağıdadır.
 
 ```text
-A9E97EF9CDDEDFD259C70858C2B64A58DB933FAADE95BE7580ED03A26DDCFFAA
+A1278B445D12F93F764773C9139E3A61E0D5227ECAE47A6804F7B9AB45F12F20
 ```
 
 İndirdiğiniz klasörde PowerShell’i açıp şu komutu çalıştırabilirsiniz.
@@ -31,7 +31,9 @@ Paneldeki güncelleyici `main/windows/current.p7m` dosyasının CMS imzasını u
 | Kapsam | Gözlenen sonuç |
 | --- | --- |
 | 2.0.1 kurucusu | Kurulum dilini değiştirdikten sonra koşullara yeniden onay gerekiyor. İptal edildiğinde kurulu panelin dil tercihi korunuyor. Türkçe ve İngilizce ekranlarla doğrulandı. |
-| Çekirdek | 32 ve 64 bit derlemelerin her birinde 161 kontrol ve 250 bozuk veri örneği geçti. |
+| 2.0.2 ilk kurulum | 2.0.0 sürümündeki boş Windows DNS yanıtı hatası yeniden üretildi. Düzeltmeyle eşleşmeyen sorgu boş liste döndürdü. Geçici hizmet, ayrı program klasörü, test `hosts` dosyası ve yalnızca `.invalid` alan adıyla gerçek Windows kurulumu denendi. **Kur** düğmesiyle hem varsayılan hem `hosts` seçili akış geçti. Kural ekleme, çözümleme, onarım ve kaldırma doğrulandı. |
+| Windows 11, 2.0.0 → 2.0.2 | Düzeltilmiş güncelleyiciyle yapılan yerel denemede kurucu Windows internet işaretiyle kaydedildi ve açıldı. Kurulu 2.0.2 dosyası imzalı kurucuyla eşleşti. Panel, geri dönüş yedeği ve 8/8 bağlantı kontrolü doğrulandı. |
+| Çekirdek | 32 ve 64 bit derlemelerin her birinde 163 kontrol ve 250 bozuk veri örneği geçti. Geçici ve kalıcı dosya kilitleri denendi. |
 | Windows 11, 1.1.0 → 2.0.0 | İmzalı kurucu onay kutusu boşken güncellemeyi engelledi. Onaydan sonra kurulu EXE dağıtım dosyasıyla birebir eşleşti. Önceki sürümün yedi dosyası yedeklendi ve özetleri doğrulandı. |
 | Ayarlar | Discord ve Roblox seçimleri, kayıtlı uygulamalar, `hosts`, bağdaştırıcı DNS ayarları, DNS kuralları, sistem proxy ayarı ve otomatik başlangıç korundu. Etkin VPN ve JosqueDPI hizmeti aynı işlemlerde çalışmaya devam etti. |
 | Yeni motor | Ayrı bir geri döngü adresinde doğrudan UDP DNS yanıtı ve dört Discord ile üç Roblox adresinde HTTPS doğrulandı. Test motoru kapanınca bağlantı noktaları serbest kaldı. |
@@ -39,7 +41,7 @@ Paneldeki güncelleyici `main/windows/current.p7m` dosyasının CMS imzasını u
 | Gerçek panel | Bağlantı kontrolü 7/7. X paneli gizledi. İkinci açılış aynı pencereyi geri getirdi. Kayıtlı uygulama araması, Türkçe ve İngilizce geçişi ve önceki sürüm seçeneği doğrulandı. |
 | Tek uygulama | Sınırlı yetkili test uygulaması ve alt işlemi bağlandı. İlgisiz işlem reddedildi. Çıkıştan sonra port kapandı. |
 | Arayüz testleri | Yeni kurulumda yalnızca Discord, önceki seçimleri koruma, profil ekleme ve çıkarma, hazır web adreslerini gözden geçirme, EXE ve kısayol bırakma, taslak koruma, izinli ve elle adres girişi geçti. |
-| Bakım ve geri alma | 88 kontrol geçti. Geçici klasörlerde gerçek dosya ve izin işlemleri kullanıldı. Windows hizmeti, kurallar ve kayıt defteri davranışı testte taklit edildi. Hata, ikinci bir kurtarma hatası, bozuk yedek, çakışma ve sürüm dönüşü senaryoları sınandı. |
+| Bakım ve geri alma | 94 kontrol geçti. Geçici klasörlerde gerçek dosya ve izin işlemleri kullanıldı. Bu test grubunda Windows hizmeti, kurallar ve kayıt defteri davranışı taklit edildi. Hata, ikinci bir kurtarma hatası, bozuk yedek, çakışma ve sürüm dönüşü senaryoları sınandı. |
 | Güncelleme güvenliği | İmza, yayıncı, boyut ve özet kontrolleri geçti. Değiştirilmiş paket, değişmiş imza, geçersiz sürüm bilgisi ve eksik dosya reddedildi. |
 | Panelin boşta kullanımı | Dil değişimi, arama ve ağ testinden sonra bildirim alanında 15 saniyelik örnekte çalışma kümesi 139,53 MiB, özel bellek 103,81 MiB, işlemci ortalaması %0,013 ve ölçülen GPU süresi 0 ms idi. Bu ölçüm yalnızca panel içindir. |
 

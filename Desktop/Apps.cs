@@ -122,7 +122,7 @@ sealed partial class Dashboard
         try
         {
             File.WriteAllText(temp, new JavaScriptSerializer().Serialize(next), Utf8);
-            if (File.Exists(appFile)) File.Replace(temp, appFile, Path.Combine(dir, "apps.previous.json"));
+            if (File.Exists(appFile)) AtomicFile.Replace(temp, appFile, Path.Combine(dir, "apps.previous.json"));
             else File.Move(temp, appFile);
         }
         finally { if (File.Exists(temp)) File.Delete(temp); }

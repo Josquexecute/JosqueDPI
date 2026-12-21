@@ -4,6 +4,8 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Net;
+using System.Runtime.InteropServices;
+using System.Runtime.InteropServices.ComTypes;
 using System.Security.Cryptography;
 using System.Security.Cryptography.Pkcs;
 using System.Text;
@@ -85,22 +87,43 @@ internal sealed class UpdatePackage
         return package;
     }
 
+    [ComImport, Guid("0968e258-16c7-4dba-aa86-462dd61e31a3")]
+    class PersistentZoneIdentifier { }
+
+    [ComImport, Guid("cd45f185-1b21-48e2-967b-ead743a8914e"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IZoneIdentifier
+    {
+        void GetId(out uint zone);
+        void SetId(uint zone);
+    }
+
+    void SaveInstaller(string file, byte[] bytes)
+    {
+        Verify(bytes);
+        using (var saved = new FileStream(file, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+        {
+            // .NET Framework rejects NTFS stream paths. Mark the empty file before writing any executable bytes.
+            var zone = (IZoneIdentifier)new PersistentZoneIdentifier();
+            zone.SetId((uint)System.Security.SecurityZone.Internet);
+            ((IPersistFile)zone).Save(file, true);
+            saved.Write(bytes, 0, bytes.Length);
+        }
+    }
+
     internal void Start()
     {
         if (!NewerThan(JosqueProxy.Version) || installer == null) throw new InvalidOperationException();
-        Verify(installer);
         string directory = Path.Combine(Locale.Local, "Updates");
         Directory.CreateDirectory(directory);
         if ((File.GetAttributes(directory) & FileAttributes.ReparsePoint) != 0) throw new IOException();
         string file = Path.Combine(directory, "JosqueDPI-" + Version + "-" + Guid.NewGuid().ToString("N") + ".exe");
-        using (var saved = new FileStream(file, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-            saved.Write(installer, 0, installer.Length);
-        File.WriteAllText(file + ":Zone.Identifier", "[ZoneTransfer]\r\nZoneId=3\r\n", Encoding.ASCII);
+        SaveInstaller(file, installer);
         using (var locked = File.Open(file, FileMode.Open, FileAccess.Read, FileShare.Read))
         {
             Verify(File.ReadAllBytes(file));
             if (FileVersionInfo.GetVersionInfo(file).FileVersion != Version + ".0") throw new InvalidDataException();
-            using (Process.Start(new ProcessStartInfo(file) { UseShellExecute = true, WorkingDirectory = Environment.SystemDirectory })) { }
+            using (var process = Process.Start(new ProcessStartInfo(file) { UseShellExecute = true, WorkingDirectory = Environment.SystemDirectory }))
+                if (process == null) throw new IOException();
         }
     }
 }
@@ -143,7 +166,7 @@ sealed partial class Dashboard
         ui.UpdateInstall.Click += delegate {
             if (update == null || busy || !CanExit()) return;
             try { update.Start(); exiting = true; window.Close(); }
-            catch (Exception) { Problem("Güncelleme başlatılamadı. Kurulu sürüm korundu."); }
+            catch (Exception) { Problem("Güncelleme açılamadı. Kurulu sürüm korundu. GitHub sayfasından kurucuyu yeniden indirebilirsiniz."); }
         };
         ui.UndoUpgrade.Click += delegate { StartMaintenance("--rollback"); };
     }

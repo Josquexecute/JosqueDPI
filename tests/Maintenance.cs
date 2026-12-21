@@ -96,6 +96,10 @@ internal static class Maintenance
         string exe = Path.Combine(files.Root, InstallFiles.App);
         string version = InstallFiles.VersionIn(files.Root);
         var oldExe = File.ReadAllBytes(exe);
+        using (var reader = File.OpenRead(exe))
+        using (var release = new System.Threading.Timer(_ => reader.Close(), null, 15, System.Threading.Timeout.Infinite))
+            files.Write(exe, oldExe);
+        Check(File.ReadAllBytes(exe).SequenceEqual(oldExe), "short-lived installer read lock");
         config.Roblox = true;
         config.Hosts = true;
         string expected = InstallFiles.Hash(saved);
@@ -160,6 +164,11 @@ internal static class Maintenance
         change(Change.Uninstall);
         Check(!host.Exists && host.Owned == null && !Directory.Exists(files.Root) && !File.Exists(files.SettingsFile) &&
             File.ReadAllBytes(files.Hosts).SequenceEqual(original) && host.Foreign.Zones[0] == ".office.internal", "uninstall");
+        host.Foreign = null;
+        change(Change.Install);
+        Check(host.Running && host.Owned.Matches(Settings.NewInstallation(true, false).Namespaces()), "first DNS rule on a clean machine");
+        change(Change.Uninstall);
+        Check(!host.Exists && host.Rules(false).Length == 0, "empty DNS rules after uninstall");
         deployment.Execute(Change.Install, true, false, true, null, null);
         Check(host.Exists && !host.Running && host.Owned == null, "paused installation");
         change(Change.Uninstall);

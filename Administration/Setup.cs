@@ -125,9 +125,13 @@ internal sealed class Setup
     {
         string args = "--manage " + Locale.Pick("tr ", "en ") + options;
         if (args.Length > 32000) throw new InvalidOperationException("Profil listesi çok uzun. Daha az alan adı kullanın.");
-        return Process.Start(new ProcessStartInfo(Self, args) {
+        var process = Process.Start(new ProcessStartInfo(Self, args) {
             WorkingDirectory = Environment.SystemDirectory, UseShellExecute = true, Verb = "runas"
         });
+        if (process == null) throw new InvalidOperationException(Locale.Pick(
+            "Windows yönetici işlemini başlatamadı. Kurucuyu yeniden açın.",
+            "Windows could not start the administrator process. Reopen the installer."));
+        return process;
     }
 
     internal static bool ExecuteElevated(string options)

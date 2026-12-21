@@ -173,7 +173,19 @@ static class Core
         try
         {
             NetworkMethods.Remember(path, lineA, "plain");
-            NetworkMethods.Remember(path, lineB, "tlsrec");
+            using (var locked = File.OpenRead(path))
+            {
+                bool rejected = false;
+                try { NetworkMethods.Remember(path, lineB, "tlsrec"); }
+                catch (IOException error) { rejected = error.HResult == unchecked((int)0x80070020); }
+                Check(rejected && NetworkMethods.History(path).Length == 1 && NetworkMethods.Recall(path, lineB) == -1,
+                    "kilitli geçmiş değişmemeli");
+                Check(!Array.Exists(Directory.GetFiles(Path.GetDirectoryName(path)), f => f.StartsWith(path + ".", StringComparison.OrdinalIgnoreCase)),
+                    "başarısız kaydın geçici dosyası temizlenmeli");
+            }
+            using (var reader = File.OpenRead(path))
+            using (var release = new System.Threading.Timer(_ => reader.Close(), null, 15, System.Threading.Timeout.Infinite))
+                NetworkMethods.Remember(path, lineB, "tlsrec");
             Check(NetworkMethods.Recall(path, lineA) == Array.IndexOf(JosqueProxy.Strategies,"plain") &&
                 NetworkMethods.Recall(path, lineB) == Array.IndexOf(JosqueProxy.Strategies,"tlsrec"), "ağ değişince yöntemi geri çağır");
             NetworkMethods.Remember(path, lineA, "not-a-method");

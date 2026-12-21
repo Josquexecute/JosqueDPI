@@ -63,7 +63,7 @@ internal static class NetworkMethods
         try
         {
             File.WriteAllLines(temp, new[] { entry }.Concat(lines.Where(l => !l.StartsWith(key + "|", StringComparison.Ordinal))).Take(12));
-            if (File.Exists(path)) File.Replace(temp, path, null);
+            if (File.Exists(path)) AtomicFile.Replace(temp, path, null);
             else File.Move(temp, path);
         }
         finally { if (File.Exists(temp)) File.Delete(temp); }

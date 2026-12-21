@@ -25,6 +25,7 @@ $version = $type.GetField('Version',$flags).GetValue($package)
 if ($version.ToString() -ne $assembly.GetType('JosqueProxy').GetField('Version').GetRawConstantValue() -or
     $type.GetMethod('NewerThan',$flags).Invoke($package,@($version.ToString())) -or
     $type.GetMethod('NewerThan',$flags).Invoke($package,@('99.0.0')) -or
+    !$type.GetMethod('NewerThan',$flags).Invoke($package,@('2.0.1')) -or
     !$type.GetMethod('NewerThan',$flags).Invoke($package,@('1.1.0'))) {throw 'Güncelleme sürüm sıralaması hatalı.'}
 & (Join-Path $PSScriptRoot 'Signature.ps1') -File $setup
 "PASS  JosqueDPI $version, CMS imzası, yayıncı, dosya özeti ve sürüm sıralaması."
@@ -33,6 +34,16 @@ $damaged[1024] = $damaged[1024] -bxor 1
 Check-Rejected { $verify.Invoke($package,(,$damaged)) }
 $invalid = Join-Path $root ('.local\modified-' + [guid]::NewGuid().ToString('N') + '.exe')
 [void][IO.Directory]::CreateDirectory((Split-Path $invalid -Parent))
+$save = $type.GetMethod('SaveInstaller',$flags)
+try {
+    Check-Rejected { $save.Invoke($package,@([string]$invalid,$damaged)) }
+    if ([IO.File]::Exists($invalid)) { throw 'Geçersiz paket kaydedildi.' }
+    $save.Invoke($package,@([string]$invalid,$bytes))
+    $verify.Invoke($package,(,[IO.File]::ReadAllBytes($invalid)))
+    $zone = Get-Content -LiteralPath $invalid -Stream Zone.Identifier
+    if ('ZoneId=3' -notin $zone) { throw 'Windows internet işareti eksik.' }
+    'PASS  Güncelleyici imzalı kurucuyu kaydetti, ZoneId=3 ve SHA-256 doğrulandı.'
+} finally { if (Test-Path -LiteralPath $invalid) { Remove-Item -LiteralPath $invalid } }
 try {
     [IO.File]::WriteAllBytes($invalid,$damaged)
     Check-Rejected { & (Join-Path $PSScriptRoot 'Signature.ps1') -File $invalid }

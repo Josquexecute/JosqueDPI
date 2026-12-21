@@ -21,6 +21,20 @@ foreach ($platform in $targets) {
     if ($LASTEXITCODE -ne 0) { throw "$platform denetimleri başarısız." }
 }
 $assembly = [Reflection.Assembly]::LoadFrom((Join-Path $root 'bin\JosqueDPI.exe'))
+# Exercise the actual Windows provider without touching any DNS rules. For no matches it can
+# return null instead of a result object containing an empty array.
+$hostType=$assembly.GetType('WindowsHost',$true)
+$static=[Reflection.BindingFlags]'NonPublic,Static'
+$filter=[Action[Management.ManagementBaseObject]]{ param($query)
+    $query['Name']=[string[]]@([guid]::NewGuid().ToString('B'))
+}
+$empty=$hostType.GetMethod('Request',$static).Invoke($null,@($false,'Get',$filter))
+if($null -eq $empty -or $empty.Length -ne 0){throw 'Boş Windows DNS kuralı sorgusu'}
+$reject=$false
+try { $hostType.GetMethod('EnsureResult',$static).Invoke($null,(,$null)) }
+catch { $reject=$_.Exception.GetBaseException() -is [IO.IOException] }
+if(!$reject){throw 'Sonuçsuz yönetim işlemi başarı sayıldı.'}
+'PASS  Gerçek Windows DNS sorgusunda eşleşme yok, boş dizi döndü. Eksik yönetim sonucu reddedildi.'
 $HostsEncoding = [NetworkPolicy]::HostsEncoding
 function Get-JosqueBlock($Config) { [NetworkPolicy]::Block($Config) }
 function Get-JosqueHostsUpdate($Text,$Previous,$Next) { [NetworkPolicy]::UpdateHosts($Text,$Previous,$Next) }

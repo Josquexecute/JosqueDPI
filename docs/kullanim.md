@@ -44,6 +44,8 @@ Yerel proxy ayarı bu yolla başlatılan uyumlu uygulama ve alt işlemlerine ver
 
 ## Sorun giderme
 
+**Kur’a bastıktan sonra “Nesne başvurusu bir nesnenin örneğine ayarlanmadı” çıkıyorsa** [2.0.2 kurucusunu yeniden indirin](https://raw.githubusercontent.com/Josquexecute/JosqueDPI/main/windows/JosqueDPI-Setup.exe). Açılan pencerede 2.0.2 yazdığını kontrol edin. 2.0.0 ve 2.0.1’de ilk kurulum sırasında Windows’un boş DNS yanıtı bu hatayı oluşturabiliyordu. Eski panelde güncelleme açılamıyorsa panelden çıkıp yeni kurucuyu çalıştırın. Önceki ayarları silmeniz gerekmez.
+
 1. **Bağlantıyı kontrol et**’e basın. **Teknik ayrıntılar** altında her adresin sonucunu görebilirsiniz. 403 ve 404, HTTPS bağlantısı başarılı olsa da istenen sayfanın sunulmadığı anlamına gelebilir.
 2. Bir DNS çakışması bildirilirse çakışan profili kapatın. Kurumsal ağ kurallarını değiştirmeden önce ağ yöneticinize danışın. JosqueDPI diğer VPN hizmetlerini kapatmaz.
 3. Ekranda **Onar ve tekrar dene** görünüyorsa seçin. İsterseniz **Ayarlar → Yönlendirmeyi onar**’ı kullanın. Onarım yalnızca JosqueDPI hizmetine ve kendi kurallarına uygulanır. Yönlendirilen bağlantılar kısa süre kesilebilir.

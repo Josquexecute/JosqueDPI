@@ -161,7 +161,7 @@ internal sealed class InstallFiles
             if (Present(path))
             {
                 string old = Path.GetFileName(path) == App ? Path.Combine(Backup, Guid.NewGuid().ToString("N") + ".old") : null;
-                File.Replace(temp, path, old);
+                AtomicFile.Replace(temp, path, old);
                 if (old != null)
                 {
                     try { File.Delete(old); } catch (IOException) { /* Windows can hold a running image until it exits. */ }
