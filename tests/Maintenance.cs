@@ -24,7 +24,7 @@ internal static class Maintenance
             FailDuringRecovery = null;
             throw new IOException("fault-" + name);
         }
-        public void CheckInstall(bool existing) { Step("busy"); }
+        public void CheckInstall(bool existing, Change change) { Step("busy"); }
         public void CheckPorts() { Step("ports"); }
         public void CreateService() { Step("create"); Exists = true; }
         public void DeleteService() { Step("delete"); Exists = false; }
@@ -67,6 +67,15 @@ internal static class Maintenance
     }
     static void Run()
     {
+        string panel = "\"" + WindowsHost.Exe + "\"";
+        string proxy = panel + " --chromium \"C:\\Örnek Program\\brave.exe\" --standard";
+        Check(WindowsHost.KeepManualProxy(Change.Install, proxy) &&
+              WindowsHost.KeepManualProxy(Change.Install, panel + " --app \"D:\\my app.EXE\""), "manual proxy survives update");
+        Check(!WindowsHost.KeepManualProxy(Change.Install, panel) &&
+              !WindowsHost.KeepManualProxy(Change.Install, proxy + " --manage") &&
+              !WindowsHost.KeepManualProxy(Change.Install, panel + " --lookup") &&
+              !WindowsHost.KeepManualProxy(Change.Uninstall, proxy) &&
+              !WindowsHost.KeepManualProxy(Change.Rollback, proxy), "other install locks preserved");
         string folder = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "..", ".local", "maintenance-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(folder);
         string source = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, InstallFiles.App);

@@ -1,4 +1,4 @@
-# JosqueDPI 2.0 for Windows
+# JosqueDPI 2.1 for Windows
 
 [Download JosqueDPI-Setup.exe](https://raw.githubusercontent.com/Josquexecute/JosqueDPI/main/windows/JosqueDPI-Setup.exe) · [Terms](../TERMS.en.txt) · [Türkçe](kullanim.md)
 
@@ -14,10 +14,11 @@ The installer is signed with the project's own certificate. Windows may show an 
 
 ## Choose which apps to use
 
-- **Add app → Brave** saves Brave to **Connection** without asking for sites. You can also drop a local executable or shortcut onto Connection. Quit Brave completely, then select **Start** on its row. **Manage** opens the saved entry in **Single app**.
+- **Add app → Brave** saves an executable without asking for sites. On **Connection**, turn on **Route apps automatically**, review the prompt and approve WinDivert if you agree. Close Brave and reopen it from its usual icon. The setting applies to other listed and newly added EXEs too.
 - **Choose sites** next to an app adds computer-wide rules. Review suggested domains before saving. A shared server can produce unrelated suggestions. Presets include Discord, Roblox, Steam, Twitch and Telegram Web.
 - **Add site** accepts a link. Only the hostname is saved. Manual entries match that exact hostname. These settings affect every program and user accessing that address on the PC.
-- **Single app** and **Connection** share the same saved list. Routing applies when you launch the app from JosqueDPI. The program must support HTTPS_PROXY or Chromium proxy flags. Normal shortcuts, UDP and game traffic are outside this mode. Computer-wide rules still apply independently.
+- **Route apps automatically** requires Windows x64 and administrator approval. It downloads [WinDivert 2.2.2-A](https://github.com/basil00/WinDivert/releases/tag/v2.2.2) from GitHub, checks SHA-256 hashes and adds two services. JosqueDPIApps runs as SYSTEM and JosqueDPIWeb runs as Local Service. The whole machine's port 443 traffic is filtered. New public HTTPS connections are routed by user and full executable path. QUIC v1/v2 initial packets from selected apps are dropped to encourage TCP fallback. Hidden hostnames, DNS restrictions, other ports, separate child executables, VPNs and security products may affect access.
+- Turn the switch off to remove automatic rules and helpers. **Stop** controls computer-wide site rules separately. In driverless mode, use **Start** to launch a compatible app with local proxy settings. Ordinary shortcuts then use normal networking.
 
 **X** hides the panel in the notification area. Click the icon to reopen it. Right-click and select **Exit panel** to quit the panel. **Stop** turns off computer-wide routing and automatic service startup.
 

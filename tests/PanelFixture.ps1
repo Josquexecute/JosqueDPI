@@ -16,6 +16,16 @@ $flags = [Reflection.BindingFlags]'NonPublic,Public,Instance'
 $script:confirmed = $script:failApply = $false
 $save = [Func[string,Threading.Tasks.Task[bool]]]{
     param($options)
+    if ($options -match '^-Action AutoApps -Expected (none|[A-F0-9]{64}) -Applications (\S+) -AcceptDriver$'){
+        $file=Join-Path $testDir 'applications.json'
+        $expected=if(Test-Path -LiteralPath $file){ (Get-FileHash -LiteralPath $file).Hash }else{'none'}
+        if($expected -cne $Matches[1]){throw 'Eski uygulama listesi.'}
+        if(!$script:failApply){
+            if($Matches[2] -eq 'off'){ Remove-Item -LiteralPath $file }
+            else{ [IO.File]::WriteAllBytes($file,[Convert]::FromBase64String($Matches[2])) }
+        }
+        return [Threading.Tasks.Task]::FromResult((-not $script:failApply))
+    }
     $hash = (Get-FileHash -LiteralPath $SettingsFile).Hash
     if ($options -notmatch "^-Action Apply -Expected $hash -Configuration (\S+)$") { throw 'Beklenmeyen yönetici çağrısı.' }
     if (-not $script:failApply) { [IO.File]::WriteAllBytes($SettingsFile,[Convert]::FromBase64String($Matches[1])) }

@@ -25,6 +25,7 @@ foreach ($node in $markup.SelectNodes('//*[@Name]')) {
     @('    internal View(System.Windows.Window window) {') + $bindings + @('    }','}'))
 $wpf = Join-Path ([Runtime.InteropServices.RuntimeEnvironment]::GetRuntimeDirectory()) 'WPF'
 $refs = 'PresentationFramework','WindowsBase','PresentationCore' | ForEach-Object { "/reference:$wpf\$_.dll" }
+$refs += '/reference:System.IO.Compression.dll'
 $sourceDirs = 'Engine','Desktop','Administration' | ForEach-Object { Join-Path $PSScriptRoot $_ }
 $resources = 'Dashboard.xaml','English.tsv','KULLANIM-KOSULLARI.txt','TERMS.en.txt','LICENSE','windows\publisher.cer' | ForEach-Object {
     "/resource:$(Join-Path $PSScriptRoot $_),$([IO.Path]::GetFileName($_))"

@@ -68,7 +68,7 @@ internal sealed class InstallFiles
         }
     }
 
-    static void Prepare(string dir, string access)
+    internal static void Prepare(string dir, string access)
     {
         if (!Directory.Exists(dir))
         {

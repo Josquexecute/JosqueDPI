@@ -108,6 +108,30 @@ try {
         Assert-Experience ($savedRows.IsVisible -and $savedRows.Items.Count -eq 2 -and $savedRows.Items[1].Label -ceq 'Brave' -and !$savedRows.Items[1].Chromium) 'Saved apps on relaunch'
     } finally { $secondWindow.Close() }
     'PASS  Connection, saved Brave, relaunch, duplicate and routing preferences'
+    if ([Environment]::Is64BitProcess -and $env:PROCESSOR_ARCHITECTURE -eq 'AMD64') {
+        $appRules=Join-Path $testDir 'applications.json'
+        $script:confirmed=$false
+        Invoke-TestClick $ui.AutoApps
+        Assert-Experience (!$ui.AutoApps.IsChecked -and !(Test-Path $appRules)) 'Declined driver consent'
+        $script:confirmed=$true
+        Invoke-TestClick $ui.AutoApps
+        $savedRules=[IO.File]::ReadAllText($appRules)
+        Assert-Experience ($ui.AutoApps.IsChecked -and !$savedRules.Contains('brave.exe') -and ($savedRules|ConvertFrom-Json).Entries.Count -eq 2) 'Approved rules'
+        $script:failApply=$true
+        Invoke-TestClick $ui.AppsTab
+        $ui.AppList.SelectedIndex=1
+        Invoke-TestClick $ui.ForgetApp
+        Assert-Experience ($ui.AppList.Items.Count -eq 2 -and [IO.File]::ReadAllText($appRules) -ceq $savedRules) 'Driver update refused, app preserved'
+        $script:failApply=$false
+        Invoke-TestClick $ui.ForgetApp
+        Assert-Experience ($ui.AppList.Items.Count -eq 1 -and ([IO.File]::ReadAllText($appRules)|ConvertFrom-Json).Entries.Count -eq 1) 'Remove active app'
+        Send-FileDrop $browser
+        Assert-Experience ($ui.AppList.Items.Count -eq 2 -and [IO.File]::ReadAllText($appRules) -ceq $savedRules) 'New EXE joins automatic mode'
+        Invoke-TestClick $ui.HomeTab
+        Invoke-TestClick $ui.AutoApps
+        Assert-Experience (!$ui.AutoApps.IsChecked -and !(Test-Path $appRules) -and $ui.HomeApps.Items.Count -eq 2) 'Disable driver, keep saved apps'
+        'PASS  WinDivert opt-in, reject, add, remove, recovery, disable (isolated settings)'
+    }
     $resolve=$panelType.GetMethod('ResolveApplication',[Reflection.BindingFlags]'NonPublic,Static')
     foreach($inputPath in @('notepad.exe','\\example.invalid\app\test.lnk',$SettingsFile)) {
         $blocked=$false

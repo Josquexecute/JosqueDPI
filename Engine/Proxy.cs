@@ -15,7 +15,7 @@ using System.Threading;
 
 public static class JosqueProxy
 {
-    public const string Version = "2.0.3";
+    public const string Version = "2.1.0";
     static readonly object LogLock = new object();
     static string LogPath, StatePath;
     static string networkKey, historyPath;
@@ -24,7 +24,8 @@ public static class JosqueProxy
     static string Mode = "auto";
     static string[] Domains = new string[0];
     static Func<TcpClient, bool> OwnsConnection;
-    static TcpListener Listener;
+    static TcpListener Listener, V6Listener;
+    static Func<IPEndPoint, IPAddress> OriginalTarget;
     static Socket Dns;
     static volatile bool Stopped;
     static readonly Semaphore Connections = new Semaphore(192, 192);
@@ -102,6 +103,18 @@ public static class JosqueProxy
 
     public static int Start(Settings settings, string logPath, Func<TcpClient, bool> ownsConnection)
     {
+        return StartCore(settings, logPath, ownsConnection, null, 0);
+    }
+
+    internal static void StartAutomatic(int port, Func<IPEndPoint, IPAddress> target)
+    {
+        if (target == null || port < 1024 || port > 65535) throw new ArgumentException();
+        StartCore(new Settings { Mode = "auto", Sites = new SiteProfile[0] }, null, null, target, port);
+    }
+
+    static int StartCore(Settings settings, string logPath, Func<TcpClient, bool> ownsConnection, Func<IPEndPoint, IPAddress> target, int port)
+    {
+        OriginalTarget = target;
         OwnsConnection = ownsConnection;
         Domains = settings.Namespaces();
         var tests = settings.CheckHosts();
@@ -114,8 +127,8 @@ public static class JosqueProxy
         ServicePointManager.DefaultConnectionLimit = 32;
         ThreadPool.SetMinThreads(32, 32);
         if (Mode == "auto") LoadLearned(netVersion);
-        bool application = ownsConnection != null;
-        Listener = application ? new TcpListener(IPAddress.Loopback, 0) :
+        bool application = ownsConnection != null || target != null;
+        Listener = application ? new TcpListener(IPAddress.Loopback, port) :
             new TcpListener(IPAddress.Parse(JosqueRoutes.Address), 443);
         try
         {
@@ -124,8 +137,14 @@ public static class JosqueProxy
             if (!application) StartDns(JosqueRoutes.Address);
             NetworkChange.NetworkAddressChanged += delegate { OnNetworkChanged(); };
             NetworkChange.NetworkAvailabilityChanged += delegate { OnNetworkChanged(); };
-            var accept = new Thread(Accept) { IsBackground = true };
-            accept.Start();
+            if (target != null && Socket.OSSupportsIPv6)
+            {
+                V6Listener = new TcpListener(IPAddress.IPv6Loopback, port);
+                V6Listener.ExclusiveAddressUse = true;
+                V6Listener.Start(256);
+                new Thread(() => Accept(V6Listener)) { IsBackground = true }.Start();
+            }
+            new Thread(() => Accept(Listener)) { IsBackground = true }.Start();
             Log("[+] JosqueDPI " + Version + " başladı · yöntem: " + Mode);
             if (Mode == "auto" && TestHost != null) ThreadPool.QueueUserWorkItem(delegate { Tune(false); });
             return ((IPEndPoint)Listener.LocalEndpoint).Port;
@@ -137,15 +156,16 @@ public static class JosqueProxy
     {
         Stopped = true;
         if (Listener != null) Listener.Stop();
+        if (V6Listener != null) V6Listener.Stop();
         if (Dns != null) Dns.Close();
     }
 
-    static void Accept()
+    static void Accept(TcpListener listener)
     {
         while (!Stopped)
         {
             TcpClient client;
-            try { client = Listener.AcceptTcpClient(); }
+            try { client = listener.AcceptTcpClient(); }
             catch (ObjectDisposedException) { return; }
             catch (InvalidOperationException) { return; }
             catch (SocketException) { if (!Stopped) Thread.Sleep(150); continue; }
@@ -355,7 +375,7 @@ public static class JosqueProxy
     }
 
     // Yerel ağ adresleri ve operatör engel sayfası gerçek sunucu olamaz (sahte DNS cevabı)
-    static bool IsPublic(byte a, byte b, byte c)
+    internal static bool IsPublic(byte a, byte b, byte c)
     {
         if (a == 0 || a == 10 || a == 127 || a >= 224) return false;
         if (a == 169 && b == 254) return false;
@@ -1017,6 +1037,12 @@ public static class JosqueProxy
             client.ReceiveTimeout = 10000;
             NetworkStream cs = client.GetStream();
             string requested = null;
+            IPAddress destination = null;
+            if (OriginalTarget != null)
+            {
+                destination = OriginalTarget((IPEndPoint)client.Client.RemoteEndPoint);
+                if (destination == null) return;
+            }
             if (OwnsConnection != null)
             {
                 if (!OwnsConnection(client)) return;
@@ -1032,12 +1058,13 @@ public static class JosqueProxy
             host = ParseSni(body, out nameOff, out nameLen);
             if (host == null) { client.Close(); return; }
             if (host != JosqueRoutes.Normalize(host)) return;
-            if (requested == null ? !IsAllowed(host) : requested != host) return;
+            if (destination == null && (requested == null ? !IsAllowed(host) : requested != host)) return;
             if (requested != null && TestHost == null) Interlocked.CompareExchange(ref TestHost, host, null);
             string svc = ServiceOf(host);
             Stopwatch sw = Stopwatch.StartNew();
 
             string[] ips = Resolve(host);
+            if (destination != null && (ips == null || ips.Length == 0)) ips = new[] { destination.ToString() };
             if (ips == null || ips.Length == 0)
             {
                 LogOnce("res" + host, 60, "[!] " + svc + " için DNS yanıtı alınamadı. İnternet bağlantınızı kontrol edin.");

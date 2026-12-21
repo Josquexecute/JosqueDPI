@@ -6,7 +6,20 @@ Açıkken GitHub’a bağlanır. Kurulum için onayınızı ister.	When enabled,
 Ayarlar	Settings
 Ayarlara dön	Back to settings
 Bilgisayar genelinde · Bu adresler tüm uygulamalarda geçerli.	Computer-wide · These addresses apply to all apps.
-JosqueDPI’den başlatınca yönlendirilir	Only when started from JosqueDPI
+İsteğe bağlı WinDivert sürücüsü, yalnızca Bağlantı ekranında ayrıca onaylarsanız kurulur.	The optional WinDivert driver requires separate consent on Connection.
+Her açılışta yönlendir	Route apps automatically
+Yeniden dene	Retry
+Otomatik yönlendirme başka bir kullanıcıya ait.	Automatic routing is configured for another user.
+Otomatik uygulama yönlendirmesi Windows x64 gerektirir.	Automatic app routing requires Windows x64.
+WinDivert dosyaları eksik.	WinDivert files are missing.
+WinDivert indirmesi doğrulanamadı.	The WinDivert download could not be verified.
+WinDivert dosyası doğrulanamadı. Üzerine yazılmadı.	Could not verify a WinDivert file. It was left unchanged.
+WinDivert klasörü doğrulanamadı.	The WinDivert directory could not be verified.
+Başka bir WinDivert sürücüsü kullanımda. Mevcut sürücü değiştirilmedi.	Another WinDivert driver is in use. It was left unchanged.
+HTTPS yardımcısı dinleme doğrulamasından geçemedi.	HTTPS worker listener verification failed.
+WinDivert durdurulamadı.	Could not stop WinDivert.
+Uygulama yönlendirmesi hazır değil.	App routing is unavailable.
+Ayarlar değişti. Paneli yeniden açın.	Settings changed. Reopen the panel.
 Yönet	Manage
 Ayrıca hosts dosyasını yedekle ve uyumluluk kayıtlarını ekle	Back up the hosts file and add compatibility entries
 Bağlantı	Connection
@@ -79,7 +92,7 @@ Uyumluluk	Compatibility
 Vazgeç	Cancel
 Web, hesap ve oyuna katılma hizmetleri	Website, account and joining games
 Windows açılışında	Start with Windows
-Bu uygulamalar Bağlantı’da da görünür. Yönlendirme için buradaki veya Bağlantı’daki Başlat düğmesini kullanın.	These apps also appear on Connection. To route an app, select Start here or on Connection.
+Kendi kısayollarınızı kullanmak için Bağlantı ekranında Her açılışta yönlendir’i açın. Sürücüsüz kullanım için aşağıdan Başlat’a basın.	Enable Route apps automatically on Connection to use your usual shortcuts. For driverless mode select Start below.
 Yalnızca gerektiğinde açın. JosqueDPI önce yedek alır. Başka bir kayıtla çakışırsa değişiklik yapmaz.	Enable only if needed. JosqueDPI backs up the file first and stops if it finds a conflict.
 Yalnızca sorunları göster	Only show problems
 Yeni sürümleri otomatik kontrol et ve indir	Automatically check for and download updates
@@ -218,6 +231,7 @@ Yerel DNS doğrulanamadı.	Could not verify local DNS.
 Yerel DNS veya HTTPS bağlantı noktası başka bir programda açık.	Another program is using a local DNS or HTTPS port.
 Yerel DNS veya HTTPS hizmeti hazır değil.	Local DNS or HTTPS is not ready.
 Yerel kurala ulaşmadı	Local routing rule not reached
-Yönlendirme açık	Routing on
+Site kuralları açık	Site rules on
+Site kuralları kapalı	Site rules off
 Yönlendirme kapalı	Routing off
 Zaman aşımı	Timed out

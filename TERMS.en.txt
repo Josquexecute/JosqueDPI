@@ -1,11 +1,11 @@
 JosqueDPI • Terms of use and permissions
-Version 2 • 21 December 2026
+Version 2.1 • 21 December 2026
 
 1. Your choice
 JosqueDPI is a local connection tool for internet addresses you choose. Use it only on computers and networks you are authorized to manage, in accordance with applicable rules. Installation requires acceptance. Consent covers the operations below for this version. It does not authorize remote access for other purposes, collection of your files or unrestricted access.
 
 2. Installation and permissions
-Windows requests administrator privileges for installation, updates, changes to computer-wide routing and removal. These actions can affect the entire computer. Program files go under Windows Program Files (usually C:\Program Files\JosqueDPI) and system data under ProgramData\JosqueDPI. The installer creates a Start menu shortcut and a Windows installed applications entry. The service runs under the limited Local Service account. If enabled, it starts with Windows. No extra driver, root certificate or remote administration tool is installed.
+Windows requests administrator privileges for installation, updates, changes to computer-wide routing and removal. These actions can affect the entire computer. Program files go under Windows Program Files (usually C:\Program Files\JosqueDPI) and system data under ProgramData\JosqueDPI. The installer creates a Start menu shortcut and a Windows installed applications entry. The service runs under the limited Local Service account. If enabled, it starts with Windows. The optional WinDivert driver requires separate consent. No root certificate or remote administration tool is installed.
 
 3. Computer-wide routing
 Only Discord is included on a new installation. Updates preserve profile choices. Windows DNS policy (NRPT) directs enabled profiles and added addresses to the local DNS listener. This affects other users and applications using the same names. Built-in profiles include subdomains. Manually added addresses match exact names. Local DNS returns a loopback address for matching HTTPS destinations, which may affect connections on ports other than 443. Conflicts, service failures, outages, security software, VPNs, independent DNS clients and organizational policies can limit access. Enabling or disabling routing may clear the Windows DNS cache. Other VPN services are not stopped. Adapter DNS, global proxy and firewall settings stay unchanged.
@@ -16,7 +16,14 @@ Only with separate permission, the program backs up the hosts file and adds a ma
 5. Applications and address discovery
 When you select an application for computer-wide use, JosqueDPI matches its open HTTPS connections in your session against the local Windows DNS cache. If Windows restricts access you can grant administrator permission for that search only. This is optional. You can paste a link yourself. Shared servers may lead to incorrect suggestions. Only names you enter or select are saved. They affect all users and applications. Page paths and query strings are discarded.
 
-Single app mode saves paths and preferences in your user account. Select trusted applications only. A program you launch runs with regular user rights. Compatible apps and children inheriting their settings receive the local HTTPS proxy for that process. An existing instance, its network library or other protocols may ignore these settings. Computer-wide rules apply independently.
+Single app mode stores selected paths and preferences in your account. Add only trusted applications. Start launches compatible apps with regular user rights and local HTTPS proxy settings. Apps and their children may ignore these settings.
+
+Route apps automatically (optional, Windows x64)
+With separate consent and administrator approval, JosqueDPI downloads WinDivert 2.2.2-A from github.com/basil00/WinDivert, verifies archive and file hashes and stores the signed kernel driver, unsigned helper DLL and license in a protected ProgramData folder. WinDivert has its own LGPLv3 or GPLv2 license. JosqueDPIApps runs as SYSTEM, JosqueDPIWeb as Local Service. They can start with Windows and run while the panel is closed if your list is not empty.
+
+The driver filters system-wide port 443 traffic. It routes new public HTTPS connections from your account and listed executable paths, including future additions. The account identifier and hashes of full executable paths are kept in ProgramData. A replacement executable at the same path also matches. Initial QUIC packets are dropped for selected applications to encourage TCP fallback. Connections may drop, fail or conflict with VPN, anti-cheat or security products. Your IP country does not change.
+
+Stop controls computer-wide site rules only. Turn off Route apps automatically to remove automatic rules and helper services. Shared driver files may remain until reboot if still in use. You may need to reopen active connections.
 
 6. Data and connections
 The proxy processes destination names and connection information. It does not decrypt HTTPS content. DNS queries may be sent over HTTPS to Cloudflare and, if needed, Google or AdGuard. Tests make real requests to selected destinations. Providers and destination services may see your IP address, the domain and connection time. JosqueDPI is not a VPN or anonymity service. Voice, in-game and other UDP traffic is not tunneled. It does not tunnel your entire internet connection. No telemetry, automatic report uploads or account password collection.

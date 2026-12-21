@@ -8,6 +8,43 @@ using System.Text;
 static class Core
 {
     static int cases;
+    static void AutomaticFlows()
+    {
+        using (var table = new RouteTable())
+        {
+            const int listener = 41430;
+            var net = new byte[80];
+            var tcp = new byte[40];
+            tcp[0] = 0x45; tcp[9] = 6; tcp[12] = 192; tcp[13] = 168; tcp[15] = 3;
+            tcp[16] = 1; tcp[19] = 1; tcp[20] = 190; tcp[21] = 91; tcp[22] = 1; tcp[23] = 187;
+            int matches = 0;
+            Func<IPEndPoint,IPEndPoint,bool,bool> choose = (local, remote, udp) => { matches++; return true; };
+            Check(table.Process(tcp, 40, net, listener, choose) == RouteTable.Effect.Direct && matches == 0, "Önceden açık bağlantı");
+            tcp[33] = 2;
+            tcp[16] = 100; tcp[17] = 64;
+            Check(table.Process(tcp, 40, net, listener, choose) == RouteTable.Effect.Direct && matches == 0, "NetBird hariç");
+            tcp[16] = 1; tcp[17] = 0;
+            Check(table.Process(tcp, 40, net, listener, (a,b,c) => false) == RouteTable.Effect.Direct, "Başka EXE");
+            var original = (byte[])tcp.Clone();
+            Check(table.Process(tcp, 40, net, listener, choose) == RouteTable.Effect.Translated && matches == 1, "Yeni bağlantı");
+            int port = RouteTable.ReadPort(tcp, 20);
+            Check(RouteTable.ReadPort(tcp, 22) == listener && tcp[16] == 127 && net[10] == 4, "Yalnızca yerel port");
+            Check(table.Destination(new IPEndPoint(IPAddress.Loopback, port)) == null, "Başka istemci reddedildi");
+            Check(table.Destination(new IPEndPoint(new IPAddress(RouteTable.Client4), port)).ToString() == "1.0.0.1", "Doğru hedef");
+            var ack = (byte[])original.Clone();
+            ack[33] = 16;
+            Check(table.Process(ack, 40, new byte[80], listener, choose) == RouteTable.Effect.Translated && matches == 1, "Tekrar süreç araması yok");
+            Check(table.Process(original, 40, new byte[80], listener, (a,b,c) => false) == RouteTable.Effect.Direct &&
+                table.Destination(new IPEndPoint(new IPAddress(RouteTable.Client4), port)) == null, "Port tekrar kullanıldı");
+            byte[] packet = new byte[1228];
+            Array.Copy(original, packet, 28);
+            packet[9] = 17; packet[28] = 192;
+            Check(table.Process(packet, packet.Length, new byte[80], listener, choose) == RouteTable.Effect.Direct, "Sıradan UDP");
+            packet[32] = 1;
+            Check(table.Process(packet, packet.Length, new byte[80], listener, choose) == RouteTable.Effect.Drop, "QUIC Initial");
+            Check(table.Process(packet, packet.Length, new byte[80], listener, (a,b,c) => false) == RouteTable.Effect.Direct, "İlgisiz QUIC");
+        }
+    }
     const BindingFlags Private = BindingFlags.NonPublic | BindingFlags.Static;
     static MethodInfo Proxy(string method) { return typeof(JosqueProxy).GetMethod(method, Private); }
     static void Check(bool passed, string name)
@@ -85,6 +122,7 @@ static class Core
     }
     static void Main()
     {
+        AutomaticFlows();
         var fresh = Settings.Parse(Settings.NewInstallation(true, false).ToJson());
         Check(fresh.Discord && fresh.Roblox == null && fresh.Sites.Length == 0, "yeni kurulumda yalnızca Discord");
         Check(!fresh.ToJson().Contains("\"Roblox\""), "yeni kurulumda eski motorun okuyamayacağı null alan yok");

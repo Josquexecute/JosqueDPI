@@ -80,7 +80,7 @@ sealed partial class Dashboard
         window.Icon = new DrawingImage(((DrawingBrush)window.FindResource("Mark")).Drawing);
         window.Closing += Closing;
         window.Closed += delegate { closed = true; StopUpdates(); CancelDiscovery(); StopTray(); };
-        window.Activated += delegate { UpdateState(); };
+        window.Activated += delegate { UpdateState(); if (!busy) RefreshAutomatic(); };
         ui.Version.Text = Locale.Pick("Sürüm ", "Version ") + JosqueProxy.Version;
         ui.Method.ItemsSource = new[] { Locale.T("Otomatik") }.Concat(JosqueProxy.Strategies).ToArray();
         ui.Method.SelectionChanged += delegate { SetDirty(); };
@@ -271,7 +271,7 @@ sealed partial class Dashboard
         catch (InvalidOperationException) { }
         catch (Win32Exception) { }
         bool active = config.Active && running;
-        ui.TitleState.Text = ui.SideStatus.Text = Locale.T(active ? "Yönlendirme açık" : config.Active ? "Hizmet durmuş" : "Yönlendirme kapalı");
+        ui.TitleState.Text = ui.SideStatus.Text = Locale.T(active ? "Site kuralları açık" : config.Active ? "Hizmet durmuş" : "Site kuralları kapalı");
         ui.CurrentStart.Text = Locale.T(auto ? "Otomatik" : "Kapalı");
         ui.CurrentDns.Text = Locale.T(active ? "HTTPS üzerinden" : "Sistem ayarı");
         string method = config.Mode;

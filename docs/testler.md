@@ -1,13 +1,13 @@
-# JosqueDPI 2.0 doğrulama ve uyumluluk
+# JosqueDPI 2.1 doğrulama ve uyumluluk
 
 [İndirme sayfası](../README.md) · [Kullanım kılavuzu](kullanim.md) · [English](english.md)
 
 ## İndirilen dosyayı kontrol etme
 
-2.0.3 kurucusunun adı `JosqueDPI-Setup.exe`. Dosyanın SHA-256 özeti aşağıdadır.
+2.1.0 kurucusunun adı `JosqueDPI-Setup.exe`. Dosyanın SHA-256 özeti aşağıdadır.
 
 ```text
-4D0996FF8C1F6EE3A17378F58B432FCB373F1C9DFFE48E92A000C996E0CE0F5E
+60D6F187314B9F198C963C8A9984254A9AA0CC2DA4D4DC257FE07ADFF437D423
 ```
 
 İndirdiğiniz klasörde PowerShell’i açıp şu komutu çalıştırabilirsiniz.
@@ -30,12 +30,16 @@ Paneldeki güncelleyici `main/windows/current.p7m` dosyasının CMS imzasını u
 
 | Kapsam | Gözlenen sonuç |
 | --- | --- |
+| 2.1.0 · Normal açılış | Windows 11 x64 üzerinde Brave iki kez geçici bir profille doğrudan açıldı. Proxy parametresi kullanılmadı. Her açılışta yerel HTTPS hizmeti üzerinden `https://example.com/` yanıtı, HTTP 200, başlık ve sayfa içeriği doğrulandı. |
+| 2.1.0 · Uygulama seçimi | Aynı adrese bağlanan iki ayrı test EXE’sinden sadece seçilenin bağlantısı yönlendirildi. Sekiz isteğin tamamı başarılı oldu. Geri döngüde IPv4 ve IPv6 sınandı. |
+| 2.1.0 · WinDivert | Türkçe ve İngilizce panellerde onaylama, reddetme, ekleme, kaldırma ve hata sonrası geri dönüş sınandı. Ayrı test hizmetlerinde listeyi kesintisiz yenileme, boş listeyle durma, yeniden açma ve kaldırma geçti. |
+| 2.1.0 · Güncelleme | Panelden **Başlat** ile açılan uygulama, sürüm güncellemesini engellemez. Kaldırma ve geri alma öncesinde uygulamayı kapatın. |
 | 2.0.3 kayıtlı uygulamalar | Türkçe ve İngilizce panelde adres girmeden kaydetme, yeniden açılışta listeyi yükleme, yinelenen kaydı önleme ve başlatma ayarını koruma geçti. Yönet ve açık tarayıcı uyarısı sınandı. Bilgisayar genelindeki adres kuralları ayrı kaldı. |
 | 2.0.3 Brave | Sınırlı yetkili ayrı bir Brave profiliyle yerel proxy üzerinden `https://example.com/` açıldı. CONNECT, HTTP 200, sayfa başlığı ve içeriği doğrulandı. Bu test normal kısayoldan açılışı, UDP’yi ve her internet sağlayıcısını kapsamaz. |
 | 2.0.1 kurucusu | Kurulum dilini değiştirdikten sonra koşullara yeniden onay gerekiyor. İptal edildiğinde kurulu panelin dil tercihi korunuyor. Türkçe ve İngilizce ekranlarla doğrulandı. |
 | 2.0.2 ilk kurulum | 2.0.0 sürümündeki boş Windows DNS yanıtı hatası yeniden üretildi. Düzeltmeyle eşleşmeyen sorgu boş liste döndürdü. Geçici hizmet, ayrı program klasörü, test `hosts` dosyası ve yalnızca `.invalid` alan adıyla gerçek Windows kurulumu denendi. **Kur** düğmesiyle hem varsayılan hem `hosts` seçili akış geçti. Kural ekleme, çözümleme, onarım ve kaldırma doğrulandı. |
 | Windows 11, 2.0.0 → 2.0.2 | Düzeltilmiş güncelleyiciyle yapılan yerel denemede kurucu Windows internet işaretiyle kaydedildi ve açıldı. Kurulu 2.0.2 dosyası imzalı kurucuyla eşleşti. Panel, geri dönüş yedeği ve 8/8 bağlantı kontrolü doğrulandı. |
-| Çekirdek | 32 ve 64 bit derlemelerin her birinde 163 kontrol ve 250 bozuk veri örneği geçti. Geçici ve kalıcı dosya kilitleri denendi. |
+| Çekirdek | 32 ve 64 bit derlemelerin her birinde 175 kontrol ve 250 bozuk veri örneği geçti. Geçici ve kalıcı dosya kilitleri denendi. |
 | Windows 11, 1.1.0 → 2.0.0 | İmzalı kurucu onay kutusu boşken güncellemeyi engelledi. Onaydan sonra kurulu EXE dağıtım dosyasıyla birebir eşleşti. Önceki sürümün yedi dosyası yedeklendi ve özetleri doğrulandı. |
 | Ayarlar | Discord ve Roblox seçimleri, kayıtlı uygulamalar, `hosts`, bağdaştırıcı DNS ayarları, DNS kuralları, sistem proxy ayarı ve otomatik başlangıç korundu. Etkin VPN ve JosqueDPI hizmeti aynı işlemlerde çalışmaya devam etti. |
 | Yeni motor | Ayrı bir geri döngü adresinde doğrudan UDP DNS yanıtı ve dört Discord ile üç Roblox adresinde HTTPS doğrulandı. Test motoru kapanınca bağlantı noktaları serbest kaldı. |
@@ -43,11 +47,15 @@ Paneldeki güncelleyici `main/windows/current.p7m` dosyasının CMS imzasını u
 | Gerçek panel | Bağlantı kontrolü 7/7. X paneli gizledi. İkinci açılış aynı pencereyi geri getirdi. Kayıtlı uygulama araması, Türkçe ve İngilizce geçişi ve önceki sürüm seçeneği doğrulandı. |
 | Tek uygulama | Sınırlı yetkili test uygulaması ve alt işlemi bağlandı. İlgisiz işlem reddedildi. Çıkıştan sonra port kapandı. |
 | Arayüz testleri | Yeni kurulumda yalnızca Discord, önceki seçimleri koruma, profil ekleme ve çıkarma, hazır web adreslerini gözden geçirme, EXE ve kısayol bırakma, taslak koruma, izinli ve elle adres girişi geçti. |
-| Bakım ve geri alma | 94 kontrol geçti. Geçici klasörlerde gerçek dosya ve izin işlemleri kullanıldı. Bu test grubunda Windows hizmeti, kurallar ve kayıt defteri davranışı taklit edildi. Hata, ikinci bir kurtarma hatası, bozuk yedek, çakışma ve sürüm dönüşü senaryoları sınandı. |
+| Bakım ve geri alma | 96 kontrol geçti. Geçici klasörlerde gerçek dosya ve izin işlemleri kullanıldı. Bu test grubunda Windows hizmeti, kurallar ve kayıt defteri davranışı taklit edildi. Hata, ikinci bir kurtarma hatası, bozuk yedek, çakışma ve sürüm dönüşü senaryoları sınandı. |
 | Güncelleme güvenliği | İmza, yayıncı, boyut ve özet kontrolleri geçti. Değiştirilmiş paket, değişmiş imza, geçersiz sürüm bilgisi ve eksik dosya reddedildi. |
 | Panelin boşta kullanımı | Dil değişimi, arama ve ağ testinden sonra bildirim alanında 15 saniyelik örnekte çalışma kümesi 139,53 MiB, özel bellek 103,81 MiB, işlemci ortalaması %0,013 ve ölçülen GPU süresi 0 ms idi. Bu ölçüm yalnızca panel içindir. |
 
 Bu sonuçlar tek bir bilgisayara ve test sırasındaki ağa aittir. Temiz Windows kurulumu, farklı operatörler, her VPN, her cihaz, gerçek kullanıcı hesabıyla giriş, sesli kanal ve oyun oturumu doğrulanmadı. TLS testinde 403 ve 404 yanıtları sunucuya ulaşıldığını gösterir. Uygulama içindeki her özelliğin çalıştığını kanıtlamaz.
+
+### Otomatik yönlendirme testi
+
+`tests\Automatic.ps1 -EnableDriver` yönetici izniyle gerçek WinDivert sürücüsünü çalıştırır. Yalnızca sürücü dosyalarının doğrulanıp hazırlandığı, WinDivert veya JosqueDPIApps hizmetinin kurulu olmadığı x64 test bilgisayarında kullanın. Kullanımda olan bir hizmet algılanırsa test durur.
 
 ## Başka bir bilgisayarda veya hatta deneme
 

@@ -1,4 +1,4 @@
-# JosqueDPI 2.0 kullanım kılavuzu
+# JosqueDPI 2.1 kullanım kılavuzu
 
 [Windows için indir](https://raw.githubusercontent.com/Josquexecute/JosqueDPI/main/windows/JosqueDPI-Setup.exe) · [English](english.md) · [Kullanım koşulları](../KULLANIM-KOSULLARI.txt)
 
@@ -14,7 +14,7 @@ Kurucu projenin kendi sertifikasıyla imzalıdır. Windows yayıncıyı tanımay
 
 ## Uygulama veya site ekleme
 
-**Bağlantı** ekranında **Başlat** düğmesi olan uygulamalar size özeldir. **Bilgisayar genelinde** bölümündeki adresler aynı adresi kullanan diğer programları ve kullanıcıları da etkiler.
+**Bağlantı** ekranında kayıtlı uygulamalar Windows hesabınıza özeldir. **Bilgisayar genelinde** bölümündeki adresler aynı adresi kullanan diğer programları ve kullanıcıları da etkiler.
 
 - **Hazır profil** için **Uygulama ekle**’ye tıklayın. Discord ve Roblox kendi alan adlarını ve alt alanlarını kapsar. Steam, Twitch ve Telegram Web için önerilen web adreslerini inceleyip düzenleyin ve **Ekle**’ye basın.
 - **Sadece bir program** için **Uygulama ekle**’de adına tıklayın. Kısayolunu Bağlantı’ya sürükleyebilir veya **Dosyadan seç…**’i kullanabilirsiniz. Adres gerekmez.
@@ -32,12 +32,21 @@ Aynı sunucuyu birden fazla site kullanabilir. Yalnızca tanıdığınız adresl
 ## Yalnızca bir programı yönlendirme
 
 1. **Uygulama ekle → Brave**’e basın. Kayıt **Bağlantı** ve **Tek uygulama** ekranlarında kalır. Önceden eklediğiniz programlar otomatik görünür.
-2. Brave’i tamamen kapatın. **Bağlantı** ekranındaki Brave satırından **Başlat**’a basın. Açık bir tarayıcıya sonradan proxy eklenmez. Masaüstündeki normal Brave kısayolu bu ayarı kullanmaz.
-3. **Yönet** ile başlatma ayarını değiştirebilir veya **Listeden çıkar** ile kaydı kaldırabilirsiniz.
+2. **Bağlantı → Her açılışta yönlendir** anahtarını açın. Açıklamayı okuyup WinDivert kurulumunu kabul ediyorsanız onaylayın. Windows yönetici izni ister.
+3. Brave’i kapatıp normal simgesinden açın. Yeni bağlantılarda otomatik yönlendirme uygulanır. Paneli açık tutmanız gerekmez.
+4. **Yönet → Listeden çıkar** ile bir programı kaldırabilirsiniz. Otomatik mod açıkken yeni bir EXE eklemek veya kaldırmak da yönetici izni gerektirir.
 
-![Bağlantı ekranından Brave’i başlatma](brave.png)
+![Brave kendi simgesinden açılabilir](brave.png)
 
-Yerel proxy ayarı bu yolla başlatılan uyumlu uygulama ve alt işlemlerine verilir. Bazı programlar bu ayarı yok sayabilir. **Listeden çıkar** yalnızca kaydı siler. Bilgisayar genelindeki adresler ayrı çalışır. Bir adresin diğer programları etkilememesi için genel listedeki ilgili profili kapatın.
+Anahtar kapalıyken **Başlat** ile açılan uyumlu uygulama ve alt işlemleri yerel proxy ayarını alır. Bazı programlar bu ayarı yok sayabilir. Bilgisayar genelindeki adresler ayrı çalışır.
+
+### Otomatik modun kapsamı
+
+- Windows x64 üzerinde [WinDivert 2.2.2-A](https://github.com/basil00/WinDivert/releases/tag/v2.2.2) resmi sürüm arşivi GitHub’dan indirilir. Arşivin ve dosyaların SHA-256 özetleri doğrulanır. Sürücü ile imzasız yardımcı DLL yönetici korumalı ProgramData klasörüne yazılır. [Lisans ve kaynak kodu](https://github.com/basil00/WinDivert/tree/v2.2.2).
+- JosqueDPIApps hizmeti SYSTEM olarak paketlerin yönünü belirler. JosqueDPIWeb hizmeti Yerel Hizmet hesabında HTTPS bağlantılarını işler. İki hizmet de panel kapalıyken çalışabilir. Yardımcılar yalnızca liste doluyken çalışır.
+- Bilgisayarda tek Windows hesabının listesi etkin olabilir. Kural, o kullanıcı ile EXE’nin tam dosya yolunu eşleştirir. Aynı isimli başka bir EXE, farklı bir alt işlem veya güncellemede taşınan program için ayrı kayıt gerekebilir. Önceki bağlantıları kapatıp yeniden açın.
+- Sürücü sistem çapında 443 trafiğini süzer. Yeni genel internet bağlantılarında TCP 443 ve okunabilir sunucu adı taşıyan HTTPS hedeflenir. Seçili uygulamalarda QUIC v1/v2 başlangıç paketleri engellenerek TCP’ye dönüş denenir. ECH, farklı portlar, engelli DNS, VPN, sabit IP, özel protokoller ve süreç kimliğinin bulunamaması erişimi etkileyebilir. Başka bir WinDivert kurulumu ile çakışırsa mevcut sürücü değiştirilmez.
+- **Her açılışta yönlendir** anahtarını kapatmak otomatik kuralları ve yardımcı hizmetleri kaldırır. Paylaşılan sürücü kullanımdayken dosyalar yeniden başlatmaya kadar kalabilir. **Durdur** yalnızca site kurallarını yönetir.
 
 ## Günlük kullanım
 
@@ -72,7 +81,7 @@ Yedek varsa **Ayarlar → Önceki sürüme dön** seçeneğinde sürüm numaras�
 
 ## Windows’ta neler değişir?
 
-- Kurulum yolu normalde `C:\Program Files\JosqueDPI` olur. Hizmet sınırlı `NT AUTHORITY\LocalService` hesabında çalışır. Ek sürücü veya güvenilir kök sertifika kurulmaz.
+- Kurulum yolu normalde `C:\Program Files\JosqueDPI` olur. Ana hizmet sınırlı `NT AUTHORITY\LocalService` hesabında çalışır. WinDivert yalnızca ayrı onayla kurulur. Güvenilir kök sertifika eklenmez.
 - Seçili adresler Windows DNS ilkesi (NRPT) üzerinden `127.53.53.53` adresine yönlendirilir. Hizmet bu adreste UDP 53 ve TCP 443 kullanır. Şifreli DNS istekleri Cloudflare, Google veya AdGuard’a iletilebilir. Bağdaştırıcı DNS ayarları, genel proxy ve güvenlik duvarı değiştirilmez.
 - `hosts` uyumluluğu ayrıca açılırsa önce yedek alınır. Yalnızca JosqueDPI’nin işaretli bölümü yönetilir. Başka bir kayıtla çakışma veya daha önce eklenen bölümde bir değişiklik saptanırsa işlem durur.
 - Sistem ayarları, yerel ağ kimliklerinin özetleri, günlükler ve yönetici yedekleri `%ProgramData%\JosqueDPI` altındadır. Kişisel tercihler ve uygulama listesi `%LOCALAPPDATA%\JosqueDPI` altında saklanır. Raporlar otomatik gönderilmez.

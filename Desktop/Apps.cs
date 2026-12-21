@@ -23,6 +23,12 @@ sealed partial class Dashboard
         public string StartLabel { get { return Locale.Pick(Label + " başlat", "Start " + Label); } }
         [ScriptIgnore]
         public string ManageLabel { get { return Locale.Pick(Label + " yönet", "Manage " + Label); } }
+        [ScriptIgnore]
+        public bool Automatic { get; set; }
+        [ScriptIgnore]
+        public string LaunchHint { get { return Automatic ?
+            Locale.Pick("Kendi simgesinden açabilirsiniz", "Open it normally from its icon") :
+            Locale.Pick("Yalnızca Başlat ile", "Only when you select Start"); } }
         public bool Chromium { get; set; }
     }
 
@@ -39,7 +45,7 @@ sealed partial class Dashboard
             e.Effects = CanDrop() && (e.AllowedEffects & DragDropEffects.Copy) != 0 ? DragDropEffects.Copy : DragDropEffects.None;
             e.Handled = true;
         };
-        window.PreviewDrop += delegate(object sender, DragEventArgs e) {
+        window.PreviewDrop += async delegate(object sender, DragEventArgs e) {
             if (!e.Data.GetDataPresent(DataFormats.FileDrop, false)) return;
             e.Handled = true;
             if (!CanDrop()) return;
@@ -47,21 +53,21 @@ sealed partial class Dashboard
             {
                 var paths = e.Data.GetData(DataFormats.FileDrop, false) as string[];
                 if (paths == null || paths.Length != 1) throw new ArgumentException("Her seferinde bir uygulama seçin.");
-                SelectFile(paths[0]);
+                await SelectFile(paths[0]);
             }
             catch (Exception error) { Problem(error.Message); }
         };
         ui.AppList.SelectionChanged += delegate { UpdateAppSelection(); };
         ui.Scan.Click += delegate { UpdatePrograms(); };
         ui.AppSearch.TextChanged += delegate { ShowPrograms(); };
-        ui.Processes.AddHandler(Button.ClickEvent, new RoutedEventHandler(delegate(object sender, RoutedEventArgs e) {
+        ui.Processes.AddHandler(Button.ClickEvent, new RoutedEventHandler(async delegate(object sender, RoutedEventArgs e) {
             var row = e.OriginalSource as Button;
             if (row == null || !(row.DataContext is AppChoice)) return;
             var path = ((AppChoice)row.DataContext).Path;
             try
             {
                 if ((string)row.Tag == "ChooseAddresses") EditSite(path: AppProxy.CheckPath(path));
-                else if ((string)row.Tag == "SaveApp") SelectFile(path);
+                else if ((string)row.Tag == "SaveApp") await SelectFile(path);
             }
             catch (Exception error) { Problem(error.Message); }
         }));
@@ -91,16 +97,18 @@ sealed partial class Dashboard
             try { SaveApps(apps, item); }
             catch (Exception e) { item.Chromium = previous; UpdateAppSelection(); Problem(e.Message); }
         };
-        ui.ForgetApp.Click += delegate {
+        ui.ForgetApp.Click += async delegate {
             if (CurrentApp == null) return;
             try
             {
-                SaveApps(apps.Where(a => a != CurrentApp).ToArray(), null);
+                if (!await SaveSelection(apps.Where(a => a != CurrentApp).ToArray(), null)) return;
                 Feedback("Listeden çıkarıldı. Uygulama dosyası korundu.");
             }
             catch (Exception e) { Problem(e.Message); }
         };
         ui.Launch.Click += delegate { if (CurrentApp != null) LaunchApp(CurrentApp); };
+        ui.AutoApps.Click += async delegate { await ToggleAutomatic(ui.AutoApps.IsChecked == true); };
+        ui.RetryAuto.Click += async delegate { await ToggleAutomatic(true); };
         if (File.Exists(appFile))
         {
             try
@@ -118,6 +126,7 @@ sealed partial class Dashboard
         }
         ui.AppList.ItemsSource = apps;
         UpdateAppSelection();
+        RefreshAutomatic();
     }
 
     void LaunchApp(SavedApp app)
@@ -165,14 +174,14 @@ sealed partial class Dashboard
         UpdateAppSelection();
     }
 
-    void ChooseFile()
+    async void ChooseFile()
     {
         var dialog = new OpenFileDialog { Filter = Locale.Pick("Uygulama veya kısayol", "Application or shortcut") + " (*.exe, *.lnk)|*.exe;*.lnk",
             DereferenceLinks = false, Title = Locale.T("Güvendiğiniz uygulamayı seçin") };
         try
         {
             if (dialog.ShowDialog(window) != true) return;
-            SelectFile(dialog.FileName);
+            await SelectFile(dialog.FileName);
         }
         catch (Exception e) { Problem(e.Message); }
     }
@@ -182,7 +191,7 @@ sealed partial class Dashboard
         return !busy && (ui.Home.IsVisible || ui.Sites.IsVisible || ui.Apps.IsVisible);
     }
 
-    void SelectFile(string input)
+    async Task SelectFile(string input)
     {
         string path = ResolveApplication(input);
         if (String.Equals(path, Exe, StringComparison.OrdinalIgnoreCase) || String.Equals(path, WindowsHost.Exe, StringComparison.OrdinalIgnoreCase))
@@ -196,7 +205,7 @@ sealed partial class Dashboard
                 Path = path,
                 Chromium = Regex.IsMatch(Path.GetFileName(path), @"^(chrome|msedge|brave|vivaldi|opera|discord|code)\.exe$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)
             };
-            SaveApps(apps.Concat(new[] { item }).ToArray(), item);
+            if (!await SaveSelection(apps.Concat(new[] { item }).ToArray(), item)) return;
         }
         else ui.AppList.SelectedItem = item;
         if (ui.Apps.IsVisible) ui.AppList.ScrollIntoView(item);
@@ -208,7 +217,9 @@ sealed partial class Dashboard
             var row = ui.HomeApps.ItemContainerGenerator.ContainerFromItem(item) as FrameworkElement;
             if (row != null) row.BringIntoView();
         }
-        Feedback(item.Label + Locale.Pick(" Bağlantı’da kayıtlı. Kullanmak için Başlat’a basın.", " is saved in Connection. Select Start to use it."));
+        Feedback(item.Label + (item.Automatic ?
+            Locale.Pick(" hazır. Kendi simgesinden açabilirsiniz.", " is ready. Open it normally.") :
+            Locale.Pick(" kaydedildi. Kendi simgesinden açmak için otomatik yönlendirmeyi açın.", " saved. Enable automatic routing to open it from its icon.")));
     }
 
     internal static string ResolveApplication(string input)

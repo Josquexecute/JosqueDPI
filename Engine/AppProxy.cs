@@ -10,8 +10,6 @@ using System.Threading;
 
 public sealed class AppProxy
 {
-    [DllImport("iphlpapi.dll")]
-    static extern int GetExtendedTcpTable(IntPtr table, ref int size, bool sort, int family, int kind, uint reserved);
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
     static extern IntPtr CreateJobObject(IntPtr attributes, string name);
     [DllImport("kernel32.dll")]
@@ -26,40 +24,10 @@ public sealed class AppProxy
     Process root;
     bool grouped;
 
-    // TCP_TABLE_OWNER_PID_CONNECTIONS: IPv4 satırları 6 DWORD, portların ilk iki baytı ağ sırasında.
-    static int Owner(IPEndPoint source, IPEndPoint target)
-    {
-        int size = 0;
-        GetExtendedTcpTable(IntPtr.Zero, ref size, false, 2, 4, 0);
-        for (int i = 0; i < 3 && size >= 4 && size <= 16*1024*1024; i++)
-        {
-            IntPtr rows = Marshal.AllocHGlobal(size);
-            try
-            {
-                int err = GetExtendedTcpTable(rows, ref size, false, 2, 4, 0);
-                if (err == 122) continue;
-                if (err != 0) return -1;
-                int count = Marshal.ReadInt32(rows);
-                int local = BitConverter.ToInt32(source.Address.GetAddressBytes(), 0);
-                int remote = BitConverter.ToInt32(target.Address.GetAddressBytes(), 0);
-                for (int j = 0, p = 4; j < count && p + 24 <= size; j++, p += 24)
-                {
-                    if (Marshal.ReadInt32(rows, p+4) == local && Marshal.ReadInt32(rows, p+12) == remote &&
-                        (ushort)IPAddress.NetworkToHostOrder(Marshal.ReadInt16(rows, p+8)) == source.Port &&
-                        (ushort)IPAddress.NetworkToHostOrder(Marshal.ReadInt16(rows, p+16)) == target.Port)
-                        return Marshal.ReadInt32(rows, p+20);
-                }
-                return -1;
-            }
-            finally { Marshal.FreeHGlobal(rows); }
-        }
-        return -1;
-    }
-
     bool BelongsToApp(TcpClient c)
     {
         if (!ready.Wait(5000) || root == null || root.HasExited) return false;
-        int pid = Owner((IPEndPoint)c.Client.RemoteEndPoint, (IPEndPoint)c.Client.LocalEndPoint);
+        int pid = SocketOwner.Find((IPEndPoint)c.Client.RemoteEndPoint, (IPEndPoint)c.Client.LocalEndPoint);
         if (pid == root.Id) return true;
         if (!grouped || pid <= 0) return false;
         bool member;

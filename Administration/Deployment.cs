@@ -31,6 +31,11 @@ internal sealed class Deployment
 
     internal void Execute(Change change, bool consent, bool useHosts, bool paused, string encoded, string expected)
     {
+        Exclusive(() => Apply(change, consent, useHosts, paused, encoded, expected));
+    }
+
+    internal static void Exclusive(Action action)
+    {
         using (var gate = new Mutex(false, @"Global\JosqueDPI.Configuration.6bf59446"))
         {
             bool held = false;
@@ -38,7 +43,7 @@ internal sealed class Deployment
             {
                 try { held = gate.WaitOne(0); } catch (AbandonedMutexException) { held = true; }
                 if (!held) throw new InvalidOperationException("Başka bir JosqueDPI işlemi devam ediyor.");
-                Apply(change, consent, useHosts, paused, encoded, expected);
+                action();
             }
             finally { if (held) gate.ReleaseMutex(); }
         }
@@ -53,7 +58,7 @@ internal sealed class Deployment
         if (!exists && Directory.Exists(files.Root)) throw new IOException("Aynı isimde bir kurulum klasörü zaten var.");
         if (exists) InstallFiles.RequireProtected(files.Root);
         bool changeFiles = install || rollback || remove;
-        if (changeFiles) host.CheckInstall(exists);
+        if (changeFiles) host.CheckInstall(exists, change);
         if (Directory.Exists(files.Data)) InstallFiles.RequireProtected(files.Data);
         if (!exists && InstallFiles.Present(files.SettingsFile)) throw new IOException("Önceki ayarlar korundu. Kurulum klasörünü kontrol edin.");
         byte[] saved = exists && InstallFiles.Present(files.SettingsFile) ? File.ReadAllBytes(files.SettingsFile) : null;
@@ -88,8 +93,15 @@ internal sealed class Deployment
         if (keepRunning) host.Verify(next);
         bool serviceTouched = false, created = false, settingsTouched = false, hostsTouched = false;
         bool filesTouched = false, registered = false, rulesTouched = false, pointerTouched = false;
+        var automatic = changeFiles && host is WindowsHost ? AppRules.Read() : null;
+        bool automaticTouched = false;
         try
         {
+            if (automatic != null)
+            {
+                automaticTouched = true;
+                AppServices.StopAll();
+            }
             if (running && !keepRunning)
             {
                 serviceTouched = true;
@@ -125,6 +137,11 @@ internal sealed class Deployment
             if (!remove) host.Verify(next);
             if (changeFiles)
             {
+                if (automatic != null)
+                {
+                    bool supported = !remove && new Version(InstallFiles.VersionIn(files.Root)) >= new Version(2, 1, 0);
+                    AppServices.Restore(supported ? automatic : null);
+                }
                 registered = true;
                 host.Register(remove ? null : InstallFiles.VersionIn(files.Root));
                 pointerTouched = true;
@@ -144,6 +161,7 @@ internal sealed class Deployment
         {
             // A locked file or registry entry must not prevent independent network recovery.
             Exception undo = null;
+            if (automaticTouched) Recover(AppServices.StopAll, ref undo);
             if (serviceTouched) Recover(() => { if (host.Exists && host.Running) host.RunService(false); }, ref undo);
             if (hostsTouched) Recover(() => NetworkPolicy.WriteHosts(files.Hosts, files.Backup, after, before), ref undo);
             if (settingsTouched) Recover(() => RestoreFile(files, files.SettingsFile, saved), ref undo);
@@ -153,6 +171,7 @@ internal sealed class Deployment
                 else files.Remove();
             }, ref undo);
             if (registered) Recover(() => host.Register(version), ref undo);
+            if (automaticTouched) Recover(() => AppServices.Restore(automatic), ref undo);
             if (created) Recover(host.DeleteService, ref undo);
             if (serviceTouched && exists) Recover(() => host.RunService(running), ref undo);
             if (rulesTouched) Recover(() => {

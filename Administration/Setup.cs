@@ -148,6 +148,14 @@ internal sealed class Setup
         CheckPlatform();
         if (args.Length < 4 || (args[1] != "tr" && args[1] != "en") || args[2] != "-Action") return 2;
         Locale.English = args[1] == "en";
+        if (args[3] == "AutoApps")
+        {
+            if (!Installed || args.Length != 9 || args[4] != "-Expected" || args[6] != "-Applications" || args[8] != "-AcceptDriver" ||
+                !new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator)) return 2;
+            var next = args[7] == "off" ? null : AppRules.Parse(Convert.FromBase64String(args[7]));
+            Deployment.Exclusive(() => AppServices.ChangeRules(args[5], next));
+            return 0;
+        }
         Change change;
         if (!Enum.TryParse(args[3], out change) || args[3] != change.ToString() || !Enum.IsDefined(typeof(Change), change)) return 2;
         if (change != Change.Install && !Installed) return 2;

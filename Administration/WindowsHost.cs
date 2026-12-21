@@ -18,7 +18,7 @@ internal interface ISystemHost
     bool Running { get; }
     bool InUse { get; }
     void CheckPorts();
-    void CheckInstall(bool existing);
+    void CheckInstall(bool existing, Change change);
     void CreateService();
     void DeleteService();
     void RunService(bool active);
@@ -40,12 +40,17 @@ internal sealed class WindowsHost : ISystemHost
 
     static ManagementObject Service()
     {
-        var svc = new ManagementObject(@"Win32_Service.Name='JosqueDPI'");
+        return CheckedService(Name, Command, User);
+    }
+
+    internal static ManagementObject CheckedService(string name, string command, string account)
+    {
+        var svc = new ManagementObject(@"Win32_Service.Name='" + name + "'");
         try
         {
             svc.Get();
-            if (!String.Equals((string)svc["PathName"], Command, StringComparison.OrdinalIgnoreCase) ||
-                !String.Equals((string)svc["StartName"], User, StringComparison.OrdinalIgnoreCase))
+            if (!String.Equals((string)svc["PathName"], command, StringComparison.OrdinalIgnoreCase) ||
+                !String.Equals((string)svc["StartName"], account, StringComparison.OrdinalIgnoreCase))
                 throw new InvalidOperationException("Aynı isimde farklı bir hizmet var. İşlem yapılmadı.");
             return svc;
         }
@@ -73,7 +78,18 @@ internal sealed class WindowsHost : ISystemHost
         return names.ToArray();
     }
 
-    public void CheckInstall(bool existing)
+    // The manual proxy only waits for its own app and never writes installation state.
+    // Preserve its open connections while replacing the EXE, just like the running site service.
+    internal static bool KeepManualProxy(Change change, string command)
+    {
+        if (change != Change.Install) return false;
+        string prefix = "\"" + Exe + "\" ";
+        if (!command.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) return false;
+        return System.Text.RegularExpressions.Regex.IsMatch(command.Substring(prefix.Length),
+            "^--(?:app|chromium) \"[a-zA-Z]:\\\\[^\"\\r\\n]+\\.[eE][xX][eE]\"(?: --standard)?\\z");
+    }
+
+    public void CheckInstall(bool existing, Change change)
     {
         using (var key = Registry.LocalMachine.OpenSubKey(Uninstall))
             if (key != null && (!existing || !String.Equals(key.GetValue("InstallLocation") as string, DirectoryPath, StringComparison.OrdinalIgnoreCase)))
@@ -96,6 +112,7 @@ internal sealed class WindowsHost : ISystemHost
                 if (id == self.Id || id == Convert.ToInt32(service["ProcessId"])) continue;
                 string command = row["CommandLine"] as string ?? "";
                 bool installed = String.Equals(row["ExecutablePath"] as string, Exe, StringComparison.OrdinalIgnoreCase);
+                if (installed && (KeepManualProxy(change, command) || AppServices.OwnProcess(id))) continue;
                 if (installed && (command.Equals("\"" + Exe + "\" --rollback", StringComparison.OrdinalIgnoreCase) ||
                     command.Equals("\"" + Exe + "\" --uninstall", StringComparison.OrdinalIgnoreCase))) continue;
                 if (installed || command.IndexOf("\"" + Path.Combine(DirectoryPath, "JosqueDPI.ps1") + "\"", StringComparison.OrdinalIgnoreCase) >= 0)
@@ -141,7 +158,7 @@ internal sealed class WindowsHost : ISystemHost
         }
     }
 
-    static void EnsureResult(ManagementBaseObject output)
+    internal static void EnsureResult(ManagementBaseObject output)
     {
         if (output == null || output["ReturnValue"] == null)
             throw new IOException(Locale.Pick("Windows işlem sonucunu bildirmedi.", "Windows did not report the result of the operation."));
@@ -151,18 +168,7 @@ internal sealed class WindowsHost : ISystemHost
 
     public void CreateService()
     {
-        using (var kind = new ManagementClass(@"root\cimv2:Win32_Service"))
-        using (var args = kind.GetMethodParameters("Create"))
-        {
-            args["Name"] = args["DisplayName"] = Name;
-            args["PathName"] = Command;
-            args["StartName"] = User;
-            args["ServiceType"] = (byte)16;
-            args["ErrorControl"] = (byte)1;
-            args["StartMode"] = "Manual";
-            args["DesktopInteract"] = false;
-            using (var result = kind.InvokeMethod("Create", args, null)) EnsureResult(result);
-        }
+        RegisterService(Name, Name, Command, User);
         try
         {
             using (var key = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Services\JosqueDPI", true))
@@ -170,14 +176,36 @@ internal sealed class WindowsHost : ISystemHost
                 if (key == null) throw new IOException("Hizmet bulunamadı. Kurulumu tekrar açın.");
                 key.SetValue("Description", Locale.Pick("Seçilen adresler için yerel bağlantı ve şifreli DNS.", "Local connections and encrypted DNS for selected sites."));
             }
-            using (var process = Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "sc.exe"),
-                "failure JosqueDPI reset= 86400 actions= restart/3000/restart/10000/restart/30000") {
-                UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = Environment.SystemDirectory }))
-            {
-                if (!process.WaitForExit(15000) || process.ExitCode != 0) throw new IOException("Hizmet kurtarma ayarları yapılamadı.");
-            }
+            SetRecovery(Name);
         }
         catch { DeleteService(); throw; }
+    }
+
+    internal static void RegisterService(string name, string label, string command, string user)
+    {
+        using (var kind = new ManagementClass(@"root\cimv2:Win32_Service"))
+        using (var args = kind.GetMethodParameters("Create"))
+        {
+            args["Name"] = name;
+            args["DisplayName"] = label;
+            args["PathName"] = command;
+            args["StartName"] = user;
+            args["ServiceType"] = (byte)16;
+            args["ErrorControl"] = (byte)1;
+            args["StartMode"] = "Manual";
+            args["DesktopInteract"] = false;
+            using (var result = kind.InvokeMethod("Create", args, null)) EnsureResult(result);
+        }
+    }
+
+    internal static void SetRecovery(string name)
+    {
+        using (var process = Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "sc.exe"),
+            "failure " + name + " reset= 86400 actions= restart/3000/restart/10000/restart/30000") {
+            UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = Environment.SystemDirectory }))
+        {
+            if (!process.WaitForExit(15000) || process.ExitCode != 0) throw new IOException("Hizmet kurtarma ayarları yapılamadı.");
+        }
     }
 
     public void DeleteService()

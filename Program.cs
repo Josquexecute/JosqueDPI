@@ -51,6 +51,11 @@ static class Program
     [STAThread]
     static int Main(string[] args)
     {
+        if (args.Length == 1 && Setup.Installed && (args[0] == "--route-service" || args[0] == "--web-service"))
+        {
+            ServiceBase.Run(args[0] == "--route-service" ? (ServiceBase)new RouteService() : new WebService());
+            return 0;
+        }
         if (args.Length == 1 && args[0] == "--service")
         {
             ServiceBase.Run(new EngineService());
