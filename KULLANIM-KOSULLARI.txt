@@ -1,0 +1,26 @@
+JosqueDPI 1.0 • Kullanım koşulları ve izinler
+Sürüm 1 • 21 Aralık 2026
+
+1. Kararınız
+JosqueDPI seçtiğiniz internet adreslerine erişim için yerel bir bağlantı aracıdır. Yalnız yönetmeye yetkili olduğunuz bilgisayar ve ağlarda, geçerli kurallara uygun olarak kullanın. Kabul etmezseniz kurulum başlamaz. Onay, bu sürümün aşağıda açıklanan işlemleri içindir. Başka amaçla uzaktan erişim, dosyalarınızın toplanması veya sınırsız yetki vermez.
+
+2. Kurulum ve yetkiler
+Windows, kurulum, güncelleme, bilgisayar genelindeki yönlendirme ayarları ve kaldırma için yönetici izni ister. Yönetici işlemleri sistem genelinde etkili olabilir. Dosyalar Windows'un Program Files klasörüne (genellikle C:\Program Files\JosqueDPI), sistem verileri ProgramData\JosqueDPI altına yazılır. Başlat menüsüne kısayol ve Windows'un yüklü uygulamalar listesine kaldırma kaydı eklenir. JosqueDPI hizmeti sınırlı Yerel Hizmet hesabında çalışır. Otomatik başlatmayı seçerseniz Windows açılırken devreye girer. Kurulum ek sürücü, kök sertifika veya uzaktan yönetim aracı yüklemez.
+
+3. Bilgisayar genelinde yönlendirme
+Discord, Roblox ve seçtiğiniz ek alan adları için Windows DNS ilkesi (NRPT) yerel DNS dinleyicisine yönlendirilir. Bu ayar aynı bilgisayardaki diğer kullanıcıları ve bu adlara erişen diğer uygulamaları da etkiler. Dahili profiller alt alan adlarını da kapsar. Elle eklenen adresler tam alan adıyla eşleşir. Yerel DNS, eşleşen HTTPS adresleri için geri döngü adresi verir. Bu adreslerde 443 dışındaki bağlantılar etkilenebilir. Adres çakışması, hizmetin çalışmaması, ağ kesintisi, güvenlik yazılımı, VPN, farklı DNS kullanan uygulamalar ve kurumsal ilkeler erişim sorunlarına yol açabilir. Etkinleştirme ve kapatmada Windows DNS önbelleği temizlenebilir. Diğer VPN hizmetleri otomatik kapatılmaz, bağdaştırıcı DNS'i, genel proxy ve güvenlik duvarı değiştirilmez.
+
+4. İsteğe bağlı hosts uyumluluğu
+Yalnız ayrıca seçerseniz Windows\System32\drivers\etc\hosts dosyasına JosqueDPI'ye ait işaretli bir bölüm eklenir. Önce dosyanın yedeği alınır. Başka kayıtlara müdahale edilmez. Çakışma veya sonradan değiştirilmiş bir bölüm bulunduğunda işlem durabilir. Uyumluluk kapatıldığında ya da program kaldırıldığında yalnız doğrulanan kendi bölümü çıkarılır.
+
+5. Yalnızca uygulama modu
+Seçtiğiniz yürütülebilir dosyanın yolunu ve tercihlerini kullanıcı hesabınızda saklarız. Yalnız güvenilir uygulamaları seçin. Başlatılan uygulama kendi kullanıcı yetkilerinizle çalışır. Uyumlu uygulama için yerel HTTPS proxy ayarı yalnız o işlem ve devralan alt işlemleri için verilir. Uygulamanın önceden açık bir örneği, kullandığı ağ kitaplığı veya farklı protokoller bu ayarı yok sayabilir. Bilgisayar geneli kuralları bağımsız olarak geçerlidir. Öneriler düğmesi, seçtiğiniz çalışan işlemin bağlantılarını Windows DNS önbelleğiyle yerel olarak eşleştirir. Paylaşılan sunucular nedeniyle tahminler yanlış olabilir. Onaylamadığınız öneriler eklenmez.
+
+6. Veriler ve bağlantı
+Yerel proxy TLS bağlantısının hedef alan adını ve bağlantı bilgilerini işler. HTTPS içeriğini çözmez. DNS sorguları HTTPS üzerinden Cloudflare'a ve gerektiğinde Google veya AdGuard'a iletilebilir. Bağlantı testi seçili adreslere gerçek istek gönderir. Bu sağlayıcılar ve hedef hizmetler IP adresinizi, ilgili alan adını ve bağlantı zamanını görebilir. JosqueDPI bir VPN veya anonimlik hizmeti değildir. Geleneksel ses, oyun ve diğer UDP trafiğini tünellemez. Genel internet trafiğiniz şifreli bir tünele taşınmaz. Telemetri, otomatik rapor gönderimi veya hesap parolası toplama yoktur.
+
+7. Yerel kayıtlar ve geri alma
+Durum, yöntem ve hata kayıtları bu bilgisayarda tutulur. Elle kaydettiğiniz test raporları alan adları içerebilir. Bu dosyaları paylaşmadan önce gözden geçirin. Uygulamadan yönlendirmeyi kapatarak veya Windows'taki Yüklü uygulamalar listesinden kaldırarak hizmeti ve JosqueDPI kurallarını devre dışı bırakabilirsiniz. Kullanıcı tercihleri, elle kaydedilen raporlar ve güvenlik yedekleri otomatik silinmeyebilir.
+
+8. Sınırlar ve lisans
+Her bilgisayarda, her operatörde veya her uygulamada bağlantı, hız, kesintisiz hizmet ve uyumluluk garantisi yoktur. Yerel kurallar, üçüncü taraf hizmet şartları ve erişim sorumluluğu kullanıcıya aittir. Zorunlu yasal haklarınız saklıdır. EMYDPI kaynak kodundan türetilmiştir. MIT lisansı ve telif bildirimi birlikte verilen LICENSE dosyasındadır. Bu metin MIT lisansı kapsamında kodu kullanma, değiştirme ve dağıtma haklarınızı sınırlamaz.
