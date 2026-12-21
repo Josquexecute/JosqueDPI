@@ -163,6 +163,27 @@ static class Core
             ReadHello(input);
         }
         Check(new HashSet<string>(JosqueProxy.Strategies).Count == JosqueProxy.Strategies.Length,"yöntem listesi");
+        var first = Guid.NewGuid();
+        var second = Guid.NewGuid();
+        var lineA = NetworkMethods.Key(new[] { first });
+        var lineB = NetworkMethods.Key(new[] { second });
+        Check(lineA != lineB && NetworkMethods.Key(new Guid[0]) == null, "farklı ağlar, kimliksiz ağ");
+        Check(NetworkMethods.Key(new[] { first, second }) == NetworkMethods.Key(new[] { second, first, first }), "bağdaştırıcı sırasından bağımsız");
+        string path = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, Guid.NewGuid().ToString("N") + ".txt");
+        try
+        {
+            NetworkMethods.Remember(path, lineA, "plain");
+            NetworkMethods.Remember(path, lineB, "tlsrec");
+            Check(NetworkMethods.Recall(path, lineA) == Array.IndexOf(JosqueProxy.Strategies,"plain") &&
+                NetworkMethods.Recall(path, lineB) == Array.IndexOf(JosqueProxy.Strategies,"tlsrec"), "ağ değişince yöntemi geri çağır");
+            NetworkMethods.Remember(path, lineA, "not-a-method");
+            Check(NetworkMethods.History(path).Length == 2 && !File.ReadAllText(path).Contains(first.ToString()), "geçersiz yöntem ve gizlilik");
+            for (int n=0; n<15; n++) NetworkMethods.Remember(path, NetworkMethods.Key(new[] { Guid.NewGuid() }), "plain");
+            Check(NetworkMethods.History(path).Length == 12 && NetworkMethods.Recall(path, lineA) == -1, "sınırlı yerel geçmiş");
+            File.WriteAllText(path, lineB + "|invalid\r\njunk");
+            Check(NetworkMethods.Recall(path, lineB) == -1, "bozuk geçmiş");
+        }
+        finally { if (File.Exists(path)) File.Delete(path); }
         Console.WriteLine("PASS  {0} kontroller + 250 bozuk veri örneği ({1} bit)", cases, IntPtr.Size*8);
     }
 }

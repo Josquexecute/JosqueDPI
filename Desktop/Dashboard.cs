@@ -3,7 +3,6 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
-using System.Security.Cryptography;
 using System.Security.Principal;
 using System.ServiceProcess;
 using System.Text;
@@ -13,7 +12,6 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using System.Windows.Markup;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using Forms = System.Windows.Forms;
@@ -30,7 +28,7 @@ sealed partial class Dashboard
     readonly Func<string, bool> confirm;
     Settings config;
     string expected;
-    bool dirty, loading, busy, exiting, closed;
+    bool dirty, loading, busy, exiting, closed, reload;
     Forms.NotifyIcon tray;
 
     public static int Run()
@@ -40,17 +38,27 @@ sealed partial class Dashboard
         using (var signal = new EventWaitHandle(false, EventResetMode.AutoReset, name, out first))
         {
             if (!first) { signal.Set(); return 0; }
-            var app = new Application { ShutdownMode = ShutdownMode.OnMainWindowClose };
-            var panel = new Dashboard(
-                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "JosqueDPI"),
-                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "JosqueDPI", "apps.json"));
+            var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+            Dashboard panel = null;
+            Action open = null;
+            open = delegate {
+                panel = new Dashboard(WindowsHost.Data, Path.Combine(Locale.Local, "apps.json"));
+                app.MainWindow = panel.window;
+                panel.window.Closed += delegate {
+                    if (panel.reload) app.Dispatcher.BeginInvoke(open);
+                    else app.Shutdown();
+                };
+                panel.StartTray();
+                panel.window.Show();
+                panel.BeginAutomaticUpdates();
+            };
+            open();
             app.SessionEnding += delegate { panel.exiting = true; };
-            panel.StartTray();
             var restore = ThreadPool.RegisterWaitForSingleObject(signal, delegate {
                 if (!app.Dispatcher.HasShutdownStarted)
                     app.Dispatcher.BeginInvoke(new Action(panel.Restore));
             }, null, Timeout.Infinite, false);
-            try { return app.Run(panel.window); }
+            try { return app.Run(); }
             finally { restore.Unregister(null); panel.StopTray(); }
         }
     }
@@ -60,10 +68,9 @@ sealed partial class Dashboard
         this.dataDir = dataDir;
         this.appFile = appFile;
         this.manage = manage ?? InvokeManager;
-        this.confirm = confirm ?? (message => MessageBox.Show(window, message, "JosqueDPI", MessageBoxButton.YesNo,
+        this.confirm = confirm ?? (message => MessageBox.Show(window, Locale.T(message), "JosqueDPI", MessageBoxButton.YesNo,
             MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes);
-        using (var stream = typeof(Dashboard).Assembly.GetManifestResourceStream("Dashboard.xaml"))
-            window = (Window)XamlReader.Load(stream);
+        window = Locale.Window();
         ui = new View(window);
         var area = SystemParameters.WorkArea;
         window.MinWidth = Math.Min(area.Width, window.MinWidth);
@@ -72,33 +79,39 @@ sealed partial class Dashboard
         window.Height = Math.Min(area.Height, window.Height);
         window.Icon = new DrawingImage(((DrawingBrush)window.FindResource("Mark")).Drawing);
         window.Closing += Closing;
-        window.Closed += delegate { closed = true; CancelDiscovery(); StopTray(); };
+        window.Closed += delegate { closed = true; StopUpdates(); CancelDiscovery(); StopTray(); };
         window.Activated += delegate { UpdateState(); };
-        ui.Version.Text = "Sürüm " + JosqueProxy.Version;
-        ui.Method.ItemsSource = new[] { "Otomatik" }.Concat(JosqueProxy.Strategies).ToArray();
+        ui.Version.Text = Locale.Pick("Sürüm ", "Version ") + JosqueProxy.Version;
+        ui.Method.ItemsSource = new[] { Locale.T("Otomatik") }.Concat(JosqueProxy.Strategies).ToArray();
         ui.Method.SelectionChanged += delegate { SetDirty(); };
         foreach (var box in new[] { ui.Discord, ui.Roblox, ui.UseHosts })
             box.Click += delegate { SetDirty(); };
         foreach (RadioButton tab in ui.Nav.Children)
             tab.Checked += delegate { ShowPage(tab.Name.Substring(0, tab.Name.Length - 3)); };
         ui.Apply.Click += delegate { Apply(false); };
-        ui.Power.Click += delegate { Apply(true); };
-        ui.Repair.Click += async delegate {
-            if (dirty && !this.confirm("Kaydedilmemiş ayarlardan vazgeçip kayıtlı ayarları yeniden uygulamak istiyor musunuz?")) return;
-            try { if (await this.manage("-Action Repair")) { ReadSettings(); Feedback("Kayıtlı yönlendirme ayarları yeniden uygulandı."); } }
+        ui.Discard.Click += delegate {
+            try { ReadSettings(); Feedback("Değişiklikler geri alındı."); }
             catch (Exception e) { Problem(e.Message); }
         };
-        ui.Remove.Click += delegate {
-            if (!CanExit()) return;
+        ui.Power.Click += delegate { Apply(true); };
+        ui.Repair.Click += delegate { RepairAndCheck(); };
+        ui.FixAndCheck.Click += delegate { RepairAndCheck(); };
+        ui.CheckHome.Click += delegate { ui.HomeTab.IsChecked = true; };
+        ui.ShowLog.Click += delegate { ui.LogTab.IsChecked = true; };
+        ui.BackSettings.Click += delegate { ui.SettingsTab.IsChecked = true; };
+        ui.Language.Content = Locale.Pick("English", "Türkçe");
+        ui.Language.Click += delegate {
+            if (busy || !CanExit()) return;
             try
             {
-                using (StartManager("-Action Uninstall -ConfirmRemoval")) { }
-                exiting = true;
+                Locale.Choose(!Locale.English);
+                exiting = reload = true;
                 window.Close();
             }
-            catch (Win32Exception e) { if (e.NativeErrorCode != 1223) Problem(e.Message); }
+            catch (Exception e) { Problem(e.Message); }
         };
-        ui.Terms.Click += delegate { OpenText("KULLANIM-KOSULLARI.txt"); };
+        ui.Remove.Click += delegate { StartMaintenance("--uninstall"); };
+        ui.Terms.Click += delegate { OpenText(Locale.Pick("KULLANIM-KOSULLARI.txt", "TERMS.en.txt")); };
         ui.License.Click += delegate { OpenText("LICENSE"); };
         ui.RefreshLog.Click += delegate { UpdateLog(); };
         ui.OnlyErrors.Click += delegate { UpdateLog(); };
@@ -109,17 +122,18 @@ sealed partial class Dashboard
         ReadSettings();
         ShowPage("Home");
         InitializeApps();
+        InitializeUpdates();
     }
 
     void StartTray()
     {
         var menu = new Forms.ContextMenuStrip();
-        menu.Items.Add("JosqueDPI'yi aç", null, delegate { Restore(); });
-        menu.Items.Add("Panelden çık", null, delegate {
+        menu.Items.Add(Locale.Pick("JosqueDPI'yi aç", "Open JosqueDPI"), null, delegate { Restore(); });
+        menu.Items.Add(Locale.Pick("Panelden çık", "Exit panel"), null, delegate {
             if (busy) { Restore(); return; }
             if (dirty || EditorChanged()) Restore();
             if (CanExit()) { exiting = true; window.Close(); }
-        }).ToolTipText = "Ağ hizmeti çalışmaya devam eder.";
+        }).ToolTipText = Locale.Pick("Ağ hizmeti çalışmaya devam eder.", "The network service keeps running.");
         tray = new Forms.NotifyIcon {
             Icon = System.Drawing.Icon.ExtractAssociatedIcon(Exe), Text = "JosqueDPI", ContextMenuStrip = menu
         };
@@ -150,6 +164,18 @@ sealed partial class Dashboard
         return (!dirty && !EditorChanged()) || confirm("Kaydedilmemiş değişikliklerden vazgeçmek istiyor musunuz?");
     }
 
+    void StartMaintenance(string action)
+    {
+        if (busy || !CanExit()) return;
+        try
+        {
+            using (Process.Start(new ProcessStartInfo(Exe, action) { UseShellExecute = false, WorkingDirectory = Environment.SystemDirectory })) { }
+            exiting = true;
+            window.Close();
+        }
+        catch (Exception e) { Problem(e.Message); }
+    }
+
     void Closing(object sender, CancelEventArgs e)
     {
         if (exiting) return;
@@ -159,10 +185,10 @@ sealed partial class Dashboard
 
     void Problem(string message)
     {
-        if (!closed) MessageBox.Show(window, message, "JosqueDPI", MessageBoxButton.OK, MessageBoxImage.Warning);
+        if (!closed) MessageBox.Show(window, Locale.T(message), "JosqueDPI", MessageBoxButton.OK, MessageBoxImage.Warning);
     }
 
-    void Feedback(string message) { ui.Feedback.Text = message; }
+    void Feedback(string message) { ui.Feedback.Text = Locale.T(message); }
 
     static bool Animate { get { return SystemParameters.ClientAreaAnimation && !SystemParameters.HighContrast && !SystemParameters.IsRemoteSession; } }
 
@@ -184,7 +210,7 @@ sealed partial class Dashboard
         ui.EntryBar.Visibility = ui.Sites.Visibility;
         ui.StatusBar.Visibility = name == "Sites" ? Visibility.Collapsed : Visibility.Visible;
         ui.PageScroll.ScrollToTop();
-        if (!dirty) Feedback(name == "Home" ? "Yalnızca bir program için Tek uygulama bölümünü kullanın." :
+        if (!dirty) Feedback(name == "Home" ? "X düğmesi paneli bildirim alanına küçültür." :
             name == "Apps" ? "Listeden çıkarma işlemi diskteki dosyayı korur." :
             name == "Log" ? "Günlükler bu bilgisayarda tutulur." :
             name == "Test" ? "Yalnızca etkin profiller kontrol edilir." : "Sistem ayarlarını uygulamak için yönetici izni gerekir.");
@@ -199,15 +225,6 @@ sealed partial class Dashboard
         catch (Exception e) { Problem(e.Message); }
     }
 
-    internal static Process StartManager(string options)
-    {
-        string args = "-NoProfile -STA -File \"" + Path.Combine(Root, "Manage.ps1") + "\" -Interactive " + options;
-        if (args.Length > 32000) throw new InvalidOperationException("Profil listesi çok uzun. Daha az alan adı kullanın.");
-        return Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe"), args) {
-            WorkingDirectory = Environment.SystemDirectory, WindowStyle = ProcessWindowStyle.Hidden, UseShellExecute = true, Verb = "runas"
-        });
-    }
-
     async Task<bool> InvokeManager(string args)
     {
         if (busy) return false;
@@ -216,9 +233,7 @@ sealed partial class Dashboard
         window.Cursor = Cursors.Wait;
         try
         {
-            return await Task.Run(() => {
-                using (var process = StartManager(args)) { process.WaitForExit(); return process.ExitCode == 0; }
-            });
+            return await Task.Run(() => Setup.ExecuteElevated(args));
         }
         catch (Win32Exception e) { if (e.NativeErrorCode != 1223) throw; return false; }
         finally { busy = false; window.Cursor = null; window.IsEnabled = true; }
@@ -229,6 +244,8 @@ sealed partial class Dashboard
         if (loading) return;
         dirty = true;
         ui.Apply.Visibility = Visibility.Visible;
+        ResetChecks();
+        UpdateActions();
         Feedback("Değişiklikler henüz uygulanmadı.");
     }
 
@@ -254,13 +271,13 @@ sealed partial class Dashboard
         catch (InvalidOperationException) { }
         catch (Win32Exception) { }
         bool active = config.Active && running;
-        ui.TitleState.Text = ui.SideStatus.Text = active ? "Yönlendirme açık" : config.Active ? "Hizmet durmuş" : "Yönlendirme kapalı";
-        ui.CurrentStart.Text = auto ? "Otomatik" : "Kapalı";
-        ui.CurrentDns.Text = active ? "HTTPS üzerinden" : "Sistem ayarı";
+        ui.TitleState.Text = ui.SideStatus.Text = Locale.T(active ? "Yönlendirme açık" : config.Active ? "Hizmet durmuş" : "Yönlendirme kapalı");
+        ui.CurrentStart.Text = Locale.T(auto ? "Otomatik" : "Kapalı");
+        ui.CurrentDns.Text = Locale.T(active ? "HTTPS üzerinden" : "Sistem ayarı");
         string method = config.Mode;
         if (method == "auto")
         {
-            method = "Otomatik";
+            method = Locale.T("Otomatik");
             string learned = Path.Combine(dataDir, @"Engine\strategy.txt");
             try
             {
@@ -274,19 +291,34 @@ sealed partial class Dashboard
             catch (UnauthorizedAccessException) { }
         }
         ui.CurrentMode.Text = method;
-        ui.Power.Content = config.Active ? "Durdur" : "Başlat";
+        ui.Power.Content = Locale.T(config.Active ? "Durdur" : "Başlat");
         ui.StateDot.Fill = ColorBrush(active ? "#225448" : "#493820");
         ui.StateIcon.Stroke = ui.SideStatus.Foreground = ColorBrush(active ? "#6CEAC3" : "#FFD185");
         ui.StateIcon.Data = Geometry.Parse(active ? "M2,11 L8,17 23,2" : "M5,2 V20 M19,2 V20");
-        ui.DetailState.Text = active ? "X düğmesi paneli bildirim alanına küçültür." :
-            config.Active ? "Ayarlar bölümünden onarın veya yönlendirmeyi durdurun." : "Bilgisayar genelinde JosqueDPI yönlendirmesi kapalı.";
+        ui.DetailState.Text = Locale.T(active ? "Açık uygulamalar ve siteler için geçerli." :
+            config.Active ? "Bağlantıyı kontrol edip onarabilirsiniz." : config.Namespaces().Length == 0 ?
+            "Önce bir uygulamayı açın veya yenisini ekleyin." : "Yeniden bağlanmak için Başlat’a basın.");
+        UpdateActions();
+    }
+
+    void UpdateActions()
+    {
+        bool ready = config.Active && !dirty;
+        ui.Power.IsEnabled = !dirty && (config.Active || config.Namespaces().Length > 0);
+        ui.Check.IsEnabled = ui.GoTest.IsEnabled = ui.Repair.IsEnabled = ready && !checking;
+        if (!ready)
+        {
+            ui.QuickHint.Text = ui.NextStep.Text = Locale.T(dirty ? "Önce değişiklikleri uygulayın veya vazgeçin." :
+                config.Namespaces().Length == 0 ? "Bir uygulama seçin ve değişiklikleri uygulayın." : "Kontrol için önce yönlendirmeyi başlatın.");
+            ui.Result.Text = Locale.T(dirty ? "Değişiklikler bekliyor" : "Yönlendirme kapalı");
+        }
     }
 
     void ReadSettings()
     {
         byte[] bytes = File.ReadAllBytes(Path.Combine(dataDir, "settings.json"));
         config = Settings.Parse(Utf8.GetString(bytes).TrimStart('\uFEFF'));
-        using (var sha = SHA256.Create()) expected = BitConverter.ToString(sha.ComputeHash(bytes)).Replace("-", "");
+        expected = InstallFiles.Hash(bytes);
         loading = true;
         try
         {
@@ -294,7 +326,7 @@ sealed partial class Dashboard
             ui.RobloxRow.Visibility = config.Roblox.HasValue ? Visibility.Visible : Visibility.Collapsed;
             ui.Roblox.IsChecked = config.Roblox == true;
             ui.UseHosts.IsChecked = config.Hosts;
-            ui.Method.SelectedItem = config.Mode == "auto" ? "Otomatik" : config.Mode;
+            ui.Method.SelectedItem = config.Mode == "auto" ? Locale.T("Otomatik") : config.Mode;
             ui.SiteRows.ItemsSource = config.Sites.Select(s => new SiteProfile { Name = s.Name, Domains = s.Domains, Enabled = s.Enabled }).ToArray();
             dirty = false;
             ui.Apply.Visibility = Visibility.Collapsed;
@@ -312,11 +344,11 @@ sealed partial class Dashboard
 
     SiteProfile[] Profiles { get { return (SiteProfile[])ui.SiteRows.ItemsSource; } }
 
-    async Task<bool> SaveConfiguration(bool active, SiteProfile[] sites)
+    async Task<bool> SaveConfiguration(bool active, SiteProfile[] sites, bool changeRoblox = false, bool? roblox = null)
     {
         var next = new Settings {
             Discord = ui.Discord.IsChecked == true,
-            Roblox = config.Roblox.HasValue ? ui.Roblox.IsChecked : null,
+            Roblox = changeRoblox ? roblox : config.Roblox.HasValue ? ui.Roblox.IsChecked : null,
             Active = active, Sites = sites, Hosts = ui.UseHosts.IsChecked == true,
             Mode = ui.Method.SelectedIndex == 0 ? "auto" : (string)ui.Method.SelectedItem
         };
@@ -330,8 +362,10 @@ sealed partial class Dashboard
         }
         if (!await manage(options)) return false;
         ReadSettings();
-        Feedback(config.Active ? "Ayarlar uygulandı. Açık uygulamaları yeniden başlatmanız gerekebilir." :
-            "Kaydedildi. Yönlendirme kapalı. Açmak için Başlat düğmesine basın.");
+        Feedback(config.Active ? "Ayarlar uygulandı. Açık uygulamaları yeniden başlatmanız gerekebilir." : PausedMessage);
         return true;
     }
+
+    string PausedMessage { get { return config.Namespaces().Length == 0 ? "Bir uygulama seçin ve değişiklikleri uygulayın." :
+        "Kaydedildi. Yönlendirme kapalı. Açmak için Başlat düğmesine basın."; } }
 }

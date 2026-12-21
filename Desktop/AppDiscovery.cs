@@ -19,7 +19,7 @@ sealed class AppChoice
     public string Path { get; set; }
     public string Label { get; set; }
     public int Rank { get; set; }
-    public string Hint { get { return Rank == 0 ? "Kayıtlı" : "Çalışıyor"; } }
+    public string Hint { get { return Locale.T(Rank == 0 ? "Kayıtlı" : "Çalışıyor"); } }
     ImageSource icon;
     bool loaded;
     public ImageSource Icon

@@ -11,6 +11,7 @@ $AppFile = Join-Path $testDir 'apps.json'
 $exe = if ($Installed) { Join-Path $env:ProgramFiles 'JosqueDPI\JosqueDPI.exe' } else { Join-Path (Split-Path $PSScriptRoot -Parent) 'bin\JosqueDPI.exe' }
 $assembly = [Reflection.Assembly]::LoadFrom($exe)
 $panelType = $assembly.GetType('Dashboard',$true)
+$assembly.GetType('Locale',$true).GetField('English',[Reflection.BindingFlags]'NonPublic,Static').SetValue($null,[bool]$English)
 $flags = [Reflection.BindingFlags]'NonPublic,Public,Instance'
 $script:confirmed = $script:failApply = $false
 $save = [Func[string,Threading.Tasks.Task[bool]]]{

@@ -3,48 +3,48 @@
 </p>
 
 <p align="center">
-  <strong>Windows’ta Discord ve seçtiğiniz siteler için bağlantı aracı.</strong><br>
-  Yerel proxy ve şifreli DNS kullanır. Ek sürücü gerektirmez.
+  <strong>Discord hazır. Diğer uygulamaları siz seçin.</strong><br>
+  Windows için yerel proxy ve şifreli DNS. Ek sürücü gerektirmez.
 </p>
 
 <p align="center">
-  <a href="https://github.com/Josquexecute/JosqueDPI/archive/refs/heads/main.zip"><img src="docs/indir.svg" width="252" alt="Windows için JosqueDPI indir (ZIP)"></a>
+  <a href="https://raw.githubusercontent.com/Josquexecute/JosqueDPI/main/windows/JosqueDPI-Setup.exe"><img src="docs/indir.svg" width="252" alt="Windows için indir (EXE)"></a>
 </p>
 
 <p align="center">
-  Windows 10 (1809+) ve Windows 11 · Kurulum için yönetici izni gerekir
+  <strong>2.0.0</strong> · Windows 10 (1809+) ve 11 · Türkçe &amp; English<br>
+  <a href="docs/english.md">English guide</a> · <a href="docs/kullanim.md">Kullanım kılavuzu</a> · <a href="docs/testler.md">Testler</a>
 </p>
 
-## Üç adımda kurulum
+## İlk bağlantı
 
-1. [ZIP dosyasını indirin](https://github.com/Josquexecute/JosqueDPI/archive/refs/heads/main.zip). Sağ tıklayıp **Tümünü ayıkla** seçeneğini kullanın.
-2. **`Kur.bat`** dosyasını açın. [Kullanım koşullarını](KULLANIM-KOSULLARI.txt) kabul ediyorsanız kutuyu işaretleyip **Kur**’a basın.
-3. Başlat menüsünden **JosqueDPI**’yi açın ve **Bağlantıyı test et** düğmesine basın.
+1. [JosqueDPI-Setup.exe dosyasını indirin](https://raw.githubusercontent.com/Josquexecute/JosqueDPI/main/windows/JosqueDPI-Setup.exe) ve açın.
+2. [Koşulları](KULLANIM-KOSULLARI.txt) kabul ediyorsanız kutuyu işaretleyin. **Kur**’a basın ve Windows yönetici iznini onaylayın.
+3. **Bağlantıyı kontrol et**’e basın. Discord açıksa kapatıp yeniden açın.
 
-İlk kurulumda **Discord** hazır gelir. Discord zaten açıksa kapatıp yeniden açın.
+Kurucu projenin kendi sertifikasıyla imzalıdır. Windows yayıncı uyarısı gösterebilir. [İmzayı ve dosyayı kontrol etme](docs/testler.md#indirilen-dosyayı-kontrol-etme)
 
 <p align="center">
-  <img src="docs/baglanti.png" width="680" alt="İlk kurulumda Discord açık. Bağlantı ekranında Site ekle ve Uygulama ekle düğmeleri var.">
+  <img src="docs/baglanti.png" width="690" alt="JosqueDPI bağlantı ekranı. İlk kurulumda yalnızca Discord açık.">
 </p>
 
-## Uygulama veya site ekleme
+## Başka bir uygulama eklemek için
 
-- **Uygulama ekle** ile programı seçin. Tanıdığınız adresleri işaretleyip **Ekle**’ye basın.
-- **Site ekle** ile bağlantıyı yapıştırın ve **Ekle**’ye basın. İsim yazmanız gerekmez.
+- **Uygulama ekle**’ye basın veya bir kısayolu pencereye sürükleyin. Hazır profil seçebilir ya da programın kullandığı adresleri işaretleyebilirsiniz.
+- **Site ekle**’ye basıp bağlantıyı yapıştırın. Uygulama adını yazmak isteğe bağlıdır.
 
-Eklediğiniz adresler tüm programlar için geçerlidir. Sadece bir programı yönlendirmek için **Tek uygulama** sekmesini kullanın.
+Bu seçimler aynı adresleri açan tüm programları etkiler. Yalnızca seçtiğiniz program için **Tek uygulama** sekmesinden başlatın.
 
-**X** düğmesi paneli gizler. Geri açmak için saatin yanındaki JosqueDPI simgesine tıklayın.
+**X** paneli saatin yanına küçültür. **Durdur** yönlendirmeyi kapatır. Bağlantı sorunu yaşarsanız [sorun giderme adımlarını](docs/kullanim.md#sorun-giderme) izleyin.
 
 ---
 
 <p align="center">
-  <a href="docs/kullanim.md">Kılavuz</a> ·
-  <a href="docs/kullanim.md#sorun-giderme">Sorun giderme</a> ·
-  <a href="docs/testler.md">Testler</a> ·
+  <a href="docs/kullanim.md#güncelleme-ve-geri-dönüş">Güncelleme ve geri dönüş</a> ·
+  <a href="docs/kullanim.md#kaldırma">Kaldırma</a> ·
   <a href="LICENSE">MIT lisansı</a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/yigitislamoglu/EMYDPI/tree/v2.0.0">EMYDPI</a> temel alınarak PowerShell ve C# ile geliştirildi.
+  <a href="https://github.com/yigitislamoglu/EMYDPI/commit/85c8dd990fb6c518473856e6caf8ec7a06c1cac7">EMYDPI</a> temel alınarak C# ve PowerShell ile geliştirildi.
 </p>

@@ -1,6 +1,6 @@
 ﻿#Requires -Version 5.1
 [CmdletBinding()]
-param()
+param([switch]$MaintenanceTests)
 $ErrorActionPreference = 'Stop'
 $compiler = Join-Path ([System.Runtime.InteropServices.RuntimeEnvironment]::GetRuntimeDirectory()) 'csc.exe'
 if (-not (Test-Path -LiteralPath $compiler)) { throw 'Windows PowerShell 5.1 ve .NET Framework 4.8 gerekiyor.' }
@@ -25,9 +25,24 @@ foreach ($node in $markup.SelectNodes('//*[@Name]')) {
     @('    internal View(System.Windows.Window window) {') + $bindings + @('    }','}'))
 $wpf = Join-Path ([Runtime.InteropServices.RuntimeEnvironment]::GetRuntimeDirectory()) 'WPF'
 $refs = 'PresentationFramework','WindowsBase','PresentationCore' | ForEach-Object { "/reference:$wpf\$_.dll" }
-$sourceDirs = 'Engine','Desktop' | ForEach-Object { Join-Path $PSScriptRoot $_ }
+$sourceDirs = 'Engine','Desktop','Administration' | ForEach-Object { Join-Path $PSScriptRoot $_ }
+$resources = 'Dashboard.xaml','English.tsv','KULLANIM-KOSULLARI.txt','TERMS.en.txt','LICENSE','windows\publisher.cer' | ForEach-Object {
+    "/resource:$(Join-Path $PSScriptRoot $_),$([IO.Path]::GetFileName($_))"
+}
 $src = @(Get-ChildItem -LiteralPath $sourceDirs -Filter '*.cs' -File | Sort-Object Name | ForEach-Object FullName)
 $src += Join-Path $PSScriptRoot 'Program.cs'
-& $compiler /nologo /target:winexe /platform:anycpu /optimize+ /warnaserror+ /utf8output /reference:System.ServiceProcess.dll /reference:System.Web.Extensions.dll /reference:System.Windows.Forms.dll /reference:System.Xaml.dll /reference:System.Drawing.dll /reference:System.Management.dll @refs "/resource:$xaml,Dashboard.xaml" "/win32icon:$icon" "/out:$exe" $view @src
+$target = @('/target:winexe')
+if ($MaintenanceTests) {
+    $target = @('/target:exe','/main:Maintenance')
+    $src += Join-Path $PSScriptRoot 'tests\Maintenance.cs'
+    $exe = Join-Path $outDir 'Maintenance.exe'
+}
+& $compiler /nologo @target /platform:anycpu /optimize+ /warnaserror+ /utf8output /reference:System.ServiceProcess.dll /reference:System.Web.Extensions.dll /reference:System.Windows.Forms.dll /reference:System.Xaml.dll /reference:System.Drawing.dll /reference:System.Management.dll /reference:System.Security.dll /reference:Microsoft.CSharp.dll @refs @resources "/win32manifest:$PSScriptRoot\App.manifest" "/win32icon:$icon" "/out:$exe" $view @src
 if ($LASTEXITCODE -ne 0) { throw 'JosqueDPI derlenemedi.' }
 Write-Host "Derlendi  $exe"
+if ($MaintenanceTests) {
+    & $exe
+    if ($LASTEXITCODE -ne 0) { throw 'Bakım testleri başarısız.' }
+} else {
+    [IO.File]::Copy($exe, (Join-Path $outDir 'JosqueDPI-Setup.exe'), $true)
+}

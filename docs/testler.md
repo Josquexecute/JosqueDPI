@@ -1,95 +1,91 @@
-# Doğrulama ve uyumluluk
+# JosqueDPI 2.0 doğrulama ve uyumluluk
 
-## Panelin kaynak kullanımı
+[İndirme sayfası](../README.md) · [Kullanım kılavuzu](kullanim.md) · [English](english.md)
 
-1.1.0 sürümünde panel, WPF arayüzünü doğrudan C# ile çalıştırır. İkinci açılışta Windows bir sinyal gönderir. Panel bu sinyali beklerken düzenli sorgu yapmaz. Arama göstergesi yalnızca ekranda adres aranırken hareket eder. Sekme ve anahtar geçişleri Windows’un animasyon tercihine uyar.
+## İndirilen dosyayı kontrol etme
 
-Aynı bilgisayarda iki sürümü ayrı test pencerelerinde açtık. Brave için adres aradıktan sonra bağlantı ekranına döndük ve her durumda 7 saniye ölçüm yaptık.
+2.0.0 kurucusunun adı `JosqueDPI-Setup.exe`. Dosyanın SHA-256 özeti aşağıdadır.
 
-| Panel | RAM, açık | RAM, bildirim alanında | CPU, bildirim alanında | GPU süresi, bildirim alanında |
-| --- | ---: | ---: | ---: | ---: |
-| 1.0.0 | 266,31 MiB | 266,27 MiB | %1,02 | 26,07 ms |
-| 1.1.0 | 121,61 MiB | 121,64 MiB | %0,00 | 0 ms |
+```text
+3558807799C02790301EE498CFC3F55A823F2D6AE8E3007EB83C6AC687BB340D
+```
 
-Bu denemede açık panelin çalışma kümesi yaklaşık %54 küçüldü. Kurulu 1.1.0 panelinde ayrı bir 10 saniyelik ölçümde, bildirim alanında 124,55 MiB ve ortalama %0,02 CPU gördük. CPU yüzdesi sekiz mantıksal işlemcinin toplamına göre hesaplandı. GPU süresi Windows’un işlem bazlı GPU sayaçlarının toplam farkıdır. Sıfır, örnek boyunca sayaç artışı görülmediğini belirtir. Ölçümler yalnızca paneli kapsar. Ağ hizmeti, diğer uygulamalar ve uzun süreli kullanım için sonuçlar değişebilir.
+İndirdiğiniz klasörde PowerShell’i açıp şu komutu çalıştırabilirsiniz.
 
-## Yerel test sonuçları
+```powershell
+(Get-FileHash -Algorithm SHA256 -LiteralPath .\JosqueDPI-Setup.exe).Hash
+```
 
-21 Aralık 2026 tarihinde Windows 11 Pro 26H2, x64, Windows PowerShell 5.1 ve .NET Framework 4.8.1 ile tek bir fiziksel internet bağlantısında ölçüldü. Tablo geliştirme sürecindeki farklı sürümlerin kontrollerini bir araya getirir. Yedi hedefli ölçümlerde mevcut kurulumun Discord ve Roblox profilleri açıktı. Yeni kurulum yalnızca dört Discord adresini sınar.
+Sonuç eşleşmiyorsa dosyayı açmayın. Dosya ve bu sayfa aynı depodan gelir. Eşleşme, yayıncının kimliğinin bağımsız olarak doğrulandığı anlamına gelmez.
 
-| Deneme | Gözlem |
+İlk kurucunun Windows Authenticode imzası projeye ait, kendinden imzalı bir sertifika kullanır. Windows bu köke güvenmediğinde `CERT_E_UNTRUSTEDROOT` veya yayıncı uyarısı görülebilir. Kurucu kök sertifika yüklemez. Projenin [açık sertifikasının](../windows/publisher.cer) SHA-256 özeti aşağıdadır.
+
+```text
+CEF9E8A19AED59E3310E504FDE0B78DD7DCCE978B19537E1935A1BAB8AC10D12
+```
+
+Paneldeki güncelleyici `main/windows/current.p7m` dosyasının CMS imzasını uygulamada gömülü sertifikayla kontrol eder. Sadece daha yeni bir sürüm varsa aynı dizindeki kurucuyu indirir. Boyut, SHA-256 ve sürüm uyuşmazsa çalıştırmaz. Güncelleme kontrolü veya indirme başarısız olursa mevcut kurulum çalışmaya devam eder.
+
+## 21 Aralık 2026 tarihli yerel sonuçlar
+
+| Kapsam | Gözlenen sonuç |
 | --- | --- |
-| 1.1.0 paneli | Güncelleme sırasında çalışan hizmet korundu. Ardından yedi hedef ve yönlendirme dışındaki kontrol adresi geçti. 1.1.0 ağ motoru ayrı bir yerel adreste sınandı. Doğrudan UDP sorgusu beklenen DNS yanıtını verdi ve dört Discord hedefinin TLS doğrulaması geçti. |
-| Doğrudan bağlantı | 7 Discord ve Roblox hedefinden 1'i TLS doğrulamasını geçti. 6 adreste sertifika adı uyuşmazlığı oluştu. |
-| Kurulumsuz geçici proxy | Aynı 7 hedefin tamamında TLS doğrulandı. Kontrol adresi doğrudan bağlandı. Test sonunda port kapandı. |
-| Kurulu hizmet | 5 turda 35/35 TLS kontrolü başarılı. 5/5 kontrol isteği proxy dışında kaldı. |
-| Discord | Ağ geçidi API'si HTTP 200 döndürdü. WebSocket bağlantısında `HELLO` mesajı ve kalp atışı aralığı alındı. Genel avatar görseli PNG olarak yüklendi. |
-| Roblox | Ana sayfa HTTP 200 döndürdü. Windows istemci sürümü ve herkese açık oyun bilgisi JSON olarak alındı. Genel oyun görseli doğrudan CDN üzerinden geldi. |
-| Bağlantı yöntemleri | Bu hatta Discord için 12 seçeneğin 11'i TLS denemesini geçti. `plain` başarısız oldu. Otomatik mod `tlsrec` kullandı. |
-| Şifreli DNS | 9/9 DoH adresi yanıt verdi. İki adres IPv6 üzerinden sınandı. Birincil grup ve tüm DNS sunucuları ayrı ayrı test sürecinde devre dışı bırakıldı. Şifresiz DNS'e düşmedi. Sunucular geri geldiğinde çözümleme düzeldi. |
-| Uygulama modu | Normal kullanıcı, ana uygulama, alt işlem ve ayrı Chrome profili sınandı. Farklı bir sürecin aynı porta bağlantısı reddedildi. Uygulama kapandığında port kapandı. |
-| Özel alan adı | Geçici olarak eklenen tam alan adı yerel proxy üzerinden HTTP 200 döndürdü. Alt alan adı kurala dahil olmadı. Profil kaldırıldığında önceki ayarlar geri geldi. |
-| Kurulum ve kurtarma | Kilitli dosyayla güncelleme hatası oluşturuldu. Önceki dosya özetleri, hizmet ve DNS kuralı geri geldi. Kaldırma ve yeniden kurulum sınandı. Önceden var olan DNS kuralı ve gerçek `hosts` dosyası değişmedi. |
-| Windows arayüzü | Yönetici olmayan oturumda panel ve bağlantı testi çalıştı. Sözleşme onayı, profil düzenleme, uygulama listesi, adres önerileri ve günlük kontrol edildi. |
-| Uygulama ve site ekleme | Aynı dosyanın farklı harf büyüklüğüyle gelen yolları tek satırda toplandı. Uygulama arama, tek uygulamadan geçiş, bağlantıdan alan adı çıkarma, seçim yenileme, onaylı kaldırma ve başarısız işlemde taslak koruma sınandı. |
-| Adres bulma | Açık bir HTTPS bağlantısından `www.iana.org` bulundu. DNS önbelleğine erişimi kısıtlı oturumda isteğe bağlı izin düğmesi ve bağlantı yapıştırma sınandı. |
-| Yeni kayıtla bağlantı | Panelin oluşturduğu geçici ayarlar, test için ayrı bir yerel adreste çalıştırılan motorla DNS yanıtı ve HTTPS 200 verdi. Kurulu hizmetin ayarları değiştirilmedi. |
-| Bildirim alanı | X ile gizleme, simgeye tıklayarak taslağı geri getirme, menüden açma ve panelden çıkma sınandı. Kurulu başlatıcı pencereyi aynı işlemde geri açtı. Hizmet yeniden başlamadı. |
-| İlk kurulum ve güncelleme | Geçici ayarlarla yeni panelde yalnızca Discord göründü. Roblox elle eklenip kaldırıldı. Eski ayarlarda Roblox anahtarı açık ve kapalı durumlarda korundu. |
-| Çekirdek | 32 ve 64 bit süreçlerde ayrı ayrı 155 kontrol ve 250 bozuk girdi örneği geçti. İki farklı kodlamada geçici `hosts` dosyasının baytları korundu. |
+| Windows 11, 1.1.0 → 2.0.0 | İmzalı kurucu onay kutusu boşken güncellemeyi engelledi. Onaydan sonra kurulu EXE dağıtım dosyasıyla birebir eşleşti. Önceki sürümün yedi dosyası yedeklendi ve özetleri doğrulandı. |
+| Ayarlar | Discord ve Roblox seçimleri, kayıtlı uygulamalar, `hosts`, bağdaştırıcı DNS ayarları, DNS kuralları, sistem proxy ayarı ve otomatik başlangıç korundu. Etkin VPN ve JosqueDPI hizmeti aynı işlemlerde çalışmaya devam etti. |
+| Yeni motor | Ayrı bir geri döngü adresinde doğrudan UDP DNS yanıtı ve dört Discord ile üç Roblox adresinde HTTPS doğrulandı. Test motoru kapanınca bağlantı noktaları serbest kaldı. |
+| Kurulu sistem | Yedi seçili HTTPS hedefi ve kapsam dışında bırakılan bir adres geçti. Discord API ve WebSocket HELLO, Roblox Windows istemci sürümü ve herkese açık oyun bilgisi alındı. Etkin bağlantılar nedeniyle bu ölçüm sırasında önceki hizmet işlemi korundu. |
+| Gerçek panel | Bağlantı kontrolü 7/7. X paneli gizledi. İkinci açılış aynı pencereyi geri getirdi. Kayıtlı uygulama araması, Türkçe ve İngilizce geçişi ve önceki sürüm seçeneği doğrulandı. |
+| Tek uygulama | Sınırlı yetkili test uygulaması ve alt işlemi bağlandı. İlgisiz işlem reddedildi. Çıkıştan sonra port kapandı. |
+| Arayüz testleri | Yeni kurulumda yalnızca Discord, önceki seçimleri koruma, profil ekleme ve çıkarma, hazır web adreslerini gözden geçirme, EXE ve kısayol bırakma, taslak koruma, izinli ve elle adres girişi geçti. |
+| Bakım ve geri alma | 88 kontrol geçti. Geçici klasörlerde gerçek dosya ve izin işlemleri kullanıldı. Windows hizmeti, kurallar ve kayıt defteri davranışı testte taklit edildi. Hata, ikinci bir kurtarma hatası, bozuk yedek, çakışma ve sürüm dönüşü senaryoları sınandı. |
+| Güncelleme güvenliği | İmza, yayıncı, boyut ve özet kontrolleri geçti. Değiştirilmiş paket, değişmiş imza, geçersiz sürüm bilgisi ve eksik dosya reddedildi. |
+| Panelin boşta kullanımı | Dil değişimi, arama ve ağ testinden sonra bildirim alanında 15 saniyelik örnekte çalışma kümesi 139,53 MiB, özel bellek 103,81 MiB, işlemci ortalaması %0,013 ve ölçülen GPU süresi 0 ms idi. Bu ölçüm yalnızca panel içindir. |
 
-Aşağıdaki süreler 5 gerçek HTTPS isteğinin ortancasıdır. Ortam, sunucu ve önbelleğe göre değişir. Oyun gecikmesi veya paket kaybı ölçümü değildir.
-
-| Hedef | HTTP | Süre |
-| --- | ---: | ---: |
-| `discord.com/api/v10/gateway` | 200 | 109 ms |
-| `gateway.discord.gg/` | 404 | 263 ms |
-| `cdn.discordapp.com/` | 403 | 101 ms |
-| `media.discordapp.net/` | 403 | 101 ms |
-| `www.roblox.com/` | 200 | 524 ms |
-| `auth.roblox.com/` | 404 | 258 ms |
-| `gamejoin.roblox.com/` | 404 | 229 ms |
-| `www.iana.org/` (doğrudan kontrol) | 200 | 242 ms |
-
-Bir HTTP yanıtı TLS bağlantısının kurulduğunu gösterir. `403` ve `404` alan kök yollar için içerik erişimi doğrulanmamıştır. Discord sesli görüşmesi, Roblox hesabıyla oturum açma ve oyun içi UDP trafiği sınanmadı. Windows 10, fiziksel 32 bit bilgisayar, ARM64 ve diğer operatörler için saha ölçümü yoktur. Otomatik başlatma hizmet ayarından doğrulandı. Bilgisayar yeniden başlatılmadı.
+Bu sonuçlar tek bir bilgisayara ve test sırasındaki ağa aittir. Temiz Windows kurulumu, farklı operatörler, her VPN, her cihaz, gerçek kullanıcı hesabıyla giriş, sesli kanal ve oyun oturumu doğrulanmadı. TLS testinde 403 ve 404 yanıtları sunucuya ulaşıldığını gösterir. Uygulama içindeki her özelliğin çalıştığını kanıtlamaz.
 
 ## Başka bir bilgisayarda veya hatta deneme
 
-1. Kaynak klasöründeki **Baglanti-Testi.bat** dosyasını açın. JosqueDPI zaten çalışıyorsa test mevcut kuralları kullanır. Normal bağlantıyı da karşılaştırmak istiyorsanız panelde **Durdur** seçeneğiyle yönlendirmeyi kapatıp aracı çalıştırın.
-2. Testler bitince pencerede belirtilen `.local\kontrol-…` klasöründeki CSV dosyalarına bakın. Önceden çalışan bir kurulumda `Installed.csv`, diğer durumda `Baseline.csv` ve `Isolated.csv` oluşur. Tesadüfi farkları ayırt etmek için aynı cihazda ve aynı ağda ölçün.
-3. `TLS` sertifika doğrulamasını, `Local` yerel proxy kullanımını ve `Route` beklenen yolun kullanıldığını gösterir. `HTTP` sıfırsa HTTP yanıtı alınmamıştır. `Exit` Windows curl çıkış kodudur. `Ms` toplam istek süresidir. Son satır yönlendirme dışındaki kontrol adresidir.
-4. Yeni bir operatörde aynı adımları tekrarlayın. Karşılaştırma için Windows sürümü, bağlantı türü, denenen yöntem ve başarı sayıları yeterlidir. Özel alan adlarını içeren raporu paylaşmadan önce inceleyin.
+1. İlk kurulumda yalnızca Discord göründüğünü ve `hosts` seçeneğinin kapalı olduğunu kontrol edin.
+2. **Bağlantıyı kontrol et**’i çalıştırın. Kullanıyorsanız VPN ve yerel ağ bağlantılarınızı ayrıca kontrol edin.
+3. Kullanmak istediğiniz programı kapatıp tekrar açın. Mesaj, ses veya oyun bağlantısını uygulamanın içinde ayrıca deneyin.
+4. Farklı bir ağa geçtiğinizde denemeyi tekrarlayın. **Teknik ayrıntılar → Raporu kaydet** ile sonuçları yerel olarak saklayabilirsiniz.
 
 ## Geliştirici denetimleri
 
-Depo kökünde Windows PowerShell 5.1 ile çalıştırın. Betikler ek test çerçevesi indirmez. `bin` ve `.local` Git kapsamı dışındadır.
+Windows PowerShell 5.1, Windows’un .NET Framework derleyicisi ve WPF kullanılır. Paket kurulumunda betik çalıştırılması gerekmez. Aşağıdaki komutlar kaynak klasöründe ayrı işlemler olarak çalıştırılır.
 
 ```powershell
-.\Build.ps1
-.\tests\Run.ps1
+powershell.exe -NoProfile -File .\Build.ps1
+powershell.exe -NoProfile -STA -File .\tests\Run.ps1
 powershell.exe -NoProfile -STA -File .\tests\Panel.ps1
+powershell.exe -NoProfile -STA -File .\tests\Experience.ps1
+powershell.exe -NoProfile -STA -File .\tests\Experience.ps1 -English
+powershell.exe -NoProfile -STA -File .\tests\Tray.ps1
+powershell.exe -NoProfile -File .\tests\Updates.ps1
 ```
 
-`Run.ps1` ağ ayarlarını değiştirmez. Yerel testler yapılandırmayı, alan adı sınırlarını, IPv4 ve IPv6 filtrelerini, DNS yanıtlarını, CONNECT isteklerini, farklı parçalara bölünmüş TLS kayıtlarını, kurulum onayını ve geçici dosyada geri almayı kapsar.
+Yönetici oturumunda `.\Build.ps1 -MaintenanceTests` geçici dizinlerde bakım ve geri alma testlerini çalıştırır. `.\Build.ps1` kaynak derlemesini `bin` altına yazar. Bu derleme dağıtım imzası taşımaz.
 
-Aşağıdaki komutlar internet bağlantısı gerektirir. İlk iki komutu kurulumdan önce veya yönlendirme kapalıyken kullanın. Geçici proxy için `127.53.53.53` üzerinde TCP 443 ve UDP 53 boş olmalıdır.
+İnternet gerektiren kontroller ayrı çalışır.
 
 ```powershell
-.\tests\Network.ps1 -Scope Baseline
-.\tests\Network.ps1 -Scope Isolated
-.\tests\Resolvers.ps1
+powershell.exe -NoProfile -File .\tests\Isolated.ps1
+powershell.exe -NoProfile -File .\tests\Resolvers.ps1
+powershell.exe -NoProfile -STA -File .\tests\Panel.ps1 -CheckSuggestions
+powershell.exe -NoProfile -File .\tests\Compatibility.ps1
+powershell.exe -NoProfile -File .\tests\Updates.ps1 -Live
 ```
 
-Kurulumdan sonra Discord yönlendirmesi açıkken aşağıdaki kontrolleri çalıştırabilirsiniz. `Services.ps1` eski Roblox profili de etkinse Roblox hizmetlerini ayrıca sınar. Her betiği ayrı bir Windows PowerShell sürecinde çalıştırmak, yüklenmiş .NET derlemelerinin başka bir kontrolün sonucunu etkilemesini önler.
+`Isolated.ps1` motoru ayrı bir test adresiyle derler ve Windows ayarlarına dokunmadan denetler. `Compatibility.ps1` hizmet çalışıyorsa mevcut yönlendirmeyi sınar. Çalışmıyorsa doğrudan bağlantıyı ve geçici motoru ayrı ayrı ölçer. `-CheckSuggestions` seçeneği Windows erişimi sınırladığında canlı adres önerisini atladığını bildirir.
+
+Aşağıdakiler etkin bir kurulum içindir. Son denetimde yalnızca hazır profiller açık olmalıdır.
 
 ```powershell
-powershell.exe -NoProfile -File .\tests\Network.ps1 -Scope Installed -Repeat 5
-powershell.exe -NoProfile -File .\tests\Services.ps1
-powershell.exe -NoProfile -STA -File .\tests\Panel.ps1 -CheckSuggestions -Installed
-powershell.exe -NoProfile -STA -File .\tests\Tray.ps1 -Installed
 powershell.exe -NoProfile -File .\tests\App.ps1
+powershell.exe -NoProfile -File .\tests\Services.ps1
+powershell.exe -NoProfile -STA -File .\tests\Experience.ps1 -Installed -CheckNetwork
 ```
 
-`Services.ps1` hesap veya oturum bilgisi kullanmaz. `Panel.ps1` ve `Tray.ps1` geçici ayarlarla çalışır. `-Installed` kurulu uygulamayı seçer. Bu seçenek olmadan `Build.ps1` ile üretilen `bin\JosqueDPI.exe` kullanılır. `-CheckSuggestions` bir HTTPS bağlantısı açar. Yönetici oturumunda yardımcı arama işlemi de sınanır. DNS önbelleği kısıtlıysa izin seçeneği ve elle ekleme kontrol edilir.
+## Dağıtım
 
-`App.ps1` küçük bir yerel test istemcisi derler ve ana işlem ile alt işlemin bağlantı kapsamını kontrol eder. `Resolvers.ps1` yalnızca kendi test sürecindeki sunucu listesini geçici olarak değiştirir. ISS kesintisini veya tüm ağ topolojilerini simüle etmez.
+`Package.ps1` için Windows SDK SignTool ve `windows/publisher.cer` ile eşleşen kod imzalama anahtarı gerekir. Özel anahtar depoya girmez. Betik kurucuyu imzalar ve güncelleme bilgisini üretir. `tests/Updates.ps1` dağıtım dosyalarına karşı çalıştırılır. Kullanıcıların indirdiği dosya `main` dalındaki [windows/JosqueDPI-Setup.exe](../windows/JosqueDPI-Setup.exe) dosyasıdır.

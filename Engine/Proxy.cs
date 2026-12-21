@@ -15,9 +15,12 @@ using System.Threading;
 
 public static class JosqueProxy
 {
-    public const string Version = "1.1.0";
+    public const string Version = "2.0.0";
     static readonly object LogLock = new object();
     static string LogPath, StatePath;
+    static string networkKey, historyPath;
+    static readonly object StateLock = new object();
+    static int activeVersion;
     static string Mode = "auto";
     static string[] Domains = new string[0];
     static Func<TcpClient, bool> OwnsConnection;
@@ -106,10 +109,11 @@ public static class JosqueProxy
         Mode = settings.Mode;
         LogPath = logPath;
         StatePath = logPath == null ? null : Path.Combine(Path.GetDirectoryName(logPath), "strategy.txt");
+        historyPath = logPath == null ? null : Path.Combine(Path.GetDirectoryName(logPath), "networks.txt");
         ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
         ServicePointManager.DefaultConnectionLimit = 32;
         ThreadPool.SetMinThreads(32, 32);
-        LoadLearned();
+        if (Mode == "auto") LoadLearned(netVersion);
         bool application = ownsConnection != null;
         Listener = application ? new TcpListener(IPAddress.Loopback, 0) :
             new TcpListener(IPAddress.Parse(JosqueRoutes.Address), 443);
@@ -167,7 +171,7 @@ public static class JosqueProxy
         ThreadPool.QueueUserWorkItem(delegate
         {
             Thread.Sleep(2000);
-            if (my != netVersion) return;
+            if (Stopped || my != netVersion) return;
             lock (HostLearned)
             {
                 HostLearned.Clear();
@@ -175,34 +179,54 @@ public static class JosqueProxy
             }
             lock (Cache) Cache.Clear();
             GoodResolver = 0;
+            if (Mode == "auto") LoadLearned(my);
+            if (Stopped || my != netVersion) return;
             LogOnce("net", 10, "[i] Ağ değişti (Wi-Fi, modem veya VPN). Bağlantı yeniden kontrol ediliyor.");
             if (TestHost != null && Mode == "auto") Tune(false);
         });
     }
 
-    static void LoadLearned()
+    static void LoadLearned(int generation)
     {
+        string key = StatePath == null ? null : NetworkMethods.Current();
+        int learned = -1;
         try
         {
-            if (!File.Exists(StatePath)) return;
-            string s = File.ReadAllText(StatePath).Trim();
-            if (!s.StartsWith(StateVersion)) return;      // eski sürümün kaydı geçersiz
-            int i = Array.IndexOf(Strategies, s.Substring(StateVersion.Length));
-            if (i >= 0) Learned = i;
+            learned = NetworkMethods.Recall(historyPath, key);
+            if (learned < 0 && (key == null || !File.Exists(historyPath)) && File.Exists(StatePath))
+            {
+                string s = File.ReadAllText(StatePath).Trim();
+                if (s.StartsWith(StateVersion, StringComparison.Ordinal)) learned = Array.IndexOf(Strategies, s.Substring(StateVersion.Length));
+            }
         }
-        catch { }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
+        lock (StateLock)
+        {
+            if (generation != netVersion || Stopped) return;
+            activeVersion = generation;
+            networkKey = key;
+            Learned = learned >= 0 ? learned : Array.IndexOf(Strategies, "tlsrec");
+        }
     }
 
-    static void SaveLearned(int i)
+    static void SaveLearned(int i, int generation)
     {
-        bool changed = Learned != i;
-        Learned = i;
-        if (StatePath == null) return;
-        try
+        bool changed;
+        lock (StateLock)
         {
-            File.WriteAllText(StatePath, StateVersion + Strategies[i]);
+            if (Stopped || generation != netVersion || generation != activeVersion) return;
+            changed = Learned != i;
+            Learned = i;
+            if (StatePath == null) return;
+            try
+            {
+                NetworkMethods.Remember(historyPath, networkKey, Strategies[i]);
+                File.WriteAllText(StatePath, StateVersion + Strategies[i]);
+            }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
         }
-        catch { }
         if (changed) Log("[i] Bu hatta işe yarayan yöntem kaydedildi: " + Strategies[i]);
     }
 
@@ -924,6 +948,7 @@ public static class JosqueProxy
     // force=false: kayıtlı yöntem hâlâ çalışıyorsa dokunmaz
     static void Tune(bool force)
     {
+        int generation = netVersion;
         DateTime asked = DateTime.Now;
         lock (TuneLock)
         {
@@ -941,7 +966,8 @@ public static class JosqueProxy
                     int r = Probe(host, ips[t % ips.Length], Strategies[Learned]);
                     if (r >= 0)
                     {
-                        SaveLearned(Learned);
+                        if (generation != netVersion || Stopped) return;
+                        SaveLearned(Learned, generation);
                         Log("[+] Bağlantı hazır · yöntem: " + Strategies[Learned] + " · " + r + " ms");
                         lastTune = DateTime.Now;
                         return;
@@ -954,7 +980,8 @@ public static class JosqueProxy
             int[] ms = ProbeAll(host, ip, Strategies);
             int best = PickBest(ms, host, ip);
             lastTune = DateTime.Now;
-            if (best >= 0) { SaveLearned(best); Log("[+] Bağlantı hazır · yöntem: " + Strategies[best] + " · " + ms[best] + " ms"); }
+            if (generation != netVersion || Stopped) return;
+            if (best >= 0) { SaveLearned(best, generation); Log("[+] Bağlantı hazır · yöntem: " + Strategies[best] + " · " + ms[best] + " ms"); }
             else LogOnce("tunefail", 60, "[!] Yöntemler doğrulanamadı. Bağlantı testini çalıştırın.");
         }
     }
@@ -980,6 +1007,7 @@ public static class JosqueProxy
     // ================= bağlantı =================
     static void Handle(object o)
     {
+        int generation = netVersion;
         TcpClient client = (TcpClient)o;
         Socket server = null;
         string host = "?";
@@ -1064,7 +1092,7 @@ public static class JosqueProxy
                 client.Close();
                 return;
             }
-            if (Mode == "auto")
+            if (Mode == "auto" && generation == netVersion)
             {
                 bool switchGlobal;
                 lock (HostLearned)
@@ -1075,7 +1103,7 @@ public static class JosqueProxy
                     foreach (int b in blocked) FailStreak[b]++;
                     switchGlobal = blocked.Contains(Learned) && FailStreak[Learned] >= 2;
                 }
-                if (switchGlobal) SaveLearned(used);
+                if (switchGlobal) SaveLearned(used, generation);
             }
 
             Log("[+] " + svc + ": bağlandı · " + Strategies[used] + " · " + sw.ElapsedMilliseconds + " ms");

@@ -1,0 +1,222 @@
+Otomatik	Automatic
+Başlat	Start
+Durdur	Stop
+403 ve 404 yanıtları sunucuya erişilebildiğini gösterebilir. Bu test hesap açmaz, sesli kanala veya oyuna katılmaz.	A 403 or 404 response can still confirm that the server is reachable. This check does not sign in, join a voice channel or enter a game.
+Açıkken GitHub’a bağlanır. Kurulum için onayınızı ister.	When enabled, the app connects to GitHub. You choose when to install.
+Ayarlar	Settings
+Ayarlara dön	Back to settings
+Aynı adresi açan tüm programlar etkilenir. Bir uygulama simgesini buraya sürükleyebilirsiniz.	These addresses apply to all apps. You can drag an application icon here.
+Ayrıca hosts dosyasını yedekle ve uyumluluk kayıtlarını ekle	Back up the hosts file and add compatibility entries
+Bağlantı	Connection
+Bağlantı kontrolü	Connection check
+Bağlantı yöntemi	Connection method
+Bağlantıya dön	Back to connection
+Bağlantıyı kontrol et	Check connection
+Bilgisayar geneline ekle	Add computer-wide
+Bilgisayar geneline uygulama ekle	Add an app for the entire computer
+Bir uygulamayı veya kısayolunu buraya sürükleyin.	Drag an app or its shortcut here.
+Bu bilgisayardaki uygulamalar	Apps on this computer
+Chromium / Electron başlatma seçeneğini kullan	Use the Chromium / Electron launch option
+Değişiklikleri uygula	Apply changes
+Discord yönlendirmesi	Route Discord
+Discord yönlendirmesini aç ve Windows ile başlat	Enable Discord routing and start with Windows
+Dosyadan seç…	Browse…
+Düzenle	Edit
+Ekle	Add
+Eklediğiniz uygulamalar ve siteler	Apps and sites you added
+Gelişmiş seçenekler	Advanced options
+Giriş, mesajlaşma ve medya	Sign-in, messages and media
+Güncellemeler	Updates
+Güncellemeleri kontrol et	Check for updates
+Güncellemeyi kur	Install update
+Günlüğü aç	Open log
+Günlük	Log
+Hazır bir profil seçin veya bilgisayarınızdaki bir uygulamayı sürükleyin.	Choose a preset or drag an app from your computer.
+Hazır profiller	Presets
+Henüz ölçüm yok	No checks yet
+Hizmet günlüğü	Service log
+hosts dosyasına ayrıca kayıt ekle	Also add entries to the hosts file
+Kaldır	Remove
+Kaldırma işlemi hizmeti, etkin kuralları ve kurulum dosyalarını kaldırır. Güvenlik yedeklerini korur.	Uninstall removes the service, active rules and installed files. Backups are kept.
+Kayıtlı uygulamalar	Saved apps
+Kontrol et	Run check
+Kullanım koşulları	Terms of use
+Kullanım koşullarını okudum ve kabul ediyorum	I have read and accept the terms of use
+Kur	Install
+Kurulum için yönetici izni gerekir.	Administrator permission is required.
+Lisans	License
+Listede görünecek ad	Display name
+Listede görünecek ad (isteğe bağlı)	Display name (optional)
+Listede yoksa uygulamayı açıp Yenile’ye basın. Sadece bu programı yönlendirmek için Tek uygulama bölümünü kullanın.	Missing an app? Open it and select Refresh. Use Single app to route only that program.
+Listeden çıkar	Remove from list
+Onar ve tekrar dene	Repair and retry
+Otomatik seçim ağ değiştiğinde bağlantıyı tekrar sınar. Elle seçilen yöntem tüm etkin alan adlarına uygulanır.	Automatic mode checks the connection on each new network. A manual method applies to every enabled address.
+Önce açık örneği kendiniz kapatın. Uygulamanın HTTPS_PROXY ayarını veya Chromium proxy seçeneğini desteklemesi gerekir. Ses ve oyun içi UDP trafiği bu yoldan geçmez.	Close the app first. It must support HTTPS_PROXY or the Chromium proxy option. Voice and in-game UDP traffic use the regular connection.
+Önceki sürüme dön	Restore previous version
+Örnek: www.site.com. Birden fazla adres için her satıra bir tane yazın.	Example: www.example.com. Enter one address per line.
+Program hakkında	About
+Raporu kaydet	Save report
+Roblox profilini kaldır	Remove Roblox profile
+Roblox yönlendirmesi	Route Roblox
+Site adresi	Site address
+Site adresi veya bağlantı	Site address or link
+Site ekle	Add site
+Son 120 hizmet olayı bu bilgisayardan okunur. Günlük otomatik olarak paylaşılmaz.	The last 120 service events are read from this computer in their original language. Logs are never shared automatically.
+Tek uygulama	Single app
+Teknik ayrıntılar	Technical details
+Tekrar bul	Search again
+Uygulama ara	Search apps
+Uygulama bulunamadı. Dosyadan seçebilir veya önce uygulamayı açabilirsiniz.	No apps found. Browse for a file or open the app first.
+Uygulama ekle	Add app
+Uygulama listem	My apps
+Uygulama seçin	Choose an app
+Uygulamalar ve siteler	Apps and sites
+Uyumluluk	Compatibility
+Vazgeç	Cancel
+Web, hesap ve oyuna katılma hizmetleri	Website, account and joining games
+Windows açılışında	Start with Windows
+Yalnızca buradan başlattığınız uygulamayı yönlendirin. Aynı siteleri tüm programlarda kullanmak için uygulamayı bilgisayar geneline ekleyin.	Route only the app you launch here. To use the same sites in every program, add the app computer-wide.
+Yalnızca gerektiğinde açın. JosqueDPI önce yedek alır. Başka bir kayıtla çakışırsa değişiklik yapmaz.	Enable only if needed. JosqueDPI backs up the file first and stops if it finds a conflict.
+Yalnızca sorunları göster	Only show problems
+Yeni sürümleri otomatik kontrol et ve indir	Automatically check for and download updates
+Yenile	Refresh
+Yönlendirmeyi açtığınızda hizmet Windows ile başlar. Durdurduğunuzda otomatik başlatma ve DNS kuralları kapanır.	When routing is on, the service starts with Windows. Stopping routing disables automatic startup and the app’s DNS rules.
+Yönlendirmeyi onar	Repair routing
+Açık uygulamalar ve siteler için geçerli.	Applies to the apps and sites you enabled.
+Adres biçimi geçersiz. Örnek: www.site.com	Enter a valid address such as www.example.com.
+Adres bulunamadı. Uygulamada bir sayfa açıp Tekrar bul düğmesine basın veya aşağıya bağlantı yapıştırın.	No addresses found. Open a page in the app and select Search again, or paste a link below.
+Adresler okunamadı.	Could not read addresses.
+Adresler okunamadı. Tekrar deneyin veya bağlantı yapıştırın.	Could not read addresses. Try again or paste a link.
+Alan adını kontrol edin.	Check the domain name.
+Ayar dosyası geçersiz.	Invalid settings file.
+Ayarlar başka bir pencerede değişti. Paneli yeniden açın.	Settings changed in another window. Reopen the panel.
+Ayarlar uygulandı. Açık uygulamaları yeniden başlatmanız gerekebilir.	Settings applied. You may need to restart open apps.
+Aynı isimde başka bir program kaydı var.	Another program is registered under the same name.
+Aynı isimde bir kurulum klasörü zaten var.	A folder with this installation name already exists.
+Aynı isimde farklı bir hizmet var. İşlem yapılmadı.	Another service has the same name. Nothing changed.
+Bağlantı hazır	Connection ready
+Bağlantı kapandı.	Connection closed.
+Bağlantı kontrol edilmeli	Connection needs attention
+Bağlantı kurulamadı	Could not connect
+Bağlantılar kontrol ediliyor…	Checking connections…
+Bağlantıyı kontrol edip onarabilirsiniz.	Run a connection check to repair the service.
+Bağlantıyı yapıştırın. Yalnızca site adı kaydedilir. Aynı siteyi açan tüm programlar etkilenir.	Paste a link. Only the site name is saved. All apps using this site are affected.
+Başka bir JosqueDPI işlemi devam ediyor.	Another JosqueDPI operation is in progress.
+Başlat menüsündeki mevcut kısayol farklı bir programa ait.	The Start menu shortcut belongs to another program.
+Başlatma isteği gönderildi. Kullanılan proxy desteği uygulamaya bağlıdır.	Launch requested. Proxy support depends on the app.
+Bazı adreslere ulaşılamadı	Some addresses are unreachable
+Bekleyen ayar değişiklikleri de uygulansın mı?	Apply your pending changes too?
+Bir adres seçin veya site bağlantısını yapıştırın.	Select an address or paste a site link.
+Bir adres VPN veya Windows DNS kuralıyla çakışıyor. İlgili profili kapatıp tekrar deneyin.	An address conflicts with a VPN or Windows DNS rule. Disable the affected profile and try again.
+Bir profil için 1 ile 64 arasında alan adı girin.	Enter 1 to 64 domains per profile.
+Bir site adresi veya geçerli bir web bağlantısı girin.	Enter a site address or a valid web link.
+Bir uygulama seçin ve değişiklikleri uygulayın.	Select an app and apply your changes.
+Bu bilgisayarda bulunan bir .exe dosyası seçin.	Choose an .exe file on this computer.
+Bu bilgisayardaki bir uygulamayı veya kısayolu seçin.	Choose an app or shortcut on this computer.
+Bu dosya zaten listede.	This file is already on the list.
+Bu işlem yönetici izni gerektirir.	This action requires administrator permission.
+Bu uygulamanın kullandığı adresleri seçin. Aynı adresleri açan diğer programlar da etkilenir.	Choose the addresses this app uses. Other programs using these addresses will also be affected.
+Çalışıyor	Running
+Daha yeni bir sürüm kurulu. Geri dönmek için Ayarlar bölümünü kullanın.	A newer version is installed. Restore an earlier version from Settings.
+Değişiklikler geri alındı.	Changes were rolled back.
+Değişiklikler henüz uygulanmadı.	Changes have not been applied.
+Değişiklikler bekliyor	Changes pending
+DNS kuralları başka bir işlem tarafından değiştirildi.	Another process changed the DNS rules.
+En az bir aktif profil seçin. En fazla 192 özel adres eklenebilir.	Select at least one profile. You can add up to 192 custom addresses.
+En güncel sürümü kullanıyorsunuz.	You have the latest version.
+Etkinleştirme sırasında hosts yedeklensin ve seçili adresler eklensin mi?	Back up the hosts file and add the selected addresses when enabling routing?
+Geçerli bir alan adı girin.	Enter a valid domain name.
+Geçersiz bağlantı yöntemi.	Invalid connection method.
+Geri dönülebilecek bir sürüm bulunamadı.	There is no previous version to restore.
+Gösterilecek olay yok.	No events to display.
+Güncelleme ayarları okunamadı.	Could not read update preferences.
+Güncelleme başlatılamadı. Kurulu sürüm korundu.	Could not start the update. Your installed version is unchanged.
+Güncelleme doğrulanamadı. Kurulu sürüm korundu.	Update verification failed. Your installed version is unchanged.
+Güncelleme kontrol ediliyor…	Checking for updates…
+Güncelleme sunucusuna ulaşılamadı. Daha sonra tekrar deneyin.	Could not reach the update server. Try again later.
+Günlükler bu bilgisayarda tutulur.	Logs stay on this computer.
+Güvendiğiniz uygulamayı seçin	Choose an app you trust
+Güvenli bir dosya bekleniyor.	Expected a regular file.
+Güvenli bir klasör bekleniyor.	Expected a protected folder.
+Her seferinde bir uygulama seçin.	Select one app at a time.
+Hizmet beklenen durumda değil.	The service is not in the expected state.
+Hizmet bulunamadı. Kurulumu tekrar açın.	Service not found. Run setup again.
+Hizmet durmuş	Service stopped
+Hizmet kapanamadı. Biraz sonra tekrar deneyin.	Could not stop the service. Try again shortly.
+Hizmet kurtarma ayarları yapılamadı.	Could not configure service recovery.
+Hizmeti, VPN çakışmalarını ve seçili adresleri kontrol edin.	Check the service, VPN conflicts and selected sites.
+hosts başka bir program tarafından değiştirildi. Yeniden deneyin.	Another program changed the hosts file. Try again.
+hosts bölümümüz sonradan değişmiş. Dosya korunuyor.	The managed hosts section has changed. The file is unchanged.
+hosts dosyası mevcut değil.	The hosts file is missing.
+hosts dosyasına güvenle yazılamıyor.	Cannot safely write to the hosts file.
+hosts dosyasında başka bir JosqueDPI bölümü var.	The hosts file already has a JosqueDPI section.
+hosts için ayrıca onay verin.	Confirm the hosts option separately.
+hosts yedeği doğrulanamadı.	Could not verify the hosts backup.
+HTTPS üzerinden	Over HTTPS
+İnternet bağlantınızı kontrol edin. Sorun sürerse Onar ve tekrar dene’yi kullanın.	Check your internet connection. If the problem persists, choose Repair and retry.
+İzinle bul	Allow search
+JosqueDPI DNS kuralı dışarıdan değişmiş. Diğer kurallar korundu.	The JosqueDPI DNS rule changed outside the app. Other rules were preserved.
+JosqueDPI DNS kuralı eksik.	The JosqueDPI DNS rule is missing.
+JosqueDPI hizmeti ve kendi DNS kuralları yeniden uygulansın mı? Açık bağlantılar kısa süre kesilebilir.	Reapply the JosqueDPI service and its DNS rules? Active connections may briefly disconnect.
+JosqueDPI yerine başka bir uygulama seçin.	Choose an app other than JosqueDPI.
+Kapalı	Off
+Kaydedildi. Yönlendirme kapalı. Açmak için Başlat düğmesine basın.	Saved. Routing is off. Select Start to enable it.
+Kaydedilemedi. Seçimleriniz bu ekranda duruyor.	Could not save. Your choices are still here.
+Kaydedilen dosya doğrulanamadı.	Could not verify the saved file.
+Kaydedilmemiş değişikliklerden vazgeçmek istiyor musunuz?	Discard unsaved changes?
+Kaydet	Save
+Kaydetmediğiniz değişiklikler silinsin mi?	Discard your draft?
+Kayıtlı	Saved
+Kayıtlı ayarlar bulunamadı.	Saved settings were not found.
+Kendiniz de bağlantı yapıştırabilirsiniz	You can also paste a link
+Kısa ve benzersiz bir profil adı girin.	Enter a short, unique profile name.
+Klasör için beklenmeyen yazma izni var.	Unexpected write access to this folder.
+Klasör sahibi doğrulanamadı.	Could not verify the folder owner.
+Kontrol için önce yönlendirmeyi başlatın.	Start routing before running a check.
+Kontrol tamamlanamadı.	The check could not finish.
+Kurulan sürüm doğrulanamadı.	Could not verify the installed version.
+Kurulum için kullanım koşullarını okuyup onaylayın.	Read and accept the terms to install.
+Liste değişti. Kaydı yeniden açın.	The list changed. Open the entry again.
+Listeden çıkarıldı.	Removed from the list.
+Listeden çıkarıldı. Uygulama dosyası korundu.	Removed from the list. The file is still on disk.
+Listeden çıkarma işlemi diskteki dosyayı korur.	Removing an app from the list keeps the file on disk.
+Önce bir uygulamayı açın veya yenisini ekleyin.	Enable an app or add one first.
+Önce değişiklikleri uygulayın veya vazgeçin.	Apply or discard your changes first.
+Önceki ayarlar korundu. Kurulum klasörünü kontrol edin.	Previous settings were preserved. Check the installation folder.
+Önceki sürüm bu ayarlarla uyumlu değil.	The previous version cannot use these settings.
+Önceki sürüm yedeği doğrulanamadı.	Could not verify the previous version backup.
+Önceki sürüm yedeği eksik.	The previous version backup is incomplete.
+Önerilen web adreslerini inceleyin. İsterseniz düzenleyip Ekle’ye basın. Bu adresler tüm programlarda geçerlidir.	Review the suggested web addresses. Edit if needed and select Add. These addresses apply to all programs.
+Profil listesi çok uzun. Daha az alan adı kullanın.	The profile list is too long. Use fewer domains.
+Profil listesini kontrol edin.	Check the profile list.
+Roblox profilini bilgisayar genelinden kaldırmak istiyor musunuz?	Remove the computer-wide Roblox profile?
+Saatin yanındaki JosqueDPI simgesinden “Panelden çık”ı seçin. JosqueDPI ile açtığınız programları kapatıp tekrar deneyin.	Right-click the JosqueDPI tray icon and select Exit panel. Close apps launched through JosqueDPI and try again.
+Seçilen tüm adreslere ulaşıldı. Uygulamanızı açabilirsiniz.	All selected addresses responded. You can open your app.
+Sertifika hatası	Certificate error
+Sınanıyor…	Checking…
+Sistem ayarı	System default
+Sistem ayarlarını uygulamak için yönetici izni gerekir.	Administrator permission is required to change system settings.
+Test tamamlandı. Raporda yalnızca hedefler, süreler ve sonuçlar bulunur.	Check complete. The report only includes addresses, timings and results.
+Uygulama değiştir	Change app
+Uygulama eklendi. Hazır olduğunuzda Başlat düğmesini kullanın.	App added. Select Start when ready.
+Uygulama listesi okunamadı. Mevcut dosyanın üzerine yazılmadı.	Cannot read the app list. The original file was preserved.
+Uygulama seç	Choose app
+Uygulamanın kullandığı adresler aranıyor…	Looking up addresses for this app…
+Uygulamayı başlatmak için JosqueDPI'yi normal kullanıcı olarak açın.	Open JosqueDPI as a regular user to launch apps.
+Windows adresleri göstermedi. Yalnızca bu arama için yönetici izni verebilir veya bağlantıyı yapıştırabilirsiniz.	Windows restricted the search. Allow administrator access for this search only, or paste a link.
+Windows DNS kuralı uygulanmadı.	Windows did not apply the DNS rule.
+Windows DNS önbelleği yenilenemedi.	The Windows DNS cache could not be refreshed.
+Windows tüm DNS ve hizmet bilgilerini göstermedi.	Windows restricted access to some DNS and service information.
+Windows sınırlı kullanıcı oturumunu başlatamadı. Uygulama açılmadı.	Windows could not start a standard user session. The app was not opened.
+X düğmesi paneli bildirim alanına küçültür.	The X button hides the panel in the system tray.
+Yalnızca etkin profiller kontrol edilir.	Only enabled profiles are checked.
+Yalnızca tanıdığınız adresleri işaretleyin. Aynı sunucudaki başka siteler de görünebilir.	Select only addresses you recognize. Other sites sharing the server may also appear.
+Yeniden bağlanmak için Başlat’a basın.	Select Start to reconnect.
+Yerel ad veya IP yerine tam bir internet alan adı girin.	Enter a full internet domain name instead of a local name or IP.
+Yerel DNS doğrulanamadı.	Could not verify local DNS.
+Yerel DNS veya HTTPS bağlantı noktası başka bir programda açık.	Another program is using a local DNS or HTTPS port.
+Yerel DNS veya HTTPS hizmeti hazır değil.	Local DNS or HTTPS is not ready.
+Yerel kurala ulaşmadı	Local routing rule not reached
+Yönlendirme açık	Routing on
+Yönlendirme kapalı	Routing off
+Zaman aşımı	Timed out

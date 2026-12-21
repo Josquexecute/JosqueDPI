@@ -34,7 +34,15 @@ try {
     $ui.Result.Text = 'Önceki ölçüm'
     $ui.SaveReport.IsEnabled = $true
     Invoke-PanelMethod ReadSettings
-    if ($ui.SaveReport.IsEnabled -or $ui.Result.Text -ne 'Henüz ölçüm yok') { throw 'Eski bağlantı sonucu temizlenmedi.' }
+    if ($ui.SaveReport.IsEnabled -or $ui.Result.Text -ne 'Yönlendirme kapalı' -or $ui.TestRows.Children.Count -or
+        (Get-PanelField report) -or $ui.GoTest.IsEnabled -or $ui.Check.IsEnabled) { throw 'Önceki rapor veya duraklatılmış test durumu hatalı.' }
+    Invoke-TestClick $ui.Discord
+    if ($ui.Power.IsEnabled) { throw 'Bekleyen tercihle yönlendirme açılamamalı.' }
+    Invoke-TestClick $ui.Apply
+    if ($ui.Power.IsEnabled -or $ui.GoTest.IsEnabled -or $ui.Check.IsEnabled -or $ui.Feedback.Text -like '*Başlat*') { throw 'Profil yokken Başlat veya kontrol etkin.' }
+    Invoke-TestClick $ui.Discord
+    Invoke-TestClick $ui.Apply
+    if (-not $ui.Power.IsEnabled -or $ui.Check.IsEnabled) { throw 'Bir profil varken Başlat etkin olmalı, test kapalı kalmalı.' }
     if (-not $ui.Discord.IsVisible -or -not $ui.Discord.IsChecked -or $ui.Roblox.IsVisible -or $ui.SiteRows.Items.Count) {
         throw 'Yeni kurulumda yalnızca Discord görünmeli.'
     }

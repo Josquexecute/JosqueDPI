@@ -7,6 +7,7 @@ using System.ServiceProcess;
 using System.Windows.Forms;
 
 [assembly: AssemblyTitle("JosqueDPI")]
+[assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.7.2")]
 [assembly: AssemblyProduct("JosqueDPI")]
 [assembly: AssemblyCompany("Josquexecute")]
 [assembly: AssemblyVersion(JosqueProxy.Version + ".0")]
@@ -57,23 +58,31 @@ static class Program
         }
         try
         {
+            if (args.Length >= 1 && args[0] == "--manage") return Setup.Manage(args);
+            if (args.Length == 3 && args[0] == "--lookup")
+                return AppDiscovery.WriteResults(args[1], args[2]);
+            Locale.Initialize();
             if (args.Length == 2 && (args[0] == "--app" || args[0] == "--chromium"))
                 return StartApp(args);
             if (args.Length == 3 && args[2] == "--standard" && (args[0] == "--app" || args[0] == "--chromium"))
                 return new AppProxy().Run(args[1], args[0] == "--chromium", "");
-            if (args.Length == 0) return Dashboard.Run();
-            if (args.Length == 1 && args[0] == "--uninstall")
+            if (args.Length == 0) return Setup.Installed ? Dashboard.Run() : Setup.Run();
+            if (args.Length == 1 && (args[0] == "--uninstall" || args[0] == "--rollback") && Setup.Installed)
             {
-                using (Dashboard.StartManager("-Action Uninstall -ConfirmRemoval")) { }
-                return 0;
+                bool rollback = args[0] == "--rollback", completed = false;
+                try
+                {
+                    completed = Setup.ExecuteElevated(rollback ? "-Action Rollback" : "-Action Uninstall");
+                    return completed ? 0 : 1;
+                }
+                finally { if ((rollback || !completed) && File.Exists(WindowsHost.Exe)) Setup.OpenPanel(); }
             }
-            if (args.Length == 3 && args[0] == "--lookup")
-                return AppDiscovery.WriteResults(args[1], args[2]);
             return 2;
         }
         catch (Exception e)
         {
-            MessageBox.Show(e.Message, "JosqueDPI", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            if (e is System.ComponentModel.Win32Exception && ((System.ComponentModel.Win32Exception)e).NativeErrorCode == 1223) return 3;
+            MessageBox.Show(Locale.T(e.Message), "JosqueDPI", MessageBoxButtons.OK, MessageBoxIcon.Error);
             return 1;
         }
     }

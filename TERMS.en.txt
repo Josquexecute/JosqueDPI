@@ -1,0 +1,33 @@
+JosqueDPI • Terms of use and permissions
+Version 2 • 21 December 2026
+
+1. Your choice
+JosqueDPI is a local connection tool for internet addresses you choose. Use it only on computers and networks you are authorized to manage, in accordance with applicable rules. Installation requires acceptance. Consent covers the operations below for this version. It does not authorize remote access for other purposes, collection of your files or unrestricted access.
+
+2. Installation and permissions
+Windows requests administrator privileges for installation, updates, changes to computer-wide routing and removal. These actions can affect the entire computer. Program files go under Windows Program Files (usually C:\Program Files\JosqueDPI) and system data under ProgramData\JosqueDPI. The installer creates a Start menu shortcut and a Windows installed applications entry. The service runs under the limited Local Service account. If enabled, it starts with Windows. No extra driver, root certificate or remote administration tool is installed.
+
+3. Computer-wide routing
+Only Discord is included on a new installation. Updates preserve profile choices. Windows DNS policy (NRPT) directs enabled profiles and added addresses to the local DNS listener. This affects other users and applications using the same names. Built-in profiles include subdomains. Manually added addresses match exact names. Local DNS returns a loopback address for matching HTTPS destinations, which may affect connections on ports other than 443. Conflicts, service failures, outages, security software, VPNs, independent DNS clients and organizational policies can limit access. Enabling or disabling routing may clear the Windows DNS cache. Other VPN services are not stopped. Adapter DNS, global proxy and firewall settings stay unchanged.
+
+4. Optional hosts compatibility
+Only with separate permission, the program backs up the hosts file and adds a marked section for selected addresses. Other entries stay intact. A conflicting or manually edited section can stop the operation. Disabling compatibility or removing the app deletes only a verified JosqueDPI section.
+
+5. Applications and address discovery
+When you select an application for computer-wide use, JosqueDPI matches its open HTTPS connections in your session against the local Windows DNS cache. If Windows restricts access you can grant administrator permission for that search only. This is optional. You can paste a link yourself. Shared servers may lead to incorrect suggestions. Only names you enter or select are saved. They affect all users and applications. Page paths and query strings are discarded.
+
+Single app mode saves paths and preferences in your user account. Select trusted applications only. A program you launch runs with regular user rights. Compatible apps and children inheriting their settings receive the local HTTPS proxy for that process. An existing instance, its network library or other protocols may ignore these settings. Computer-wide rules apply independently.
+
+6. Data and connections
+The proxy processes destination names and connection information. It does not decrypt HTTPS content. DNS queries may be sent over HTTPS to Cloudflare and, if needed, Google or AdGuard. Tests make real requests to selected destinations. Providers and destination services may see your IP address, the domain and connection time. JosqueDPI is not a VPN or anonymity service. Voice, in-game and other UDP traffic is not tunneled. It does not tunnel your entire internet connection. No telemetry, automatic report uploads or account password collection.
+
+7. Local records and recovery
+Status, connection methods and errors are logged locally. Saved reports can contain domain names. Review them before sharing. Turn off routing in the application or remove JosqueDPI in Windows Installed apps to deactivate the service and its rules. User preferences, exported reports and backups may remain.
+
+8. Updates and network selection
+You can check for updates manually. If you enable automatic updates, the open panel checks GitHub, downloads a newer installer and verifies it. GitHub may see connection information. Profiles, application lists and logs are not sent. Installation requires confirmation and administrator permission. A project certificate verifies the distribution signature. Windows may not trust this certificate by default. The application does not change your trusted certificate store.
+
+Automatic method selection may store a hash of a local network identifier on this device to remember a working method. VPN adapters and DNS policies are read locally to identify potential conflicts. Repair reapplies only the JosqueDPI service and its verified rules. Routed connections may be interrupted. Dropping a shortcut reads the application path only. Shortcut arguments are not executed.
+
+9. Limits and license
+Access, speed, uninterrupted service and compatibility are not guaranteed for every computer, provider or application. You are responsible for local network rules, third-party terms and use. Mandatory legal rights remain unaffected. Derived from EMYDPI. The MIT license and copyright notices are in LICENSE. These terms do not limit your rights to use, modify or distribute the code under the MIT license.

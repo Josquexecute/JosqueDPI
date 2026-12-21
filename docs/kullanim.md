@@ -1,100 +1,75 @@
-# JosqueDPI kullanım kılavuzu
+# JosqueDPI 2.0 kullanım kılavuzu
 
-[Kurulum ve indirme](../README.md) · [Sorun giderme](#sorun-giderme) · [Güncelleme ve kaldırma](#güncelleme-ve-kaldırma) · [Test sonuçları](testler.md)
+[Windows için indir](https://raw.githubusercontent.com/Josquexecute/JosqueDPI/main/windows/JosqueDPI-Setup.exe) · [English](english.md) · [Kullanım koşulları](../KULLANIM-KOSULLARI.txt)
 
-JosqueDPI, seçtiğiniz HTTPS bağlantılarını bilgisayarınızdaki bir proxy üzerinden yönlendirir. Alan adlarını şifreli DNS ile çözer. Ek sürücü, tarayıcı eklentisi veya kök sertifika kurmaz.
+## Kurulum
 
-## Kurmadan önce
+1. Windows 10 sürüm 1809 veya daha yeni bir Windows bilgisayarda **JosqueDPI-Setup.exe** dosyasını açın. Windows yönetici izni gerekir. Kurulum ekranından dili değiştirebilirsiniz.
+2. İlk kurulumda **Discord** seçilidir. Windows açıldığında hizmetin başlamasını istemiyorsanız ilgili kutuyu kaldırın. **Gelişmiş seçenekler** içindeki `hosts` uyumluluğu varsayılan olarak kapalıdır.
+3. Koşulları okuyun. Kabul ediyorsanız kutuyu işaretleyip **Kur**’a basın. Panel açılınca **Bağlantıyı kontrol et**’i seçin. Önceden açık olan Discord’u tamamen kapatıp yeniden açın.
 
-Windows 10 sürüm 1809 veya üzeri, Windows PowerShell 5.1 ve .NET Framework 4.8 gerekir. Windows 11 de desteklenir. Kurulum ve bilgisayar genelindeki değişiklikler için yönetici izni istenir. Kurucu, C# panelini ve ağ hizmetini Windows’un .NET Framework derleyicisiyle bilgisayarınızda derler. Panel açıkken arka planda PowerShell çalıştırmak gerekmez.
+Kurucu projenin kendi sertifikasıyla imzalıdır. Windows yayıncıyı tanımayabilir. [Dosya doğrulama](testler.md#indirilen-dosyayı-kontrol-etme)
 
-Kurulum yapmadan denemek için ZIP’i bir klasöre çıkarıp **`Baglanti-Testi.bat`** dosyasını açın. Araç önce normal bağlantıyı, ardından geçici proxy’yi sınar. Çalışan bir kurulum varsa yalnızca o kurulumu kontrol eder.
-
-Kurucuya geçmek için çıkardığınız klasördeki **`Kur.bat`** dosyasını açın. İlk kurulumda yalnızca Discord hazır gelir. Windows açılışında yönlendirmenin başlamasını istemiyorsanız ilk kutunun işaretini kaldırın. `hosts` uyumluluğu varsayılan olarak kapalıdır. [Kullanım koşullarını ve izinleri](../KULLANIM-KOSULLARI.txt) kurulumdan önce inceleyebilirsiniz.
+![Kurulum ekranındaki koşullar ve seçenekler](kurulum.png)
 
 ## Uygulama veya site ekleme
 
-**Bağlantı → Bilgisayar genelinde** bölümünde eklediğiniz adresler bu bilgisayardaki tüm kullanıcılar için geçerli olur. Aynı adreslere bağlanan programlar da etkilenir.
+**Bağlantı** ekranındaki seçimler bilgisayar genelinde geçerlidir. Aynı adresi kullanan diğer programlar ve kullanıcılar da etkilenir.
 
-### Uygulama ekleme
+- **Hazır profil** için **Uygulama ekle**’ye tıklayın. Discord ve Roblox kendi alan adlarını ve alt alanlarını kapsar. Steam, Twitch ve Telegram Web için önerilen web adreslerini inceleyip düzenleyin ve **Ekle**’ye basın.
+- **Başka bir program** için kısayolunu veya `.exe` dosyasını pencereye sürükleyin. Alternatif olarak **Uygulama ekle**’de arayın ya da **Dosyadan seç…**’i kullanın. Program açıksa ve internete bağlıysa adresleri bulmak kolaylaşır.
+- **Site** için **Site ekle**’ye basın ve bağlantıyı yapıştırın. Örneğin `https://www.ornek.com/sayfa?q=1` yalnızca `www.ornek.com` olarak kaydedilir. Birden çok adresi ayrı satırlara yazın. İsim alanı isteğe bağlıdır.
 
-1. Eklemek istediğiniz programı açın ve içinde bir sayfaya girin.
-2. JosqueDPI’de **Uygulama ekle** düğmesine basın. Programı seçin. Listede yoksa **Yenile** veya **Dosyadan seç** seçeneğini kullanın.
-3. Yalnızca tanıdığınız adresleri işaretleyin ve **Ekle** düğmesine basın.
+![Hazır profiller ve bilgisayardaki uygulamaları arama](katalog.png)
 
-![Örnek uygulama için bulunan adreslerden birinin seçilmesi](uygulama-ekle.png)
+Aynı sunucuyu birden fazla site kullanabilir. Yalnızca tanıdığınız adresleri işaretleyip **Ekle**’ye basın. Öneriler için Windows izni gerekiyorsa **İzinle bul**’u kullanabilir veya bağlantıyı kendiniz girebilirsiniz. Kısayoldaki ek komutlar çalıştırılmaz.
 
-JosqueDPI aynı dosyadan çalışan işlemleri tek satırda gösterir. Açık HTTPS bağlantılarını Windows DNS önbelleğiyle karşılaştırır. Aynı sunucuda farklı siteler bulunabildiği için öneriler otomatik seçilmez. Uygulamanın daha sonra kullandığı yeni adresleri ayrıca eklemeniz gerekir.
+![İşaretlenmiş örnek adres ve elle bağlantı girme alanı](uygulama-ekle.png)
 
-**Adres bulunamadıysa** programda bir sayfa daha açıp **Tekrar bul** düğmesine basın. Windows önbelleği göstermiyorsa **İzinle bul** yalnızca o arama için yönetici izni ister. İsterseniz bağlantıyı kendiniz yapıştırabilirsiniz.
-
-### Site ekleme
-
-**Site ekle** düğmesine basın, bağlantıyı yapıştırın ve **Ekle**’yi seçin. İsim alanını boş bırakabilirsiniz. Birden fazla bağlantı için her satıra bir tane yazın.
-
-Örneğin `https://www.example.org/sayfa?x=1` bağlantısından yalnızca `www.example.org` kaydedilir. `api.example.org` için ayrı bir kayıt gerekir. Discord’un hazır profili kendi alt alan adlarını da kapsar.
-
-### Kayıtları değiştirme
-
-- Bir kaydı açmak veya kapatmak için yanındaki anahtarı kullanıp **Değişiklikleri uygula** düğmesine basın.
-- Adını veya adreslerini değiştirmek için **Düzenle → Kaydet** yolunu izleyin.
-- Kaydı kaldırmak için **Düzenle → Listeden çıkar** seçeneğini onaylayın.
-
-Genel yönlendirme kapalıysa kayıt eklemek onu açmaz. Etkinleştirmek için **Bağlantı → Başlat** düğmesine basın.
+**Açmak veya kapatmak** için anahtarı değiştirin, ardından **Değişiklikleri uygula**’ya basın. Son açık profil kapandığında yönlendirme de durur. Kendi profilinizi düzenleyerek **Listeden çıkar**’ı seçebilirsiniz. Roblox’u **Kaldır** ile listeden çıkarabilirsiniz. Discord anahtarını kapalı bırakabilirsiniz.
 
 ## Yalnızca bir programı yönlendirme
 
-1. Genel yönlendirme de açıksa ve onu kullanmak istemiyorsanız **Bağlantı → Durdur** düğmesine basın.
-2. **Tek uygulama → Dosyadan seç** ile güvendiğiniz programın `.exe` dosyasını seçin.
-3. Program açıksa kapatın. JosqueDPI’de **Başlat** düğmesine basın.
+**Tek uygulama** sekmesine geçin. Güvendiğiniz programı sürükleyin veya **Dosyadan seç…** ile ekleyin. Programın önceki örneklerini tamamen kapatın ve JosqueDPI içindeki **Başlat**’ı kullanın.
 
-Tarayıcı tabanlı bir program için **Chromium / Electron** seçeneğini deneyin. Diğer programların `HTTPS_PROXY` ayarını desteklemesi gerekir. Yönlendirme, başlatılan programı ve ayarı devralan alt işlemleri kapsar. Ana işlem kapandığında ona ayrılan proxy de kapanır.
+Yerel proxy ayarı bu yolla başlatılan uyumlu uygulama ve alt işlemlerine verilir. Bazı programlar bu ayarı yok sayabilir. **Listeden çıkar** yalnızca kaydı siler. Bilgisayar genelindeki adresler ayrı çalışır. Bir adresin diğer programları etkilememesi için genel listedeki ilgili profili kapatın.
 
-**Listeden çıkar** yalnızca kaydı siler. Program dosyası ve çalışan işlemler korunur. **Bilgisayar geneline ekle** düğmesiyle programın adreslerini ayrıca seçebilirsiniz. İki liste birbirinden bağımsızdır.
+## Günlük kullanım
 
-## Pencereyi kapatma ve yönlendirmeyi durdurma
-
-| Yapmak istediğiniz | Nasıl yapılır? |
-| --- | --- |
-| Paneli gizlemek | **X** düğmesine basın. Açık sekme ve kaydedilmemiş değişiklikler korunur. |
-| Paneli geri açmak | Saatin yanındaki JosqueDPI simgesine tıklayın veya Başlat menüsünden açın. Simge, gizli simgeler menüsünde olabilir. |
-| Görev çubuğuna küçültmek | **–** düğmesine basın. |
-| Panelden çıkmak | Simgeye sağ tıklayıp **Panelden çık** seçeneğini kullanın. Ağ hizmeti çalışmaya devam eder. |
-| Genel yönlendirmeyi kapatmak | **Bağlantı → Durdur** düğmesine basın. Tek uygulama modu bağımsız çalışır. |
+- **X** paneli bildirim alanına küçültür. Saat yanındaki JosqueDPI simgesine tıklayın veya Başlat menüsünden tekrar açın.
+- **Panelden çık** için simgeye sağ tıklayın. Hizmet çalışmayı sürdürür.
+- **Durdur** genel yönlendirmeyi ve hizmetin otomatik başlatılmasını kapatır. **Başlat** ikisini yeniden açar.
+- **Ayarlar → English** ile dili değiştirin. **Settings → Türkçe** ile geri dönebilirsiniz.
+- **Ayarlar → Gelişmiş seçenekler** içinde bağlantı yöntemini **Otomatik** bırakabilirsiniz. Motor kullanılabilir bir ağ kimliği bulursa en fazla 12 ağ için başarılı yöntemi yerel olarak hatırlar.
 
 ## Sorun giderme
 
-**Kur.bat açılmıyor.** Dosyaları arşivden yazma izniniz olan bir klasöre çıkarın. Bu sürüm kod imzalama sertifikasıyla imzalanmamıştır. Windows dosyaları engelliyorsa kaynağı ve içeriği doğrulayın. Kendi bilgisayarınızda güvendiğiniz ZIP için **Özellikler → Engellemeyi kaldır** seçeneği varsa uygulayıp tekrar çıkarın. Kurumsal ilkelere uyun. Kurucu güvenlik yazılımını veya PowerShell yürütme ilkesini değiştirmez.
+1. **Bağlantıyı kontrol et**’e basın. **Teknik ayrıntılar** altında her adresin sonucunu görebilirsiniz. 403 ve 404, HTTPS bağlantısı başarılı olsa da istenen sayfanın sunulmadığı anlamına gelebilir.
+2. Bir DNS çakışması bildirilirse çakışan profili kapatın. Kurumsal ağ kurallarını değiştirmeden önce ağ yöneticinize danışın. JosqueDPI diğer VPN hizmetlerini kapatmaz.
+3. Ekranda **Onar ve tekrar dene** görünüyorsa seçin. İsterseniz **Ayarlar → Yönlendirmeyi onar**’ı kullanın. Onarım yalnızca JosqueDPI hizmetine ve kendi kurallarına uygulanır. Yönlendirilen bağlantılar kısa süre kesilebilir.
+4. Sorun sürerse **Durdur** ile genel yönlendirmeyi kapatın. **Raporu kaydet**’i kullanırsanız dosyayı paylaşmadan önce alan adlarını kontrol edin.
 
-**Discord bağlanmıyor.** **Bağlantı** ekranında yönlendirmenin ve Discord anahtarının açık olduğunu kontrol edin. **Bağlantıyı test et** düğmesine basın. Discord hâlâ eski bağlantıyı kullanıyorsa tamamen kapatıp yeniden açın.
+![Discord ve Roblox etkin bir bilgisayarda doğrulanan yedi HTTPS hedefi](test.png)
 
-**Hizmet durmuş.** **Ayarlar → Yönlendirmeyi onar** seçeneğini deneyin. Port veya DNS çakışması varsa **Günlük** bölümündeki açıklamayı kontrol edin. JosqueDPI diğer programları otomatik kapatmaz. Önceki bağlantınıza dönmek için **Durdur** düğmesini kullanın.
+## Güncelleme ve geri dönüş
 
-**VPN bağlanmıyor.** Önce VPN uygulamasında tünelin bağlı göründüğünü kontrol edin. NetBird kullanıyorsanız PowerShell’de `netbird status` komutu bağlantı durumunu gösterir. JosqueDPI’deki **Yönlendirmeyi onar** yalnızca JosqueDPI ayarlarını yeniden uygular. VPN sürücüsünü veya tünelini onarmaz.
+**Ayarlar → Güncellemeleri kontrol et** ile yeni sürümü arayın. İsterseniz **Yeni sürümleri otomatik kontrol et ve indir**’i açın. Bu seçenek varsayılan olarak kapalıdır. Panel açıkken veya bildirim alanındayken başlangıçta ve 12 saatte bir GitHub kontrol edilir. İndirilen dosyanın imzası ve özeti kontrol edilir. Kurulum ayrıca onayınızı ister.
 
-**Tarayıcıda site açılmıyor.** Tarayıcının kendi şifreli DNS ayarı Windows’un kuralını atlayabilir. Uyumlu bir tarayıcıyı **Tek uygulama** modunda deneyin. Yöntem seçimi varsayılan olarak otomatiktir. Ağ değişince yeniden kontrol edilir. Gerekirse **Ayarlar** bölümünden farklı bir yöntem seçebilirsiniz.
+1.x sürümünden geçiyorsanız simgeye sağ tıklayıp **Panelden çık**’ı seçin. JosqueDPI ile başlattığınız programları kapatın. [Kurucuyu indirin](https://raw.githubusercontent.com/Josquexecute/JosqueDPI/main/windows/JosqueDPI-Setup.exe), koşulları okuyup kabul ediyorsanız **Güncelle**’ye basın. Mevcut profiller korunur. Etkin bağlantılar varsa eski hizmet işlemi bir sonraki hizmet başlangıcına kadar çalışabilir.
 
-**Testte 403 veya 404 görüyorum.** Bu yanıtlar sunucuya ulaşıldığını gösterebilir. Test, TLS bağlantısını ve sunucunun yanıtını kontrol eder. Hesaba giriş yapmaz, ses kanalına veya oyuna katılmaz. Gösterilen süre HTTPS isteğinin toplam süresidir.
+Yedek varsa **Ayarlar → Önceki sürüme dön** seçeneğinde sürüm numarasını görürsünüz. Geri dönüşten önce JosqueDPI ile başlattığınız programları kapatın. Dosyalar doğrulanır, güncel profiller korunur. İşlem sırasında yönlendirilen bağlantılar kesilebilir. Kurulum veya ayar değişikliği başarısız olursa JosqueDPI önceki durumu geri yüklemeyi dener. Geri alma tamamlanamazsa ekrandaki yedek yolunu ve hata mesajını saklayın.
 
-![Discord’un dört adresi için bağlantı testi](test.png)
+## Kaldırma
 
-## Güncelleme ve kaldırma
-
-**Güncellemek için** saatin yanındaki JosqueDPI simgesine sağ tıklayıp **Panelden çık** seçeneğini kullanın. Tek uygulama moduyla başlattığınız programları kapatın. [Yeni ZIP’i indirin](https://github.com/Josquexecute/JosqueDPI/archive/refs/heads/main.zip) ve ayrı bir klasöre çıkarın. **`Kur.bat`** dosyasını açıp **Güncelle** düğmesine basın. Eski kurulumlardaki Roblox anahtarı ve diğer tercihleriniz korunur.
-
-**Kaldırmak için** JosqueDPI’de **Ayarlar → Kaldır** seçeneğini veya Windows’un **Yüklü uygulamalar** listesini kullanın. Kaldırıcı hizmeti, program dosyalarını, JosqueDPI’nin DNS kuralını ve doğrulanmış `hosts` bölümünü kaldırır. Yedekler, günlükler, kişisel tercihler ve elle kaydettiğiniz raporlar kalabilir.
+**Ayarlar → Kaldır**’ı seçin. Windows’un **Yüklü uygulamalar** listesini kullanacaksanız önce bildirim alanındaki **Panelden çık**’ı seçin. Hizmet, kurulum dosyaları, JosqueDPI’nin DNS kuralı ve doğrulanmış `hosts` bölümü kaldırılır. Yedekler, günlükler, kişisel tercihler ve elle kaydettiğiniz raporlar kalabilir.
 
 ## Windows’ta neler değişir?
 
-- Program `C:\Program Files\JosqueDPI` altına kurulur. Başlat menüsüne bir kısayol ve Yüklü uygulamalar listesine bir kaldırma kaydı eklenir. Ağ hizmeti `NT AUTHORITY\LocalService` hesabında çalışır.
-- Genel yönlendirme açıkken hizmet Windows ile başlar. **Durdur** düğmesi JosqueDPI’nin DNS kuralını ve varsa onaylanmış `hosts` bölümünü kaldırır. Hizmet elle başlatılacak şekilde ayarlanır. **Başlat** düğmesi yönlendirmeyi tekrar etkinleştirir.
-- Windows DNS ilkesi (NRPT) yalnızca seçili adresleri `127.53.53.53` üzerindeki yerel sunucuya gönderir. Hizmet UDP 53 ve TCP 443 bağlantı noktalarını dinler. Proxy dışarıya açılmaz. IP adresleri HTTPS üzerinden Cloudflare, Google veya AdGuard DNS ile çözümlenir. Şifresiz DNS yedeği kullanılmaz.
-- JosqueDPI, TLS bağlantısının başındaki sunucu adını okur. HTTPS içeriğinin şifresini çözmez. Ağ bağdaştırıcısının DNS ayarı, sistem proxy’si, güvenlik duvarı, WireSock ve diğer VPN hizmetleri değiştirilmez. Kurallar uygulanırken Windows DNS önbelleği temizlenir.
-- **Ayarlar → Uyumluluk** açılırsa `hosts` dosyası yedeklenir ve yalnızca işaretli bir bölüm eklenir. Çakışan bir kayıt veya elle değiştirilmiş bir JosqueDPI bölümü varsa işlem durur.
-- Sistem ayarları ve hizmet günlüğü `%ProgramData%\JosqueDPI` altında, kişisel uygulama listesi `%LOCALAPPDATA%\JosqueDPI\apps.json` dosyasındadır. `Backup` klasörüne yalnızca yöneticiler ve sistem hesabı erişebilir. Raporlar otomatik gönderilmez.
+- Kurulum yolu normalde `C:\Program Files\JosqueDPI` olur. Hizmet sınırlı `NT AUTHORITY\LocalService` hesabında çalışır. Ek sürücü veya güvenilir kök sertifika kurulmaz.
+- Seçili adresler Windows DNS ilkesi (NRPT) üzerinden `127.53.53.53` adresine yönlendirilir. Hizmet bu adreste UDP 53 ve TCP 443 kullanır. Şifreli DNS istekleri Cloudflare, Google veya AdGuard’a iletilebilir. Bağdaştırıcı DNS ayarları, genel proxy ve güvenlik duvarı değiştirilmez.
+- `hosts` uyumluluğu ayrıca açılırsa önce yedek alınır. Yalnızca JosqueDPI’nin işaretli bölümü yönetilir. Başka bir kayıtla çakışma veya daha önce eklenen bölümde bir değişiklik saptanırsa işlem durur.
+- Sistem ayarları, yerel ağ kimliklerinin özetleri, günlükler ve yönetici yedekleri `%ProgramData%\JosqueDPI` altındadır. Kişisel tercihler ve uygulama listesi `%LOCALAPPDATA%\JosqueDPI` altında saklanır. Raporlar otomatik gönderilmez.
 
-### Bağlantı sınırları
+JosqueDPI seçili HTTPS trafiği için tasarlanmıştır. IP adresinizi gizlemez, HTTPS içeriğini çözmez, oyun veya ses için UDP tüneli oluşturmaz. DNS kuralları aynı adreslerde 443 dışındaki bağlantıları etkileyebilir. Uygulamanın kendi DNS’i, şifreli sunucu adı (ECH), ağ politikaları veya farklı protokoller erişimi sınırlayabilir.
 
-JosqueDPI seçilen HTTPS trafiğini yönlendirir. IP adresinizi gizlemez. Ses ve oyun içi UDP trafiğini tünellemez. Genel kurallar seçili alan adlarında 443 dışındaki bağlantıları da etkileyebilir. Discord ses sunucularının `*.discord.media` adresleri, gecikme testi adresi hariç, gerçek IP’lerine çözülür. Şifreli sunucu adı (ECH), uygulamanın kendi DNS’i, farklı protokoller ve ağ politikaları uyumluluğu sınırlandırabilir.
-
-[Derleme ve doğrulama adımları](testler.md) · [Kaynak alınan EMYDPI sürümü](https://github.com/yigitislamoglu/EMYDPI/commit/85c8dd990fb6c518473856e6caf8ec7a06c1cac7) · [MIT lisansı ve telif bildirimleri](../LICENSE)
+[Derleme ve testler](testler.md) · [Kaynak alınan EMYDPI sürümü](https://github.com/yigitislamoglu/EMYDPI/commit/85c8dd990fb6c518473856e6caf8ec7a06c1cac7) · [MIT lisansı](../LICENSE)

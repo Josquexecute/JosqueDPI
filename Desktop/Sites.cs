@@ -15,7 +15,7 @@ sealed partial class Dashboard
     SiteProfile editing;
     string initialName, initialDomains, selectedPath;
     CancellationTokenSource search;
-    bool askPermission;
+    bool askPermission, enableOnSave;
 
     void InitializeSites()
     {
@@ -25,6 +25,7 @@ sealed partial class Dashboard
         ui.CancelSite.Click += delegate { ResetEditor(); ui.HomeTab.IsChecked = true; };
         ui.SaveSite.Click += delegate { SaveSite(false); };
         ui.RemoveSite.Click += delegate { SaveSite(true); };
+        ui.RemoveRoblox.Click += delegate { UpdateBuiltIn(false, true); };
         ui.Suggest.Click += delegate { StartDiscovery(askPermission); };
         ui.Finding.IsVisibleChanged += delegate { UpdateProgress(); };
         window.StateChanged += delegate { UpdateProgress(); };
@@ -89,6 +90,7 @@ sealed partial class Dashboard
     {
         CancelDiscovery();
         editing = null;
+        enableOnSave = false;
         selectedPath = null;
         ui.Suggestions.Children.Clear();
         ui.SuggestionScroll.ScrollToTop();
@@ -98,8 +100,8 @@ sealed partial class Dashboard
         ui.Domains.Clear();
         ui.Editor.Visibility = ui.SaveSite.Visibility = ui.RemoveSite.Visibility = ui.InputError.Visibility = Visibility.Collapsed;
         ui.Picker.Visibility = ui.SwapEntry.Visibility = Visibility.Visible;
-        ui.EditorTitle.Text = "Uygulama ekle";
-        ui.SwapEntry.Content = "Site ekle";
+        ui.EditorTitle.Text = Locale.T("Uygulama ekle");
+        ui.SwapEntry.Content = Locale.T("Site ekle");
     }
 
     void EditSite(SiteProfile site = null, string path = null, bool picker = false)
@@ -122,16 +124,16 @@ sealed partial class Dashboard
         ui.Picker.Visibility = Visibility.Collapsed;
         ui.Editor.Visibility = ui.SaveSite.Visibility = Visibility.Visible;
         ui.Discovery.Visibility = path != null ? Visibility.Visible : Visibility.Collapsed;
-        ui.SwapEntry.Content = "Uygulama seç";
-        ui.SaveSite.Content = "Ekle";
-        ui.AddressLabel.Text = "Site adresi";
-        ui.EditorHelp.Text = "Bağlantıyı yapıştırın. Yalnızca site adı kaydedilir. Aynı siteyi açan tüm programlar etkilenir.";
+        ui.SwapEntry.Content = Locale.T("Uygulama seç");
+        ui.SaveSite.Content = Locale.T("Ekle");
+        ui.AddressLabel.Text = Locale.T("Site adresi");
+        ui.EditorHelp.Text = Locale.T("Bağlantıyı yapıştırın. Yalnızca site adı kaydedilir. Aynı siteyi açan tüm programlar etkilenir.");
         if (site != null)
         {
-            ui.EditorTitle.Text = "Düzenle";
+            ui.EditorTitle.Text = Locale.T("Düzenle");
             ui.Domains.Text = String.Join(Environment.NewLine, site.Domains);
             ui.SiteName.Text = site.Name;
-            ui.SaveSite.Content = "Kaydet";
+            ui.SaveSite.Content = Locale.T("Kaydet");
             ui.SwapEntry.Visibility = Visibility.Collapsed;
             ui.RemoveSite.Visibility = Visibility.Visible;
         }
@@ -139,11 +141,11 @@ sealed partial class Dashboard
         {
             var label = AppChoice.LabelFor(path);
             ui.EditorTitle.Text = ui.SiteName.Text = label.Substring(0, Math.Min(ui.SiteName.MaxLength, label.Length));
-            ui.EditorHelp.Text = "Bu uygulamanın kullandığı adresleri seçin. Aynı adresleri açan diğer programlar da etkilenir.";
-            ui.AddressLabel.Text = "Kendiniz de bağlantı yapıştırabilirsiniz";
-            ui.SwapEntry.Content = "Uygulama değiştir";
+            ui.EditorHelp.Text = Locale.T("Bu uygulamanın kullandığı adresleri seçin. Aynı adresleri açan diğer programlar da etkilenir.");
+            ui.AddressLabel.Text = Locale.T("Kendiniz de bağlantı yapıştırabilirsiniz");
+            ui.SwapEntry.Content = Locale.T("Uygulama değiştir");
         }
-        else ui.EditorTitle.Text = "Site ekle";
+        else ui.EditorTitle.Text = Locale.T("Site ekle");
         initialName = ui.SiteName.Text;
         initialDomains = ui.Domains.Text;
         ui.SitesTab.IsChecked = true;
@@ -162,7 +164,8 @@ sealed partial class Dashboard
             string name = ui.SiteName.Text.Trim();
             if (remove)
             {
-                if (index < 0 || !confirm("'" + editing.Name + "' bilgisayar genelindeki listeden çıkarılsın mı?")) return;
+                if (index < 0 || !confirm(Locale.Pick("'" + editing.Name + "' bilgisayar genelindeki listeden çıkarılsın mı?",
+                    "Remove '" + editing.Name + "' from the computer-wide list?"))) return;
                 profiles.RemoveAt(index);
             }
             else
@@ -170,7 +173,7 @@ sealed partial class Dashboard
                 var domains = ParseAddresses(ui.Domains.Text).Concat(CheckedAddresses()).Distinct().OrderBy(d => d).ToArray();
                 if (domains.Length == 0) throw new FormatException("Bir adres seçin veya site bağlantısını yapıştırın.");
                 if (name.Length == 0) name = domains[0].Substring(0, Math.Min(ui.SiteName.MaxLength, domains[0].Length));
-                var profile = new SiteProfile { Name = name, Domains = domains, Enabled = index < 0 || profiles[index].Enabled };
+                var profile = new SiteProfile { Name = name, Domains = domains, Enabled = index < 0 || enableOnSave || profiles[index].Enabled };
                 if (index < 0) profiles.Add(profile);
                 else profiles[index] = profile;
             }
@@ -179,12 +182,12 @@ sealed partial class Dashboard
                 throw new InvalidOperationException("Kaydedilemedi. Seçimleriniz bu ekranda duruyor.");
             ResetEditor();
             ui.HomeTab.IsChecked = true;
-            Feedback(!config.Active ? "Kaydedildi. Yönlendirme kapalı. Açmak için Başlat düğmesine basın." :
-                remove ? "Listeden çıkarıldı." : name + " kaydedildi. Gerekirse açık uygulamayı yeniden başlatın.");
+            Feedback(!config.Active ? PausedMessage :
+                remove ? "Listeden çıkarıldı." : name + Locale.Pick(" kaydedildi. Gerekirse açık uygulamayı yeniden başlatın.", " saved. Restart the app if needed."));
         }
         catch (Exception e)
         {
-            ui.InputError.Text = e.Message;
+            ui.InputError.Text = Locale.T(e.Message);
             ui.InputError.Visibility = Visibility.Visible;
             ui.InputError.BringIntoView();
         }
@@ -203,9 +206,9 @@ sealed partial class Dashboard
         ui.Suggestions.Children.Clear();
         foreach (var address in chosen.Union(names).OrderBy(n => n))
             ui.Suggestions.Children.Add(new CheckBox { Content = address, IsChecked = chosen.Contains(address) });
-        ui.DiscoveryHint.Text = ui.Suggestions.Children.Count > 0 ?
+        ui.DiscoveryHint.Text = Locale.T(ui.Suggestions.Children.Count > 0 ?
             "Yalnızca tanıdığınız adresleri işaretleyin. Aynı sunucudaki başka siteler de görünebilir." :
-            "Adres bulunamadı. Uygulamada bir sayfa açıp Tekrar bul düğmesine basın veya aşağıya bağlantı yapıştırın.";
+            "Adres bulunamadı. Uygulamada bir sayfa açıp Tekrar bul düğmesine basın veya aşağıya bağlantı yapıştırın.");
     }
 
     async void StartDiscovery(bool elevated)
@@ -215,9 +218,9 @@ sealed partial class Dashboard
         if (path == null) return;
         ui.InputError.Visibility = Visibility.Collapsed;
         ui.Finding.Visibility = Visibility.Visible;
-        ui.DiscoveryHint.Text = "Uygulamanın kullandığı adresler aranıyor…";
+        ui.DiscoveryHint.Text = Locale.T("Uygulamanın kullandığı adresler aranıyor…");
         ui.Suggest.IsEnabled = askPermission = false;
-        ui.Suggest.Content = "Tekrar bul";
+        ui.Suggest.Content = Locale.T("Tekrar bul");
         using (var current = new CancellationTokenSource())
         {
             search = current;
@@ -231,11 +234,11 @@ sealed partial class Dashboard
                 if (search != current) return;
                 if (e is UnauthorizedAccessException && !elevated)
                 {
-                    ui.Suggest.Content = "İzinle bul";
+                    ui.Suggest.Content = Locale.T("İzinle bul");
                     askPermission = true;
-                    ui.DiscoveryHint.Text = "Windows adresleri göstermedi. Yalnızca bu arama için yönetici izni verebilir veya bağlantıyı yapıştırabilirsiniz.";
+                    ui.DiscoveryHint.Text = Locale.T("Windows adresleri göstermedi. Yalnızca bu arama için yönetici izni verebilir veya bağlantıyı yapıştırabilirsiniz.");
                 }
-                else ui.DiscoveryHint.Text = "Adresler okunamadı. Tekrar deneyin veya bağlantı yapıştırın.";
+                else ui.DiscoveryHint.Text = Locale.T("Adresler okunamadı. Tekrar deneyin veya bağlantı yapıştırın.");
             }
             finally { if (search == current) CancelDiscovery(); }
         }

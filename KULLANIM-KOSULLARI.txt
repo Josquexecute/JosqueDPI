@@ -1,5 +1,5 @@
 JosqueDPI • Kullanım koşulları ve izinler
-Sürüm 1 • 21 Aralık 2026
+Sürüm 2 • 21 Aralık 2026
 
 1. Kararınız
 JosqueDPI seçtiğiniz internet adreslerine erişim için yerel bir bağlantı aracıdır. Yalnız yönetmeye yetkili olduğunuz bilgisayar ve ağlarda, geçerli kurallara uygun olarak kullanın. Kabul etmezseniz kurulum başlamaz. Onay, bu sürümün aşağıda açıklanan işlemleri içindir. Başka amaçla uzaktan erişim, dosyalarınızın toplanması veya sınırsız yetki vermez.
@@ -24,5 +24,10 @@ Yerel proxy TLS bağlantısının hedef alan adını ve bağlantı bilgilerini i
 7. Yerel kayıtlar ve geri alma
 Durum, yöntem ve hata kayıtları bu bilgisayarda tutulur. Elle kaydettiğiniz test raporları alan adları içerebilir. Bu dosyaları paylaşmadan önce gözden geçirin. Uygulamadan yönlendirmeyi kapatarak veya Windows'taki Yüklü uygulamalar listesinden kaldırarak hizmeti ve JosqueDPI kurallarını devre dışı bırakabilirsiniz. Kullanıcı tercihleri, elle kaydedilen raporlar ve güvenlik yedekleri otomatik silinmeyebilir.
 
-8. Sınırlar ve lisans
+8. Güncelleme ve ağ seçimi
+Güncellemeleri elle kontrol edebilirsiniz. Otomatik güncellemeyi açarsanız panel açıkken GitHub üzerinden sürüm kontrol edilir ve yeni kurucu doğrulanarak indirilir. GitHub bağlantı bilgilerinizi görebilir. Profiliniz, uygulama listeniz ve günlükleriniz gönderilmez. Kurulum için onayınız ve Windows yönetici izni gerekir. Dağıtım imzası projeye ait bir sertifikayla doğrulanır. Windows bu sertifikaya kendiliğinden güvenmeyebilir. Uygulama güvenilen sertifika deponuzu değiştirmez.
+
+Otomatik yöntem seçimi, kullandığınız bağlantıda çalışan yöntemi hatırlamak için ağınıza ait yerel bir tanımlayıcının özetini bu bilgisayarda tutabilir. VPN bağdaştırıcıları ve DNS kuralları olası çakışmaları bildirmek için yerel olarak okunur. Onarım yalnızca JosqueDPI hizmetini ve kendi doğrulanmış kurallarını yeniden uygular. Bu sırada yönlendirilen bağlantılar kesilebilir. Kullanıcı tarafından seçilen bir kısayoldan yalnızca uygulama yolu alınır. Kısayola eklenmiş komutlar çalıştırılmaz.
+
+9. Sınırlar ve lisans
 Her bilgisayarda, her operatörde veya her uygulamada bağlantı, hız, kesintisiz hizmet ve uyumluluk garantisi yoktur. Yerel kurallar, üçüncü taraf hizmet şartları ve erişim sorumluluğu kullanıcıya aittir. Zorunlu yasal haklarınız saklıdır. EMYDPI kaynak kodundan türetilmiştir. MIT lisansı ve telif bildirimi birlikte verilen LICENSE dosyasındadır. Bu metin MIT lisansı kapsamında kodu kullanma, değiştirme ve dağıtma haklarınızı sınırlamaz.

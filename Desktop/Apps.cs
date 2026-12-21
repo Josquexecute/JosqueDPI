@@ -25,6 +25,24 @@ sealed partial class Dashboard
 
     void InitializeApps()
     {
+        window.AllowDrop = true;
+        window.PreviewDragOver += delegate(object sender, DragEventArgs e) {
+            if (!e.Data.GetDataPresent(DataFormats.FileDrop, false)) return;
+            e.Effects = CanDrop() && (e.AllowedEffects & DragDropEffects.Copy) != 0 ? DragDropEffects.Copy : DragDropEffects.None;
+            e.Handled = true;
+        };
+        window.PreviewDrop += delegate(object sender, DragEventArgs e) {
+            if (!e.Data.GetDataPresent(DataFormats.FileDrop, false)) return;
+            e.Handled = true;
+            if (!CanDrop()) return;
+            try
+            {
+                var paths = e.Data.GetData(DataFormats.FileDrop, false) as string[];
+                if (paths == null || paths.Length != 1) throw new ArgumentException("Her seferinde bir uygulama seçin.");
+                SelectFile(paths[0], ui.Apps.Visibility != Visibility.Visible);
+            }
+            catch (Exception error) { Problem(error.Message); }
+        };
         ui.AppList.SelectionChanged += delegate { UpdateAppSelection(); };
         ui.Scan.Click += delegate { UpdatePrograms(); };
         ui.AppSearch.TextChanged += delegate { ShowPrograms(); };
@@ -115,23 +133,50 @@ sealed partial class Dashboard
 
     void ChooseFile(bool global)
     {
-        var dialog = new OpenFileDialog { Filter = "Windows uygulaması (*.exe)|*.exe", Title = "Güvendiğiniz uygulamayı seçin" };
+        var dialog = new OpenFileDialog { Filter = Locale.Pick("Uygulama veya kısayol", "Application or shortcut") + " (*.exe, *.lnk)|*.exe;*.lnk",
+            DereferenceLinks = false, Title = Locale.T("Güvendiğiniz uygulamayı seçin") };
         try
         {
             if (dialog.ShowDialog(window) != true) return;
-            string path = AppProxy.CheckPath(dialog.FileName);
-            if (String.Equals(path, Exe, StringComparison.OrdinalIgnoreCase)) throw new ArgumentException("JosqueDPI yerine başka bir uygulama seçin.");
-            if (global) { EditSite(path: path); return; }
-            if (apps.Any(a => String.Equals(path, a.Path, StringComparison.OrdinalIgnoreCase)))
-                throw new ArgumentException("Bu dosya zaten listede.");
-            var item = new SavedApp {
-                Path = path,
-                Chromium = Regex.IsMatch(Path.GetFileName(path), @"^(chrome|msedge|brave|vivaldi|opera|discord|code)\.exe$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)
-            };
-            SaveApps(apps.Concat(new[] { item }).ToArray(), item);
-            Feedback("Uygulama eklendi. Hazır olduğunuzda Başlat düğmesini kullanın.");
+            SelectFile(dialog.FileName, global);
         }
         catch (Exception e) { Problem(e.Message); }
+    }
+
+    bool CanDrop()
+    {
+        return !busy && (ui.Home.IsVisible || ui.Sites.IsVisible || ui.Apps.IsVisible);
+    }
+
+    void SelectFile(string input, bool global)
+    {
+        string path = ResolveApplication(input);
+        if (String.Equals(path, Exe, StringComparison.OrdinalIgnoreCase) || String.Equals(path, WindowsHost.Exe, StringComparison.OrdinalIgnoreCase))
+            throw new ArgumentException("JosqueDPI yerine başka bir uygulama seçin.");
+        if (global) { EditSite(path: path); return; }
+        if (!ui.AddApp.IsEnabled) throw new IOException("Uygulama listesi okunamadı. Mevcut dosyanın üzerine yazılmadı.");
+        if (apps.Any(a => String.Equals(path, a.Path, StringComparison.OrdinalIgnoreCase)))
+            throw new ArgumentException("Bu dosya zaten listede.");
+        var item = new SavedApp {
+            Path = path,
+            Chromium = Regex.IsMatch(Path.GetFileName(path), @"^(chrome|msedge|brave|vivaldi|opera|discord|code)\.exe$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)
+        };
+        SaveApps(apps.Concat(new[] { item }).ToArray(), item);
+        Feedback("Uygulama eklendi. Hazır olduğunuzda Başlat düğmesini kullanın.");
+    }
+
+    internal static string ResolveApplication(string input)
+    {
+        if (String.Equals(Path.GetExtension(input), ".lnk", StringComparison.OrdinalIgnoreCase))
+        {
+            if (!Regex.IsMatch(input, @"^[A-Za-z]:\\") || input.IndexOf(':', 2) >= 0 ||
+                new DriveInfo(input.Substring(0, 3)).DriveType == DriveType.Network || !File.Exists(input) ||
+                (File.GetAttributes(input) & FileAttributes.ReparsePoint) != 0)
+                throw new ArgumentException("Bu bilgisayardaki bir uygulamayı veya kısayolu seçin.");
+            // Never execute the link or inherit arguments supplied by it.
+            input = WindowsHost.ShortcutTarget(input);
+        }
+        return AppProxy.CheckPath(input);
     }
 
     void ClearPrograms()
@@ -145,6 +190,7 @@ sealed partial class Dashboard
 
     async void UpdatePrograms()
     {
+        ShowCatalog();
         int request = ++programRequest;
         var paths = apps.Select(a => a.Path).ToArray();
         ui.Scan.IsEnabled = false;
