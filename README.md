@@ -26,15 +26,21 @@ Windows indirilen betikleri engelliyorsa kaynağı ve dosyaları doğrulayın. K
 | Amaç | Yapılacak işlem | Kapsam |
 | --- | --- | --- |
 | Discord veya Roblox | **Bağlantı** ekranında anahtarı açın ve **Değişiklikleri uygula** düğmesine basın. | Hazır profillerin alan adları ve alt alan adları |
-| Özel adres | **Alan adları** ekranında bir ad ve örneğin `api.example.org` yazın. **Listeye ekle** ve **Değişiklikleri uygula** adımlarını izleyin. | Yalnızca girilen tam adresler, tüm kullanıcılar ve uygulamalar |
-| Adresleri bulmak | Çalışan işlemi seçip **Adresleri bul** düğmesine basın. İstediğiniz önerileri forma ekleyip kontrol edin. | Seçilen işlemin 443 bağlantıları ve yerel DNS önbelleği |
-| Yalnızca bir program | **Uygulamalar → Uygulama ekle** ile güvenilir bir `.exe` seçin. Varsa açık örneği kapatın ve **Başlat** düğmesine basın. | Başlatılan işlem ve desteklenen alt işlemleri |
-| Profili kaldırmak | **Alan adları** ekranında profili seçip **Listeden çıkar** ve **Değişiklikleri uygula** adımlarını izleyin. | Diğer profiller korunur. |
-| Uygulamayı listeden silmek | **Uygulamalar** ekranında seçip **Listeden çıkar** düğmesine basın. | Program dosyası silinmez. Çalışan süreç kapanmaz. |
+| Uygulama eklemek | **Bağlantı → Uygulama ekle** ile bir uygulama seçin. Tanıdığınız adresleri işaretleyip **Ekle** düğmesine basın. | Seçtiğiniz adreslere bağlanan tüm programlar |
+| Site eklemek | **Bağlantı → Site ekle** ile bağlantıyı yapıştırın ve **Ekle** düğmesine basın. Adı boş bırakabilirsiniz. | Yalnızca yazdığınız tam alan adı, tüm kullanıcılar için |
+| Sadece bir program | **Tek uygulama → Dosyadan seç** ile güvenilir bir `.exe` seçin. Varsa açık örneği kapatın ve **Başlat** düğmesine basın. | Başlatılan işlem ve desteklenen alt işlemleri |
+| Değiştirmek veya kaldırmak | **Bağlantı** ekranındaki kayıtta **Düzenle** seçeneğini kullanın. Değişiklikleri kaydedin veya **Listeden çıkar** seçeneğini onaylayın. | Tek uygulama listesindeki kayıt korunur. |
+| Uygulamayı listeden silmek | **Tek uygulama** ekranında seçip **Listeden çıkar** düğmesine basın. | Program dosyası silinmez. Çalışan süreç kapanmaz. |
+
+![Örnek uygulama için adres seçimi](docs/uygulama-ekle.png)
+
+**Bilgisayar genelinde** bir uygulama seçtiğinizde JosqueDPI o uygulamanın açık HTTPS bağlantılarıyla Windows DNS önbelleğini karşılaştırır. Aynı dosyadan çalışan işlemler tek satırda gösterilir. Programı listede bulamazsanız **Dosyadan seç** seçeneğini kullanın. **Tek uygulama** ekranındaki kayıtlar için de **Bilgisayar geneline ekle** düğmesi var.
+
+**Adres çıkmazsa** uygulamada bir sayfa açıp **Tekrar bul** düğmesine basın. Windows önbelleği göstermiyorsa **İzinle bul** yalnızca o arama için yönetici izni ister. İsterseniz bağlantıyı doğrudan yapıştırın. Aynı sunucuda farklı siteler bulunabildiğinden öneriler otomatik seçilmez. Yeni adresler sonradan kendiliğinden eklenmez.
+
+**Site eklerken** `https://www.example.org/sayfa?x=1` yazarsanız yalnızca `www.example.org` kaydedilir. Birden fazla adres için her satıra bir tane yazın. Yönlendirme kapalıysa yeni kayıt eklemek onu açmaz. **Başlat** ile etkinleştirebilirsiniz.
 
 Yalnızca uygulama modunu kullanacaksanız **Bağlantı → Durdur** ile genel yönlendirmeyi kapatabilirsiniz. Uygulama modu bağımsız çalışır. Tarayıcı tabanlı bir uygulama için **Chromium / Electron** seçeneğini deneyin. Diğer uygulamaların `HTTPS_PROXY` ortam değişkenini desteklemesi gerekir. Bu modu desteklemeyen programlar ayarı yok sayabilir. Uygulamanın ana işlemi sonlandığında ona ayrılan proxy de kapanır.
-
-Adres önerileri kesin eşleşme değildir. Aynı IP adresinde birden fazla site çalışabilir. Boş sonuç alırsanız uygulamada bir sayfa açın ve doğru alt işlemi seçtiğinizden emin olun. IP adresi, URL, joker karakter veya yerel makine adı yerine tam alan adı kullanın. Program sizin yerinize öneri kaydetmez.
 
 ## Windows'ta neler değişir?
 

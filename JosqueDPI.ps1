@@ -1,8 +1,75 @@
 ﻿#Requires -Version 5.1
 [CmdletBinding()]
-param([switch]$Setup)
+param([switch]$Setup, [int]$LookupProcess, [guid]$LookupKey)
 $ErrorActionPreference = 'Stop'
+$InstallDir = Join-Path ([Environment]::GetFolderPath('ProgramFiles')) 'JosqueDPI'
+$Exe = Join-Path $InstallDir 'JosqueDPI.exe'
+
+function Find-AppSites([string]$Path, [bool]$WithPermission = $false) {
+    $ErrorActionPreference = 'Stop'
+    $session = [Diagnostics.Process]::GetCurrentProcess().SessionId
+    $ids = @(Get-Process | Where-Object { $_.SessionId -eq $session -and $_.Path -eq $Path } | ForEach-Object Id)
+    if (-not $ids.Count) { return }
+    if ($WithPermission) {
+        # Yükseltilmiş işlem yalnızca bu oturumdaki eşleşmeleri belleğe yazar.
+        $key = [guid]::NewGuid()
+        $buffer = [IO.MemoryMappedFiles.MemoryMappedFile]::CreateNew("Local\JosqueDPI.Lookup.$key",65536)
+        try {
+            $panel = Join-Path ([Environment]::GetFolderPath('ProgramFiles')) 'JosqueDPI\JosqueDPI.ps1'
+            $arguments = '-NoProfile -File "' + $panel + '" -LookupProcess ' + [int]$ids[0] + ' -LookupKey ' + $key
+            $worker = Start-Process -FilePath (Join-Path $PSHOME 'powershell.exe') -ArgumentList $arguments -Verb RunAs -PassThru -WindowStyle Hidden -WorkingDirectory ([Environment]::SystemDirectory)
+            try {
+                if (-not $worker.WaitForExit(20000) -or $worker.ExitCode -ne 0) { throw 'Adresler okunamadı.' }
+            } finally { $worker.Dispose() }
+            $reader = [IO.BinaryReader]::new($buffer.CreateViewStream())
+            try {
+                $value = $reader.ReadString()
+                if ($value) { $value.Split("`n") | ForEach-Object { [JosqueRoutes]::Normalize($_) } }
+            } finally { $reader.Dispose() }
+        } finally { $buffer.Dispose() }
+        return
+    }
+    $connections = @(Get-NetTCPConnection -State Established -OwningProcess $ids -RemotePort 443 -ErrorAction SilentlyContinue |
+        Where-Object { -not [Net.IPAddress]::IsLoopback([ipaddress]$_.RemoteAddress) } | ForEach-Object RemoteAddress)
+    if (-not $connections.Count) { return }
+    $records = @(Get-DnsClientCache)
+    if (-not $records.Count -and -not [Security.Principal.WindowsPrincipal]::new([Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+        throw [UnauthorizedAccessException]::new('DNS önbelleği okunamadı.')
+    }
+    $resolved = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+    foreach ($record in $records) {
+        if ($record.Data -in $connections) { [void]$resolved.Add($record.Name); [void]$resolved.Add($record.Entry) }
+    }
+    do {
+        $previousCount = $resolved.Count
+        foreach ($record in $records) {
+            if ($record.Type -eq 5 -and $resolved.Contains($record.Data)) {
+                [void]$resolved.Add($record.Name)
+                [void]$resolved.Add($record.Entry)
+            }
+        }
+    } while ($previousCount -lt $resolved.Count)
+    $resolved | ForEach-Object {
+        try { [JosqueRoutes]::Normalize($_) } catch { }
+    } | Sort-Object -Unique
+}
+
+if ($PSBoundParameters.ContainsKey('LookupProcess') -or $PSBoundParameters.ContainsKey('LookupKey')) {
+    if ($LookupProcess -le 0 -or $LookupKey -eq [guid]::Empty) { throw 'Geçersiz arama.' }
+    $target = Get-Process -Id $LookupProcess
+    if (-not $target.Path -or $target.SessionId -ne [Diagnostics.Process]::GetCurrentProcess().SessionId) { throw 'Uygulama bulunamadı.' }
+    [void][Reflection.Assembly]::Load([IO.File]::ReadAllBytes($Exe))
+    $result = (Find-AppSites $target.Path) -join "`n"
+    $buffer = [IO.MemoryMappedFiles.MemoryMappedFile]::OpenExisting("Local\JosqueDPI.Lookup.$LookupKey",'Write')
+    try {
+        $writer = [IO.BinaryWriter]::new($buffer.CreateViewStream(0,65536,'Write'))
+        try { $writer.Write([string]$result) } finally { $writer.Dispose() }
+    } finally { $buffer.Dispose() }
+    return
+}
+
 Add-Type -AssemblyName PresentationFramework
+Add-Type -AssemblyName System.Drawing
 $desktop = -not $Setup -and $MyInvocation.InvocationName -ne '.'
 if ($desktop) {
     $instanceName = 'Local\JosqueDPI.Show.' + [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
@@ -16,9 +83,7 @@ if ($desktop) {
     $application = [Windows.Application]::new()
     $application.ShutdownMode = 'OnMainWindowClose'
 }
-$InstallDir = Join-Path ([Environment]::GetFolderPath('ProgramFiles')) 'JosqueDPI'
 $DataDir = Join-Path ([Environment]::GetFolderPath('CommonApplicationData')) 'JosqueDPI'
-$Exe = Join-Path $InstallDir 'JosqueDPI.exe'
 $SettingsFile = Join-Path $DataDir 'settings.json'
 $AppDir = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'JosqueDPI'
 $AppFile = Join-Path $AppDir 'apps.json'
@@ -92,7 +157,9 @@ $ui.Method.ItemsSource = [string[]](@('Otomatik') + [JosqueProxy]::Strategies)
 $script:Loading = $true
 $script:Dirty = $false
 $script:Config = $null
-$script:Sites = [Collections.Generic.List[SiteProfile]]::new()
+$script:Editing = $null
+$script:AppPath = $null
+$script:Finder = $null
 $script:Apps = [Collections.Generic.List[object]]::new()
 $script:Checks = @()
 $script:Report = @()
@@ -138,42 +205,21 @@ function Update-State {
         $ui.StateIcon.Data = 'M5,2 V20 M19,2 V20'
         $ui.DetailState.Text = if ($active) { 'Ayarlar bölümünden onarın veya yönlendirmeyi durdurun.' } else { 'Bilgisayar genelinde JosqueDPI yönlendirmesi kapalı.' }
     }
-    $enabledSites = @($script:Sites | Where-Object Enabled).Count
-    $ui.SiteCount.Text = if ($enabledSites) { "$enabledSites etkin özel profil" } else { 'Ek alan adı yönlendirmesi yok' }
-}
-
-function Reset-SiteForm {
-    $ui.SiteList.SelectedIndex = -1
-    $ui.SiteName.Clear()
-    $ui.Domains.Clear()
-    $ui.SiteEnabled.IsChecked = $true
-    $ui.SaveSite.Content = 'Listeye ekle'
-    $ui.RemoveSite.IsEnabled = $false
-}
-
-function Update-Sites {
-    $ui.SiteList.Items.Clear()
-    foreach ($item in $script:Sites) {
-        $state = if ($item.Enabled) { 'Açık' } else { 'Kapalı' }
-        [void]$ui.SiteList.Items.Add("$($item.Name)   ·   $state   ·   $($item.Domains.Length) adres")
-    }
-    $ui.SiteHint.Text = if ($script:Sites.Count) { 'Düzenlemek için profil seçin.' } else { 'Henüz özel profil yok.' }
-    Reset-SiteForm
-    Update-State
 }
 
 function Read-Configuration {
     $script:Loading = $true
     try {
         $script:StateKey = (Get-FileHash -LiteralPath $SettingsFile).Hash
-        $script:Config = [Settings]::Parse([IO.File]::ReadAllText($SettingsFile))
+        $settingsText = [IO.File]::ReadAllText($SettingsFile)
+        $script:Config = [Settings]::Parse($settingsText)
         $ui.Discord.IsChecked = $script:Config.Discord
         $ui.Roblox.IsChecked = $script:Config.Roblox
         $ui.UseHosts.IsChecked = $script:Config.Hosts
         $ui.Method.SelectedItem = if ($script:Config.Mode -eq 'auto') { 'Otomatik' } else { $script:Config.Mode }
-        $script:Sites.Clear()
-        foreach ($site in $script:Config.Sites) { $script:Sites.Add($site) }
-        Update-Sites
+        # Anahtarlar, kullanıcı Uygula'ya basana kadar kayıtlı ayarları değiştirmemeli.
+        $ui.SiteRows.ItemsSource = [Settings]::Parse($settingsText).Sites
+        Update-State
         $script:Dirty = $false
         $ui.Apply.Visibility = 'Collapsed'
         $checkTimer.Stop()
@@ -184,124 +230,309 @@ function Read-Configuration {
     } finally { $script:Loading = $false }
 }
 
-function Save-Configuration([bool]$Active) {
-    try {
-        $next = [Settings]::new()
-        $next.Discord = $ui.Discord.IsChecked
-        $next.Roblox = $ui.Roblox.IsChecked
-        $next.Hosts = $ui.UseHosts.IsChecked
-        $next.Mode = if ($ui.Method.SelectedIndex -eq 0) { 'auto' } else { $ui.Method.SelectedItem }
-        $next.Active = $Active
-        $next.Sites = $script:Sites.ToArray()
-        if ($Active -and $script:Config.Active -and -not $next.Namespaces().Length) { $next.Active = $false }
-        $json = [Settings]::Parse($next.ToJson()).ToJson()
-        $options = '-Action Apply -Expected ' + $script:StateKey + ' -Configuration ' + [Convert]::ToBase64String($Utf8.GetBytes($json))
-        if ($next.Hosts -and -not $script:Config.Hosts) {
-            if ([Windows.MessageBox]::Show($win,'Etkinleştirme sırasında hosts yedeklensin ve seçili adresler eklensin mi?','hosts izni','YesNo','Question','No') -ne 'Yes') { return }
-            $options += ' -UseHosts'
-        }
-        if (Invoke-Manager $options) {
-            Read-Configuration
-            if ($next.Active) { Set-Feedback 'Ayarlar uygulandı. Açık uygulamaları yeniden başlatmanız gerekebilir.' }
-            else { Set-Feedback 'Ayarlar kaydedildi. Bilgisayar geneli yönlendirme kapalı.' }
-        }
-    } catch { Show-Problem $_.Exception.GetBaseException().Message }
+function Save-Configuration([bool]$Active, [SiteProfile[]]$Profiles = $ui.SiteRows.ItemsSource) {
+    $next = [Settings]::new()
+    $next.Discord = $ui.Discord.IsChecked
+    $next.Roblox = $ui.Roblox.IsChecked
+    $next.Hosts = $ui.UseHosts.IsChecked
+    $next.Mode = if ($ui.Method.SelectedIndex -eq 0) { 'auto' } else { $ui.Method.SelectedItem }
+    $next.Active = $Active
+    $next.Sites = $Profiles
+    if ($Active -and $script:Config.Active -and -not $next.Namespaces().Length) { $next.Active = $false }
+    $json = [Settings]::Parse($next.ToJson()).ToJson()
+    $options = '-Action Apply -Expected ' + $script:StateKey + ' -Configuration ' + [Convert]::ToBase64String($Utf8.GetBytes($json))
+    if ($next.Hosts -and -not $script:Config.Hosts) {
+        if ([Windows.MessageBox]::Show($win,'Etkinleştirme sırasında hosts yedeklensin ve seçili adresler eklensin mi?','hosts izni','YesNo','Question','No') -ne 'Yes') { return $false }
+        $options += ' -UseHosts'
+    }
+    if (-not (Invoke-Manager $options)) { return $false }
+    Read-Configuration
+    if ($next.Active) { Set-Feedback 'Ayarlar uygulandı. Açık uygulamaları yeniden başlatmanız gerekebilir.' }
+    else { Set-Feedback 'Ayarlar kaydedildi. Bilgisayar geneli yönlendirme kapalı.' }
+    return $true
 }
 
-$ui.Apply.Add_Click({ Save-Configuration $script:Config.Active })
-$ui.Power.Add_Click({ Save-Configuration (-not $script:Config.Active) })
+foreach ($btn in @($ui.Apply,$ui.Power)) {
+    $btn.Add_Click({
+        try {
+            $active = $script:Config.Active
+            if ($this -eq $ui.Power) { $active = -not $active }
+            [void](Save-Configuration $active)
+        }
+        catch { Show-Problem $_.Exception.GetBaseException().Message }
+    })
+}
 $ui.Discord.Add_Click({ Set-Dirty })
 $ui.Roblox.Add_Click({ Set-Dirty })
 $ui.UseHosts.Add_Click({ Set-Dirty })
 $ui.Method.Add_SelectionChanged({ Set-Dirty })
-$ui.SiteList.Add_SelectionChanged({
-    $index = $ui.SiteList.SelectedIndex
-    if ($index -lt 0) { return }
-    $site = $script:Sites[$index]
-    $ui.SiteName.Text = $site.Name
-    $ui.Domains.Text = $site.Domains -join "`r`n"
-    $ui.SiteEnabled.IsChecked = $site.Enabled
-    $ui.SaveSite.Content = 'Profili güncelle'
-    $ui.RemoveSite.IsEnabled = $true
-})
-$ui.NewSite.Add_Click({ Reset-SiteForm; [void]$ui.SiteName.Focus() })
-$ui.RemoveSite.Add_Click({
-    $i = $ui.SiteList.SelectedIndex
-    if ($i -ge 0) { $script:Sites.RemoveAt($i); Update-Sites; Set-Dirty }
-})
-$ui.SaveSite.Add_Click({
-    try {
-        $site = [SiteProfile]::new()
-        $site.Name = $ui.SiteName.Text.Trim()
-        $site.Enabled = $ui.SiteEnabled.IsChecked
-        $site.Domains = [string[]]@($ui.Domains.Text -split '[,;\s]+' | Where-Object { $_ } | ForEach-Object { [JosqueRoutes]::Normalize($_) } | Sort-Object -Unique)
-        $all = [Collections.Generic.List[SiteProfile]]::new($script:Sites)
-        if ($ui.SiteList.SelectedIndex -ge 0) { $all[$ui.SiteList.SelectedIndex] = $site } else { $all.Add($site) }
-        $check = [Settings]::new()
-        $check.Mode = 'auto'
-        $check.Discord = $ui.Discord.IsChecked
-        $check.Roblox = $ui.Roblox.IsChecked
-        $check.Sites = $all.ToArray()
-        [void][Settings]::Parse($check.ToJson())
-        $script:Sites = $all
-        Update-Sites
-        Set-Dirty
-    } catch { Show-Problem $_.Exception.GetBaseException().Message }
-})
 
-function Update-Processes {
-    $ui.Processes.ItemsSource = @(Get-Process | Where-Object { $_.SessionId -eq [Diagnostics.Process]::GetCurrentProcess().SessionId } |
-        Sort-Object ProcessName,Id | ForEach-Object {
-            [pscustomobject]@{ Id=$_.Id; Label="$($_.ProcessName)  ·  $($_.Id)"; Name=$_.ProcessName }
-        })
-    $ui.Suggestions.Items.Clear()
-}
-
-$ui.Scan.Add_Click({ Update-Processes })
-$ui.Processes.Add_SelectionChanged({ $ui.Suggestions.Items.Clear() })
-$ui.Suggest.Add_Click({
-    try {
-        $selected = $ui.Processes.SelectedItem
-        if (-not $selected) { Set-Feedback 'Önce çalışan bir uygulama seçin.'; return }
-        $ui.Suggestions.Items.Clear()
-        $current = Get-Process -Id $selected.Id -ErrorAction Stop
-        if ($current.ProcessName -ne $selected.Name) { throw 'İşlem değişti. Listeyi yenileyin.' }
-        $connections = @(Get-NetTCPConnection -State Established -OwningProcess $selected.Id -RemotePort 443 -ErrorAction SilentlyContinue |
-            Where-Object { -not [Net.IPAddress]::IsLoopback([ipaddress]$_.RemoteAddress) } | ForEach-Object RemoteAddress)
-        $records = @(Get-DnsClientCache)
-        $resolved = @{}
-        foreach ($record in $records) {
-            if ($record.Type -in 1,28 -and $record.Data -in $connections) {
-                $resolved[$record.Entry.TrimEnd('.')] = $true
+function ConvertTo-SiteAddress([string]$Text) {
+    foreach ($token in $Text.Trim() -split '\s+') {
+        if (-not $token) { continue }
+        if ($token -match '[/#?:@\\]') {
+            $link = if ($token -match '^https?://') { $token } else { 'https://' + $token }
+            $uri = $null
+            if ($token.Contains('\') -or -not [uri]::TryCreate($link,'Absolute',[ref]$uri) -or $uri.UserInfo -or $uri.HostNameType -ne 'Dns') {
+                throw 'Bir site adresi veya geçerli bir web bağlantısı girin.'
+            }
+            [JosqueRoutes]::Normalize($uri.Host)
+        } else {
+            foreach ($address in $token -split '[,;]') {
+                if ($address) { [JosqueRoutes]::Normalize($address) }
             }
         }
-        $aliases = @($records | Where-Object Type -eq 5)
-        do {
-            $previousCount = $resolved.Count
-            foreach ($alias in $aliases) {
-                if ($resolved.ContainsKey($alias.Data.TrimEnd('.'))) { $resolved[$alias.Entry.TrimEnd('.')] = $true }
-            }
-        } while ($previousCount -lt $resolved.Count)
-        $names = @($resolved.Keys | ForEach-Object {
-            try { [JosqueRoutes]::Normalize($_) } catch { }
-        } | Sort-Object Length)
-        foreach ($name in $names) { [void]$ui.Suggestions.Items.Add($name) }
-        if ($names.Count) { Set-Feedback "$($names.Count) olası adres bulundu. Yalnızca tanıdıklarınızı ekleyin." }
-        else { Set-Feedback 'Eşleşme yok. Uygulamada bir sayfa açın, gerekirse başka bir alt işlem seçin.' }
-    } catch { Show-Problem $_.Exception.Message }
-})
-$ui.AddSuggestion.Add_Click({
-    if (-not $ui.Suggestions.SelectedItems.Count) { Set-Feedback 'Önce önerilerden seçim yapın.'; return }
-    if (-not $ui.SiteName.Text) { $ui.SiteName.Text = $ui.Processes.SelectedItem.Name }
-    $ui.Domains.Text = ((@($ui.Domains.Text.Trim()) + @($ui.Suggestions.SelectedItems)) -join "`r`n").Trim()
+    }
+}
+
+function Get-CheckedAddresses {
+    foreach ($box in $ui.Suggestions.Children) {
+        if ($box.IsChecked) { [string]$box.Content }
+    }
+}
+
+function Test-EditorChanged {
+    if ($ui.Editor.Visibility -ne 'Visible') { return $false }
+    return $ui.SiteName.Text -cne $script:InitialName -or $ui.Domains.Text -cne $script:InitialDomains -or [bool](Get-CheckedAddresses)
+}
+
+function Reset-SiteForm {
+    Stop-Discovery
+    $script:Editing = $script:AppPath = $null
+    $ui.Suggestions.Children.Clear()
+    $ui.SuggestionScroll.ScrollToTop()
+    $ui.AppSearch.Clear()
+    $ui.SiteName.Clear()
+    $ui.Domains.Clear()
+    $ui.Editor.Visibility = $ui.SaveSite.Visibility = $ui.RemoveSite.Visibility = $ui.InputError.Visibility = 'Collapsed'
+    $ui.Picker.Visibility = $ui.SwapEntry.Visibility = 'Visible'
+    $ui.EditorTitle.Text = 'Uygulama ekle'
+    $ui.SwapEntry.Content = 'Site ekle'
+}
+
+function Open-SiteEditor([SiteProfile]$Site, [string]$Path, [switch]$Picker) {
+    if ((Test-EditorChanged) -and [Windows.MessageBox]::Show($win,'Kaydetmediğiniz değişiklikler silinsin mi?','JosqueDPI','YesNo','Question','No') -ne 'Yes') {
+        $ui.SitesTab.IsChecked = $true
+        return
+    }
+    Reset-SiteForm
+    if ($Picker) {
+        if ($ui.SitesTab.IsChecked) { Update-Processes }
+        $ui.SitesTab.IsChecked = $true
+        [void]$ui.AppSearch.Focus()
+        return
+    }
+    $script:Editing = $Site
+    $script:AppPath = $Path
+    $ui.Picker.Visibility = 'Collapsed'
+    $ui.Editor.Visibility = $ui.SaveSite.Visibility = 'Visible'
+    $ui.Discovery.Visibility = if ($Path) { 'Visible' } else { 'Collapsed' }
+    $ui.SwapEntry.Content = 'Uygulama seç'
+    $ui.SaveSite.Content = 'Ekle'
+    $ui.AddressLabel.Text = 'Site adresi'
+    $ui.EditorHelp.Text = 'Bağlantıyı yapıştırın. Yalnızca site adı kaydedilir. Aynı siteyi açan tüm programlar etkilenir.'
+    if ($Site) {
+        $ui.EditorTitle.Text = 'Düzenle'
+        $ui.Domains.Text = $Site.Domains -join "`r`n"
+        $ui.SiteName.Text = $Site.Name
+        $ui.SaveSite.Content = 'Kaydet'
+        $ui.SwapEntry.Visibility = 'Collapsed'
+        $ui.RemoveSite.Visibility = 'Visible'
+    } elseif ($Path) {
+        $label = Get-AppLabel $Path
+        $ui.SiteName.Text = $label.Substring(0,[Math]::Min($ui.SiteName.MaxLength,$label.Length))
+        $ui.EditorTitle.Text = $ui.SiteName.Text
+        $ui.EditorHelp.Text = 'Bu uygulamanın kullandığı adresleri seçin. Aynı adresleri açan diğer programlar da etkilenir.'
+        $ui.AddressLabel.Text = 'Kendiniz de bağlantı yapıştırabilirsiniz'
+        $ui.SwapEntry.Content = 'Uygulama değiştir'
+    } else {
+        $ui.EditorTitle.Text = 'Site ekle'
+    }
+    $script:InitialName = $ui.SiteName.Text
+    $script:InitialDomains = $ui.Domains.Text
+    $ui.SitesTab.IsChecked = $true
     $ui.PageScroll.ScrollToTop()
-    [void]$ui.Domains.Focus()
-    Set-Feedback 'Adresi kontrol edip profili listeye ekleyin.'
+    if ($Path) { Start-Discovery } else { [void]$ui.Domains.Focus() }
+}
+
+function Confirm-SiteRemoval {
+    return [Windows.MessageBox]::Show($win,"'$($script:Editing.Name)' bilgisayar genelindeki listeden çıkarılsın mı?",'JosqueDPI','YesNo','Question','No') -eq 'Yes'
+}
+
+function Save-Site([switch]$Remove) {
+    try {
+        $profiles = [Collections.Generic.List[SiteProfile]]::new($ui.SiteRows.ItemsSource)
+        $index = -1
+        if ($script:Editing) {
+            $index = [array]::IndexOf([string[]]@($profiles | ForEach-Object Name),$script:Editing.Name)
+            if ($index -lt 0) { throw 'Liste değişti. Düzenlemek istediğiniz kaydı yeniden açın.' }
+        }
+        if ($Remove) {
+            if ($index -lt 0 -or -not (Confirm-SiteRemoval)) { return }
+            $profiles.RemoveAt($index)
+        } else {
+            $site = [SiteProfile]::new()
+            $addresses = @(ConvertTo-SiteAddress $ui.Domains.Text) + @(Get-CheckedAddresses)
+            $site.Domains = [string[]]@($addresses | Sort-Object -Unique)
+            if (-not $site.Domains.Length) { throw 'Bir adres seçin veya site bağlantısını yapıştırın.' }
+            $site.Name = $ui.SiteName.Text.Trim()
+            if (-not $site.Name) { $site.Name = $site.Domains[0].Substring(0,[Math]::Min($ui.SiteName.MaxLength,$site.Domains[0].Length)) }
+            if ($index -ge 0) {
+                $site.Enabled = $profiles[$index].Enabled
+                $profiles[$index] = $site
+            } else {
+                $site.Enabled = $true
+                $profiles.Add($site)
+            }
+        }
+        if ($script:Dirty -and [Windows.MessageBox]::Show($win,'Bekleyen ayar değişiklikleri de uygulansın mı?','JosqueDPI','YesNo','Question','No') -ne 'Yes') { return }
+        if (-not (Save-Configuration $script:Config.Active $profiles.ToArray())) { throw 'Kaydedilemedi. Seçimleriniz bu ekranda duruyor.' }
+        Reset-SiteForm
+        $ui.HomeTab.IsChecked = $true
+        if (-not $script:Config.Active) { Set-Feedback 'Kaydedildi. Yönlendirme kapalı. Açmak için Başlat düğmesine basın.' }
+        elseif ($Remove) { Set-Feedback 'Listeden çıkarıldı.' }
+        else { Set-Feedback "$($site.Name) kaydedildi. Gerekirse açık uygulamayı yeniden başlatın." }
+    } catch {
+        $ui.InputError.Text = $_.Exception.GetBaseException().Message
+        $ui.InputError.Visibility = 'Visible'
+        $ui.InputError.BringIntoView()
+    }
+}
+
+$ui.SiteRows.AddHandler([Windows.Controls.Primitives.ButtonBase]::ClickEvent, [Windows.RoutedEventHandler]{
+    param($sender,$eventArgs)
+    $button = $eventArgs.OriginalSource
+    if ($button.Tag -eq 'ToggleSite') { Set-Dirty }
+    if ($button.Tag -eq 'EditSite') { Open-SiteEditor -Site $button.DataContext }
 })
+$ui.SwapEntry.Add_Click({ Open-SiteEditor -Picker:($ui.Editor.Visibility -eq 'Visible') })
+$ui.CancelSite.Add_Click({ Reset-SiteForm; $ui.HomeTab.IsChecked = $true })
+$ui.SaveSite.Add_Click({ Save-Site })
+$ui.RemoveSite.Add_Click({ Save-Site -Remove })
+
+function Get-AppLabel([string]$Path) {
+    $name = [IO.Path]::GetFileNameWithoutExtension($Path)
+    if (-not $name) { return 'Uygulama' }
+    return ($name.Substring(0,1).ToUpperInvariant() + $name.Substring(1))
+}
+
+function Show-Applications {
+    $query = $ui.AppSearch.Text.Trim()
+    $choices = @($script:Programs | Where-Object {
+        if ($query) { [IO.Path]::GetFileName($_.Path).IndexOf($query,[StringComparison]::OrdinalIgnoreCase) -ge 0 }
+        else { $_.Rank -lt 2 }
+    })
+    foreach ($app in $choices) {
+        if ($app.Icon) { continue }
+        try {
+            $icon = [Drawing.Icon]::ExtractAssociatedIcon($app.Path)
+            if ($icon) {
+                try {
+                    $app.Icon = [Windows.Interop.Imaging]::CreateBitmapSourceFromHIcon($icon.Handle,[Windows.Int32Rect]::Empty,[Windows.Media.Imaging.BitmapSizeOptions]::FromEmptyOptions())
+                } finally { $icon.Dispose() }
+            }
+        } catch { } # Simge okunamasa da uygulama seçilebilir.
+    }
+    $ui.Processes.ItemsSource = $choices
+    $ui.NoApps.Visibility = if ($choices.Count) { 'Collapsed' } else { 'Visible' }
+    $ui.PickerScroll.ScrollToTop()
+}
+
+function Update-Processes {
+    $programs = [Collections.Generic.Dictionary[string,object]]::new([StringComparer]::OrdinalIgnoreCase)
+    foreach ($entry in $script:Apps) {
+        try { $path = [AppProxy]::CheckPath($entry.Path) } catch { continue }
+        $programs[$path] = [pscustomobject]@{ Path=$path; Label=(Get-AppLabel $path); Rank=0; Hint='Kayıtlı'; Icon=$null }
+    }
+    $session = [Diagnostics.Process]::GetCurrentProcess().SessionId
+    foreach ($proc in Get-Process) {
+        if ($proc.SessionId -ne $session) { continue }
+        $path = $proc.Path
+        if (-not $path -or $path -eq $Exe) { continue }
+        try { $path = [AppProxy]::CheckPath($path) } catch { continue }
+        $rank = if ($proc.MainWindowHandle -ne [IntPtr]::Zero) { 1 } else { 2 }
+        if ($programs.ContainsKey($path) -and $programs[$path].Rank -le $rank) { continue }
+        $programs[$path] = [pscustomobject]@{ Path=$path; Label=(Get-AppLabel $path); Rank=$rank; Hint='Çalışıyor'; Icon=$null }
+    }
+    $script:Programs = @($programs.Values | Sort-Object Rank,Label)
+    Show-Applications
+}
+
+$findTimer = [Windows.Threading.DispatcherTimer]::new()
+$findTimer.Interval = [TimeSpan]::FromMilliseconds(150)
+
+function Stop-Discovery {
+    $findTimer.Stop()
+    if ($script:Finder) {
+        $script:Finder.Dispose()
+        $script:Finder = $null
+    }
+    $ui.Finding.Visibility = 'Collapsed'
+    $ui.Suggest.IsEnabled = $true
+}
+
+function Show-Suggestions([string[]]$Names) {
+    $checked = @(Get-CheckedAddresses)
+    $ui.Suggestions.Children.Clear()
+    foreach ($name in @($checked + $Names | Sort-Object -Unique)) {
+        if (-not $name) { continue }
+        $box = [Windows.Controls.CheckBox]::new()
+        $box.Content = $name
+        $box.IsChecked = $name -in $checked
+        [void]$ui.Suggestions.Children.Add($box)
+    }
+    $ui.DiscoveryHint.Text = if ($ui.Suggestions.Children.Count) {
+        'Yalnızca tanıdığınız adresleri işaretleyin. Aynı sunucudaki başka siteler de görünebilir.'
+    } else {
+        'Adres bulunamadı. Uygulamada bir sayfa açıp Tekrar bul düğmesine basın veya aşağıya bağlantı yapıştırın.'
+    }
+}
+
+function Start-Discovery([bool]$WithPermission = $false) {
+    Stop-Discovery
+    $ui.InputError.Visibility = 'Collapsed'
+    $ui.Finding.Visibility = 'Visible'
+    $ui.DiscoveryHint.Text = 'Uygulamanın kullandığı adresler aranıyor…'
+    $ui.Suggest.IsEnabled = $false
+    $ui.Suggest.Content = 'Tekrar bul'
+    $ui.Suggest.Tag = $false
+    try {
+        $script:Finder = [PowerShell]::Create()
+        [void]$script:Finder.AddScript((Get-Command Find-AppSites).ScriptBlock.ToString()).AddArgument($script:AppPath).AddArgument($WithPermission)
+        $script:Pending = $script:Finder.BeginInvoke()
+        $findTimer.Start()
+    } catch {
+        Stop-Discovery
+        $ui.DiscoveryHint.Text = 'Adresler okunamadı. Tekrar deneyin veya bağlantı yapıştırın.'
+    }
+}
+
+$findTimer.Add_Tick({
+    if (-not $script:Finder -or -not $script:Pending.IsCompleted) { return }
+    try { Show-Suggestions @($script:Finder.EndInvoke($script:Pending)) }
+    catch {
+        if ($_.Exception.GetBaseException() -is [UnauthorizedAccessException]) {
+            $ui.Suggest.Content = 'İzinle bul'
+            $ui.Suggest.Tag = $true
+            $ui.DiscoveryHint.Text = 'Windows adresleri göstermedi. Yalnızca bu arama için yönetici izni verebilir veya bağlantıyı yapıştırabilirsiniz.'
+        } else {
+            $ui.DiscoveryHint.Text = 'Adresler okunamadı. Tekrar deneyin veya bağlantı yapıştırın.'
+        }
+    }
+    finally { Stop-Discovery }
+})
+$ui.Scan.Add_Click({ Update-Processes })
+$ui.AppSearch.Add_TextChanged({ Show-Applications })
+$ui.Processes.AddHandler([Windows.Controls.Button]::ClickEvent,[Windows.RoutedEventHandler]{
+    param($sender,$eventArgs)
+    Open-SiteEditor -Path $eventArgs.OriginalSource.DataContext.Path
+})
+$ui.Suggest.Add_Click({ Start-Discovery $ui.Suggest.Tag })
 
 function Update-AppSelection {
     $item = $ui.AppList.SelectedItem
     $ui.Launch.IsEnabled = $ui.ForgetApp.IsEnabled = $ui.Chromium.IsEnabled = [bool]$item
+    $ui.MakeGlobal.IsEnabled = [bool]$item
     $ui.Chromium.IsChecked = [bool]$item.Chromium
     $ui.ExePath.Text = [string]$item.Path
     $ui.EmptyApps.Visibility = if ($script:Apps.Count) { 'Collapsed' } else { 'Visible' }
@@ -319,7 +550,7 @@ function Save-Apps {
 }
 
 $ui.AppList.Add_SelectionChanged({ Update-AppSelection })
-$ui.AddApp.Add_Click({
+function Select-Application([switch]$GlobalMode) {
     try {
         $picker = [Microsoft.Win32.OpenFileDialog]::new()
         $picker.Filter = 'Windows uygulaması (*.exe)|*.exe'
@@ -327,12 +558,20 @@ $ui.AddApp.Add_Click({
         if (-not $picker.ShowDialog($win)) { return }
         $path = [AppProxy]::CheckPath($picker.FileName)
         if ($path -eq $Exe) { throw 'JosqueDPI yerine başka bir uygulama seçin.' }
+        if ($GlobalMode) { Open-SiteEditor -Path $path; return }
         if ($path -in @($script:Apps | ForEach-Object Path)) { throw 'Bu dosya zaten listede.' }
         $name = [IO.Path]::GetFileName($path)
         $script:Apps.Add([pscustomobject]@{ Name=$name; Path=$path; Chromium=($name -match '^(chrome|msedge|brave|vivaldi|opera|discord|code)\.exe$') })
         Save-Apps
         $ui.AppList.SelectedIndex = $script:Apps.Count - 1
         Set-Feedback 'Uygulama eklendi. Hazır olduğunuzda Başlat düğmesini kullanın.'
+    } catch { Show-Problem $_.Exception.GetBaseException().Message }
+}
+$ui.AddApp.Add_Click({ Select-Application })
+$ui.ChooseExe.Add_Click({ Select-Application -GlobalMode })
+$ui.MakeGlobal.Add_Click({
+    try {
+        if ($ui.AppList.SelectedItem) { Open-SiteEditor -Path ([AppProxy]::CheckPath($ui.AppList.SelectedItem.Path)) }
     } catch { Show-Problem $_.Exception.GetBaseException().Message }
 })
 $ui.Chromium.Add_Click({
@@ -371,12 +610,13 @@ function Update-Log {
 
 function Show-Page([string]$Name) {
     foreach ($page in $ui.Pages.Children) { $page.Visibility = if ($page.Name -eq $Name) { 'Visible' } else { 'Collapsed' } }
+    $ui.EntryBar.Visibility = $ui.Sites.Visibility
+    $ui.StatusBar.Visibility = if ($Name -eq 'Sites') { 'Collapsed' } else { 'Visible' }
     $ui.PageScroll.ScrollToTop()
     if (-not $script:Dirty) {
         $tips = @{
-            Home='Uygulamaları ayrı başlatmak için Uygulamalar bölümünü kullanın.'
+            Home='Yalnızca bir program için Tek uygulama bölümünü kullanın.'
             Apps='Listeden çıkarma işlemi diskteki dosyayı korur.'
-            Sites='Yeni profil oluşturun veya çalışan bir uygulamanın kullandığı adresleri bulun.'
             Test='Yalnızca etkin profiller kontrol edilir.'
             Log='Günlükler bu bilgisayarda tutulur.'
             Settings='Sistem ayarlarını uygulamak için yönetici izni gerekir.'
@@ -384,13 +624,13 @@ function Show-Page([string]$Name) {
         Set-Feedback $tips[$Name]
     }
     if ($Name -eq 'Log') { Update-Log }
-    if ($Name -eq 'Sites' -and -not $ui.Processes.Items.Count) { Update-Processes }
+    if ($Name -eq 'Sites' -and $ui.Picker.Visibility -eq 'Visible') { Update-Processes }
     if ($Name -eq 'Home') { Update-State }
 }
 
 foreach ($tab in $ui.Nav.Children) { $tab.Add_Checked({ Show-Page ($this.Name -replace 'Tab$','') }) }
-$ui.GoSites.Add_Click({ $ui.SitesTab.IsChecked = $true })
-$ui.GoApps.Add_Click({ $ui.AppsTab.IsChecked = $true })
+$ui.GoSites.Add_Click({ Open-SiteEditor })
+$ui.AddGlobal.Add_Click({ Open-SiteEditor -Picker })
 $ui.GoTest.Add_Click({ $ui.TestTab.IsChecked = $true; Start-Checks })
 $ui.Check.Add_Click({ Start-Checks })
 $ui.RefreshLog.Add_Click({ Update-Log })
@@ -497,7 +737,7 @@ function Start-JosqueTray {
     $open.Add_Click({ Show-JosquePanel })
     $script:Tray.Add_MouseClick({ param($sender,$click) if ($click.Button -eq 'Left') { Show-JosquePanel } })
     $quit.Add_Click({
-        if ($script:Dirty) { Show-JosquePanel }
+        if ($script:Dirty -or (Test-EditorChanged)) { Show-JosquePanel }
         $script:ExitPanel = $true
         $win.Close()
     })
@@ -513,7 +753,7 @@ function Stop-JosqueTray {
     $script:Tray = $null
 }
 
-$win.Add_Closed({ $checkTimer.Stop() })
+$win.Add_Closed({ $checkTimer.Stop(); Stop-Discovery })
 $win.Add_Closing({
     param($sender,$closing)
     if ($script:Tray -and $script:Tray.Visible -and -not $script:ExitPanel) {
@@ -521,7 +761,7 @@ $win.Add_Closing({
         $win.Hide()
         return
     }
-    if ($script:Dirty -and (Test-Path -LiteralPath $Exe)) {
+    if (($script:Dirty -or (Test-EditorChanged)) -and (Test-Path -LiteralPath $Exe)) {
         $closing.Cancel = [Windows.MessageBox]::Show($win,'Uygulanmamış değişiklikler silinsin mi?','JosqueDPI','YesNo','Question','No') -ne 'Yes'
         if ($closing.Cancel) { $script:ExitPanel = $false }
     }
@@ -543,7 +783,7 @@ try {
     }
     $ui.AppList.ItemsSource = $script:Apps
     Update-AppSelection
-    Set-Feedback 'Uygulamaları ayrı başlatmak için Uygulamalar bölümünü kullanın.'
+    Show-Page Home
     if ($desktop) {
         Start-JosqueTray
         $restoreTimer = [Windows.Threading.DispatcherTimer]::new()

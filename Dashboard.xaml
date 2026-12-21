@@ -23,7 +23,7 @@
    <Setter Property="Cursor" Value="Hand"/><Setter Property="Padding" Value="15,9"/><Setter Property="FontWeight" Value="SemiBold"/>
    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
     <Border x:Name="Edge" Padding="{TemplateBinding Padding}" CornerRadius="8" Background="{TemplateBinding Background}" BorderThickness="1" BorderBrush="Transparent">
-     <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center" RecognizesAccessKey="True"/>
+     <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" RecognizesAccessKey="True"/>
     </Border>
     <ControlTemplate.Triggers>
      <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Edge" Property="BorderBrush" Value="#CAF6ED"/></Trigger>
@@ -128,8 +128,8 @@
     </StackPanel>
     <StackPanel Name="Nav" Margin="13,0">
      <RadioButton Name="HomeTab" IsChecked="True" Content="Bağlantı" Tag="M3,11 L12,3 21,11 M5,10 V21 H10 V15 H14 V21 H19 V10"/>
-     <RadioButton Name="SitesTab" Content="Alan adları" Tag="M21,12 A9,9 0 1 1 3,12 A9,9 0 1 1 21,12 M3,12 H21 M12,3 C6,8 6,16 12,21 C18,16 18,8 12,3"/>
-     <RadioButton Name="AppsTab" Content="Uygulamalar" Tag="M3,3 H10 V10 H3 Z M14,3 H21 V10 H14 Z M3,14 H10 V21 H3 Z M14,14 H21 V21 H14 Z"/>
+     <RadioButton Name="SitesTab" Content="Yeni ekle" Tag="M3,12 H21 M12,3 V21"/>
+     <RadioButton Name="AppsTab" Content="Tek uygulama" Tag="M3,3 H10 V10 H3 Z M14,3 H21 V10 H14 Z M3,14 H10 V21 H3 Z M14,14 H21 V21 H14 Z"/>
      <RadioButton Name="TestTab" Content="Bağlantı testi" Tag="M2,12 H7 L10,4 14,20 17,12 H22"/>
      <RadioButton Name="LogTab" Content="Günlük" Tag="M3,12 A9,9 0 1 1 6,19 M3,5 V12 H9 M12,7 V12 L16,15"/>
      <RadioButton Name="SettingsTab" Content="Ayarlar" Tag="M3,6 H8 M13,6 H21 M3,18 H12 M17,18 H21 M8,6 A2.5,2.5 0 1 0 13,6 A2.5,2.5 0 1 0 8,6 M12,18 A2.5,2.5 0 1 0 17,18 A2.5,2.5 0 1 0 12,18"/>
@@ -137,16 +137,23 @@
    </DockPanel>
    <DockPanel Grid.Column="1">
     <Border DockPanel.Dock="Bottom" Background="#151D28" Padding="29,13" BorderBrush="#303A4A" BorderThickness="0,1,0,0">
-     <DockPanel>
-      <Button Name="Apply" DockPanel.Dock="Right" Margin="15,0,0,0" Style="{StaticResource Primary}" Content="Değişiklikleri uygula" Visibility="Collapsed"/>
-      <TextBlock Name="Feedback" Foreground="{StaticResource Muted}" FontSize="13" AutomationProperties.LiveSetting="Polite"/>
-     </DockPanel>
+     <Grid>
+      <DockPanel Name="StatusBar">
+       <Button Name="Apply" DockPanel.Dock="Right" Margin="15,0,0,0" Style="{StaticResource Primary}" Content="Değişiklikleri uygula" Visibility="Collapsed"/>
+       <TextBlock Name="Feedback" Foreground="{StaticResource Muted}" FontSize="13" AutomationProperties.LiveSetting="Polite"/>
+      </DockPanel>
+      <DockPanel Name="EntryBar" Visibility="Collapsed">
+       <Button Name="SaveSite" DockPanel.Dock="Right" Style="{StaticResource Primary}" MinWidth="106" Content="Ekle" Visibility="Collapsed"/>
+       <Button Name="CancelSite" DockPanel.Dock="Right" Content="Vazgeç" Margin="0,0,9,0"/>
+       <Button Name="RemoveSite" Content="Listeden çıkar" Foreground="#FFBBB6" Visibility="Collapsed" HorizontalAlignment="Left"/>
+      </DockPanel>
+     </Grid>
     </Border>
     <ScrollViewer VerticalScrollBarVisibility="Auto" Name="PageScroll" Focusable="False">
      <Grid Name="Pages" Margin="30,25,30,20">
       <StackPanel Name="Home">
        <TextBlock Style="{StaticResource Title}">Bağlantı</TextBlock>
-       <TextBlock Style="{StaticResource Hint}">Bu bilgisayarda hangi adreslerin yönlendirileceğini seçin.</TextBlock>
+       <TextBlock Style="{StaticResource Hint}">Listeye bir uygulama veya site ekleyin. İstediğiniz zaman açıp kapatabilirsiniz.</TextBlock>
        <Border CornerRadius="14" Background="#192532" Margin="0,22,0,0" Padding="22,20">
         <DockPanel>
          <Button Name="Power" DockPanel.Dock="Right" Margin="16,0,0,0" VerticalAlignment="Center" MinWidth="105"/>
@@ -160,7 +167,16 @@
          </StackPanel>
         </DockPanel>
        </Border>
-       <TextBlock Style="{StaticResource Section}">Bilgisayar genelinde</TextBlock>
+       <DockPanel Margin="0,19,0,9">
+        <Button Name="AddGlobal" DockPanel.Dock="Right" Style="{StaticResource Primary}" Margin="8,0,0,0" AutomationProperties.Name="Bilgisayar geneline uygulama ekle">
+         <StackPanel Orientation="Horizontal">
+          <Path Data="M0,7 H14 M7,0 V14" Width="15" Height="15" Stretch="Uniform" Stroke="#082B25" StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Margin="0,0,9,0"/>
+          <TextBlock>Uygulama ekle</TextBlock>
+         </StackPanel>
+        </Button>
+        <Button Name="GoSites" DockPanel.Dock="Right" Content="Site ekle"/>
+        <TextBlock FontSize="17" FontWeight="SemiBold">Bilgisayar genelinde</TextBlock>
+       </DockPanel>
        <DockPanel Margin="0,8,3,15">
         <CheckBox Name="Discord" Style="{StaticResource Switch}" DockPanel.Dock="Right" AutomationProperties.Name="Discord yönlendirmesi"/>
         <Border DockPanel.Dock="Left" Background="#333763" CornerRadius="10" Width="40" Height="40" Margin="0,0,14,0">
@@ -177,11 +193,29 @@
         <StackPanel><TextBlock FontSize="16" FontWeight="SemiBold">Roblox</TextBlock><TextBlock Style="{StaticResource Hint}">Web, hesap ve oyuna katılma hizmetleri</TextBlock></StackPanel>
        </DockPanel>
        <Border Style="{StaticResource Line}"/>
-       <DockPanel Margin="0,13,0,18">
-        <Button Name="GoSites" DockPanel.Dock="Right" Content="Alan adlarını yönet" Margin="12,0,0,0"/>
-        <TextBlock Name="SiteCount" Style="{StaticResource Hint}"/>
-       </DockPanel>
-       <Border Style="{StaticResource Line}"/>
+       <ItemsControl Name="SiteRows" AutomationProperties.Name="Eklediğiniz uygulamalar ve siteler">
+        <ItemsControl.ItemTemplate>
+         <DataTemplate>
+          <StackPanel>
+           <DockPanel Margin="0,15,3,15">
+            <CheckBox Style="{StaticResource Switch}" DockPanel.Dock="Right" Tag="ToggleSite" IsChecked="{Binding Enabled,Mode=TwoWay}" AutomationProperties.Name="{Binding Name}"/>
+            <Button Content="Düzenle" DockPanel.Dock="Right" Margin="10,0,16,0" Padding="12,5" MinHeight="32" VerticalAlignment="Center" Tag="EditSite" AutomationProperties.Name="{Binding Name,StringFormat={}{0} düzenle}"/>
+            <Border DockPanel.Dock="Left" Background="#203D40" CornerRadius="10" Width="40" Height="40" Margin="0,0,14,0">
+             <Path Data="M21,12 A9,9 0 1 1 3,12 A9,9 0 1 1 21,12 M3,12 H21 M12,3 C6,8 6,16 12,21 C18,16 18,8 12,3" Stroke="#8DECD5" StrokeThickness="1.6" Width="21" Height="21" Stretch="Uniform"/>
+            </Border>
+            <StackPanel>
+             <TextBlock FontSize="16" FontWeight="SemiBold" Text="{Binding Name}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+             <DockPanel HorizontalAlignment="Left">
+              <TextBlock DockPanel.Dock="Right" Foreground="{StaticResource Muted}" Text="{Binding Domains.Length,StringFormat={}   ·   {0} adres}"/>
+              <TextBlock Style="{StaticResource Hint}" Text="{Binding Domains[0]}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+             </DockPanel>
+            </StackPanel>
+           </DockPanel>
+           <Border Style="{StaticResource Line}"/>
+          </StackPanel>
+         </DataTemplate>
+        </ItemsControl.ItemTemplate>
+       </ItemsControl>
        <UniformGrid Columns="3" Margin="0,18,0,0">
         <StackPanel><TextBlock Style="{StaticResource Hint}">Bağlantı yöntemi</TextBlock><TextBlock Name="CurrentMode" FontWeight="SemiBold" Margin="0,4,0,0"/></StackPanel>
         <StackPanel><TextBlock Style="{StaticResource Hint}">DNS</TextBlock><TextBlock Name="CurrentDns" FontWeight="SemiBold" Margin="0,4,0,0"/></StackPanel>
@@ -189,43 +223,78 @@
        </UniformGrid>
        <WrapPanel Margin="0,22,0,0">
         <Button Name="GoTest" Content="Bağlantıyı test et" Style="{StaticResource Primary}" Margin="0,0,10,6"/>
-        <Button Name="GoApps" Content="Uygulama ekle" Margin="0,0,0,6"/>
        </WrapPanel>
       </StackPanel>
       <StackPanel Name="Sites" Visibility="Collapsed">
-       <TextBlock Style="{StaticResource Title}">Alan adları</TextBlock>
-       <TextBlock Style="{StaticResource Hint}">Eklediğiniz tam adresler bu bilgisayardaki tüm uygulamaları etkiler. Alt alan adlarını ayrı ayrı girin.</TextBlock>
-       <ListBox Name="SiteList" Margin="0,17,0,0" Height="109" AutomationProperties.Name="Alan adı profilleri"/>
-       <DockPanel Margin="0,10,0,0">
-        <Button Name="NewSite" Content="Yeni profil" DockPanel.Dock="Right" Margin="8,0,0,0"/>
-        <Button Name="RemoveSite" Content="Listeden çıkar" DockPanel.Dock="Right" IsEnabled="False"/>
-        <TextBlock Name="SiteHint" Style="{StaticResource Hint}" Margin="0,0,10,0"/>
+       <DockPanel Margin="0,0,0,10">
+        <Button Name="SwapEntry" DockPanel.Dock="Right" Content="Site ekle" Margin="10,0,0,0" VerticalAlignment="Top"/>
+        <TextBlock Name="EditorTitle" Style="{StaticResource Title}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap">Uygulama ekle</TextBlock>
        </DockPanel>
-       <TextBlock Style="{StaticResource Section}">Profil adı</TextBlock>
-       <TextBox Name="SiteName" AutomationProperties.Name="Profil adı" MaxLength="48"/>
-       <TextBlock Style="{StaticResource Section}">Tam alan adları</TextBlock>
-       <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,7">Örnek olarak api.example.com yazın. Adresleri virgülle veya yeni satırla ayırın.</TextBlock>
-       <TextBox Name="Domains" AutomationProperties.Name="Tam alan adları" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Height="78"/>
-       <DockPanel Margin="0,13,0,0">
-        <Button Name="SaveSite" Content="Listeye ekle" DockPanel.Dock="Right" Style="{StaticResource Primary}"/>
-        <CheckBox Name="SiteEnabled" IsChecked="True" Content="Etkin profil"/>
-       </DockPanel>
-       <Border Style="{StaticResource Line}" Margin="0,20,0,0"/>
-       <TextBlock Style="{StaticResource Section}">Çalışan uygulamadan adres öner</TextBlock>
-       <TextBlock Style="{StaticResource Hint}">Öneriler yerel DNS önbelleğine dayanır. Aynı sunucuyu kullanan siteler karışabilir. İstediğiniz adresleri seçin.</TextBlock>
-       <DockPanel Margin="0,10,0,10">
-        <Button Name="Suggest" DockPanel.Dock="Right" Content="Adresleri bul" Margin="8,0,0,0"/>
-        <Button Name="Scan" DockPanel.Dock="Right" Content="Yenile" Margin="8,0,0,0"/>
-        <ComboBox Name="Processes" AutomationProperties.Name="Çalışan uygulama" DisplayMemberPath="Label"/>
-       </DockPanel>
-       <ListBox Name="Suggestions" SelectionMode="Multiple" Height="102" AutomationProperties.Name="Adres önerileri"/>
-       <Button Name="AddSuggestion" HorizontalAlignment="Right" Margin="0,10,0,0" Content="Seçilenleri forma ekle"/>
+       <StackPanel Name="Picker">
+        <TextBlock Style="{StaticResource Hint}">Uygulamayı seçin. Bağlandığı siteleri bulalım.</TextBlock>
+        <DockPanel Margin="0,17,0,14">
+         <Button Name="ChooseExe" DockPanel.Dock="Right" Margin="10,0,0,0" Content="Dosyadan seç…"/>
+         <Button Name="Scan" DockPanel.Dock="Right" Margin="10,0,0,0" Content="Yenile"/>
+         <Grid>
+          <TextBox Name="AppSearch" VerticalContentAlignment="Center" AutomationProperties.Name="Uygulama ara"/>
+          <TextBlock Foreground="{StaticResource Muted}" IsHitTestVisible="False" Margin="12,0,0,0" Text="Uygulama ara">
+           <TextBlock.Style>
+            <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+             <Setter Property="Visibility" Value="Collapsed"/>
+             <Style.Triggers>
+              <DataTrigger Binding="{Binding Text, ElementName=AppSearch}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+             </Style.Triggers>
+            </Style>
+           </TextBlock.Style>
+          </TextBlock>
+         </Grid>
+        </DockPanel>
+        <Grid>
+         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" MaxHeight="342" Name="PickerScroll">
+          <ItemsControl Name="Processes" AutomationProperties.Name="Uygulama seçin">
+           <ItemsControl.ItemTemplate>
+            <DataTemplate>
+             <Button Background="#1A2431" Margin="0,0,4,5" Padding="14,11" HorizontalContentAlignment="Stretch" ToolTip="{Binding Path}" AutomationProperties.Name="{Binding Label}">
+              <DockPanel>
+               <Path DockPanel.Dock="Right" Data="M1,1 L7,7 1,13" Stroke="#A8BBD4" StrokeThickness="1.8" StrokeLineJoin="Round" Width="9" Height="16" Stretch="Uniform" Margin="15,0,0,0"/>
+               <TextBlock DockPanel.Dock="Right" Text="{Binding Hint}" FontSize="13" FontWeight="Normal" Foreground="{StaticResource Muted}" Margin="12,0,0,0"/>
+               <Image DockPanel.Dock="Left" Source="{Binding Icon}" Width="26" Height="26" Margin="0,0,13,0"/>
+               <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+              </DockPanel>
+             </Button>
+            </DataTemplate>
+           </ItemsControl.ItemTemplate>
+          </ItemsControl>
+         </ScrollViewer>
+         <TextBlock Name="NoApps" Style="{StaticResource Hint}" Margin="2,12" Visibility="Collapsed">Uygulama bulunamadı. Dosyadan seçebilir veya önce uygulamayı açabilirsiniz.</TextBlock>
+        </Grid>
+        <TextBlock Style="{StaticResource Hint}" Margin="0,10,0,0">Listede yoksa uygulamayı açıp Yenile’ye basın.</TextBlock>
+       </StackPanel>
+       <StackPanel Name="Editor" Visibility="Collapsed">
+        <TextBlock Name="EditorHelp" Style="{StaticResource Hint}"/>
+        <StackPanel Name="Discovery" Visibility="Collapsed">
+         <DockPanel Margin="0,18,0,8">
+          <Button Name="Suggest" DockPanel.Dock="Right" Content="Tekrar bul" Margin="12,0,0,0"/>
+          <TextBlock Name="DiscoveryHint" Style="{StaticResource Hint}" AutomationProperties.LiveSetting="Polite"/>
+         </DockPanel>
+         <ProgressBar Name="Finding" Height="3" IsIndeterminate="True" Visibility="Collapsed" Foreground="{StaticResource Accent}"/>
+         <ScrollViewer Name="SuggestionScroll" VerticalScrollBarVisibility="Auto" MaxHeight="216">
+          <StackPanel Name="Suggestions"/>
+         </ScrollViewer>
+        </StackPanel>
+        <TextBlock Name="AddressLabel" Style="{StaticResource Section}">Site adresi</TextBlock>
+        <TextBox Name="Domains" AutomationProperties.Name="Site adresi veya bağlantı" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="42" MaxHeight="115" VerticalScrollBarVisibility="Auto"/>
+        <TextBlock Name="AddressHint" Style="{StaticResource Hint}" FontSize="13" Margin="0,6,0,0">Örnek: www.site.com. Birden fazla adres için her satıra bir tane yazın.</TextBlock>
+        <TextBlock Name="NameLabel" Style="{StaticResource Section}">Listede görünecek ad (isteğe bağlı)</TextBlock>
+        <TextBox Name="SiteName" AutomationProperties.Name="Listede görünecek ad" MaxLength="48"/>
+        <TextBlock Name="InputError" Margin="0,12,0,0" Foreground="#FFB9A6" Visibility="Collapsed" AutomationProperties.LiveSetting="Assertive"/>
+       </StackPanel>
       </StackPanel>
       <StackPanel Name="Apps" Visibility="Collapsed">
-       <TextBlock Style="{StaticResource Title}">Uygulamalar</TextBlock>
-       <TextBlock Style="{StaticResource Hint}">Buradan başlattığınız uyumlu uygulama ve alt işlemleri için ayrı bir HTTPS proxy açılır. Bilgisayar genelindeki kurallar geçerli kalır.</TextBlock>
+       <TextBlock Style="{StaticResource Title}">Tek uygulama</TextBlock>
+       <TextBlock Style="{StaticResource Hint}">Yalnızca buradan başlattığınız uygulamayı yönlendirin. Aynı siteleri tüm programlarda kullanmak için uygulamayı bilgisayar geneline ekleyin.</TextBlock>
        <DockPanel Margin="0,23,0,12">
-        <Button Name="AddApp" Content="Uygulama ekle" DockPanel.Dock="Right" Style="{StaticResource Primary}"/>
+        <Button Name="AddApp" Content="Dosyadan seç…" DockPanel.Dock="Right" Style="{StaticResource Primary}"/>
         <TextBlock FontSize="17" FontWeight="SemiBold">Uygulama listem</TextBlock>
        </DockPanel>
        <Grid>
@@ -235,8 +304,9 @@
        <TextBlock Name="ExePath" Margin="0,12,0,3" TextWrapping="Wrap" Style="{StaticResource Hint}"/>
        <CheckBox Name="Chromium" Content="Chromium / Electron başlatma seçeneğini kullan"/>
        <WrapPanel Margin="0,12,0,0">
-        <Button Name="Launch" Content="Başlat" Style="{StaticResource Primary}" Margin="0,0,10,0"/>
-        <Button Name="ForgetApp" Content="Listeden çıkar"/>
+        <Button Name="Launch" Content="Başlat" Style="{StaticResource Primary}" Margin="0,0,10,5"/>
+        <Button Name="MakeGlobal" Content="Bilgisayar geneline ekle" Margin="0,0,10,5"/>
+        <Button Name="ForgetApp" Content="Listeden çıkar" Margin="0,0,0,5"/>
        </WrapPanel>
        <TextBlock Style="{StaticResource Section}">Uyumluluk</TextBlock>
        <TextBlock Style="{StaticResource Hint}">Önce açık örneği kendiniz kapatın. Uygulamanın HTTPS_PROXY ayarını veya Chromium proxy seçeneğini desteklemesi gerekir. Ses ve oyun içi UDP trafiği bu yoldan geçmez.</TextBlock>
