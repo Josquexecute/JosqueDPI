@@ -14,15 +14,16 @@ The installer is signed with the project's own certificate. Windows may show an 
 
 ## Choose which apps to use
 
-- **Add app** offers Discord, Roblox and editable web addresses for Steam, Twitch and Telegram Web. You can also drag a local EXE or shortcut onto the window. Open the program and use an online feature to help JosqueDPI find its addresses. Only select addresses you recognize. Other sites can share the same server.
+- **Add app → Brave** saves Brave to **Connection** without asking for sites. You can also drop a local executable or shortcut onto Connection. Quit Brave completely, then select **Start** on its row. **Manage** opens the saved entry in **Single app**.
+- **Choose sites** next to an app adds computer-wide rules. Review suggested domains before saving. A shared server can produce unrelated suggestions. Presets include Discord, Roblox, Steam, Twitch and Telegram Web.
 - **Add site** accepts a link. Only the hostname is saved. Manual entries match that exact hostname. These settings affect every program and user accessing that address on the PC.
-- **Single app** lets you add a program and launch it with a local proxy. Close existing instances first. Some programs ignore proxy settings. Computer-wide rules still apply independently.
+- **Single app** and **Connection** share the same saved list. Routing applies when you launch the app from JosqueDPI. The program must support HTTPS_PROXY or Chromium proxy flags. Normal shortcuts, UDP and game traffic are outside this mode. Computer-wide rules still apply independently.
 
 **X** hides the panel in the notification area. Click the icon to reopen it. Right-click and select **Exit panel** to quit the panel. **Stop** turns off computer-wide routing and automatic service startup.
 
 ## If something goes wrong
 
-If versions 2.0.0 or 2.0.1 show “Object reference not set to an instance of an object” after **Install**, [download the 2.0.2 installer](https://raw.githubusercontent.com/Josquexecute/JosqueDPI/main/windows/JosqueDPI-Setup.exe) again. This release handles empty Windows DNS policy responses and fixes the installer launch issue. If the old panel is running, exit it from the notification area before starting the new installer.
+If versions 2.0.0 or 2.0.1 show “Object reference not set to an instance of an object” after **Install**, [download the current installer](https://raw.githubusercontent.com/Josquexecute/JosqueDPI/main/windows/JosqueDPI-Setup.exe) again. This release handles empty Windows DNS policy responses and fixes the installer launch issue. If the old panel is running, exit it from the notification area before starting the new installer.
 
 Run **Check connection**. If a DNS conflict is reported, turn off the conflicting profile. When available, choose **Repair and retry** to reapply JosqueDPI's own rules and check again. Routed connections may briefly disconnect. JosqueDPI leaves VPN services, adapter DNS, system proxy and firewall settings alone.
 

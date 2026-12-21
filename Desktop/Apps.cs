@@ -15,6 +15,14 @@ sealed partial class Dashboard
     {
         public string Path { get; set; }
         public string Name { get { return System.IO.Path.GetFileName(Path); } }
+        [ScriptIgnore]
+        public string Label { get { return AppChoice.LabelFor(Path); } }
+        [ScriptIgnore]
+        public System.Windows.Media.ImageSource Icon { get { return AppChoice.IconFor(Path); } }
+        [ScriptIgnore]
+        public string StartLabel { get { return Locale.Pick(Label + " başlat", "Start " + Label); } }
+        [ScriptIgnore]
+        public string ManageLabel { get { return Locale.Pick(Label + " yönet", "Manage " + Label); } }
         public bool Chromium { get; set; }
     }
 
@@ -39,7 +47,7 @@ sealed partial class Dashboard
             {
                 var paths = e.Data.GetData(DataFormats.FileDrop, false) as string[];
                 if (paths == null || paths.Length != 1) throw new ArgumentException("Her seferinde bir uygulama seçin.");
-                SelectFile(paths[0], ui.Apps.Visibility != Visibility.Visible);
+                SelectFile(paths[0]);
             }
             catch (Exception error) { Problem(error.Message); }
         };
@@ -48,10 +56,29 @@ sealed partial class Dashboard
         ui.AppSearch.TextChanged += delegate { ShowPrograms(); };
         ui.Processes.AddHandler(Button.ClickEvent, new RoutedEventHandler(delegate(object sender, RoutedEventArgs e) {
             var row = e.OriginalSource as Button;
-            if (row != null && row.DataContext is AppChoice) EditSite(path: ((AppChoice)row.DataContext).Path);
+            if (row == null || !(row.DataContext is AppChoice)) return;
+            var path = ((AppChoice)row.DataContext).Path;
+            try
+            {
+                if ((string)row.Tag == "ChooseAddresses") EditSite(path: AppProxy.CheckPath(path));
+                else if ((string)row.Tag == "SaveApp") SelectFile(path);
+            }
+            catch (Exception error) { Problem(error.Message); }
         }));
-        ui.ChooseExe.Click += delegate { ChooseFile(true); };
-        ui.AddApp.Click += delegate { ChooseFile(false); };
+        ui.HomeApps.AddHandler(Button.ClickEvent, new RoutedEventHandler(delegate(object sender, RoutedEventArgs e) {
+            var button = e.OriginalSource as Button;
+            if (button == null || !(button.DataContext is SavedApp)) return;
+            var app = (SavedApp)button.DataContext;
+            if ((string)button.Tag == "LaunchApp") LaunchApp(app);
+            else if ((string)button.Tag == "ManageApp")
+            {
+                ui.AppsTab.IsChecked = true;
+                ui.AppList.SelectedItem = app;
+                ui.AppList.ScrollIntoView(app);
+            }
+        }));
+        ui.ChooseExe.Click += delegate { ChooseFile(); };
+        ui.AddApp.Click += delegate { ChooseFile(); };
         ui.MakeGlobal.Click += delegate {
             try { if (CurrentApp != null) EditSite(path: AppProxy.CheckPath(CurrentApp.Path)); }
             catch (Exception e) { Problem(e.Message); }
@@ -73,19 +100,7 @@ sealed partial class Dashboard
             }
             catch (Exception e) { Problem(e.Message); }
         };
-        ui.Launch.Click += delegate {
-            if (CurrentApp == null) return;
-            try
-            {
-                string option = CurrentApp.Chromium ? "--chromium" : "--app";
-                string path = AppProxy.CheckPath(CurrentApp.Path);
-                using (Process.Start(new ProcessStartInfo(Exe, option + " \"" + path + "\"") {
-                    WorkingDirectory = Root, UseShellExecute = false
-                })) { }
-                Feedback("Başlatma isteği gönderildi. Kullanılan proxy desteği uygulamaya bağlıdır.");
-            }
-            catch (Exception e) { Problem(e.Message); }
-        };
+        ui.Launch.Click += delegate { if (CurrentApp != null) LaunchApp(CurrentApp); };
         if (File.Exists(appFile))
         {
             try
@@ -103,6 +118,25 @@ sealed partial class Dashboard
         }
         ui.AppList.ItemsSource = apps;
         UpdateAppSelection();
+    }
+
+    void LaunchApp(SavedApp app)
+    {
+        try
+        {
+            string path = AppProxy.CheckPath(app.Path);
+            if (app.Chromium && AppDiscovery.RunningIds(path).Count > 0)
+            {
+                Feedback(app.Label + Locale.Pick(" açık. Tamamen kapatıp tekrar Başlat’a basın.", " is open. Quit it completely, then select Start again."));
+                return;
+            }
+            string option = app.Chromium ? "--chromium" : "--app";
+            using (Process.Start(new ProcessStartInfo(Exe, option + " \"" + path + "\"") {
+                WorkingDirectory = Root, UseShellExecute = false
+            })) { }
+            Feedback("Başlatma isteği gönderildi. Kullanılan proxy desteği uygulamaya bağlıdır.");
+        }
+        catch (Exception e) { Problem(e.Message); }
     }
 
     void UpdateAppSelection()
@@ -131,14 +165,14 @@ sealed partial class Dashboard
         UpdateAppSelection();
     }
 
-    void ChooseFile(bool global)
+    void ChooseFile()
     {
         var dialog = new OpenFileDialog { Filter = Locale.Pick("Uygulama veya kısayol", "Application or shortcut") + " (*.exe, *.lnk)|*.exe;*.lnk",
             DereferenceLinks = false, Title = Locale.T("Güvendiğiniz uygulamayı seçin") };
         try
         {
             if (dialog.ShowDialog(window) != true) return;
-            SelectFile(dialog.FileName, global);
+            SelectFile(dialog.FileName);
         }
         catch (Exception e) { Problem(e.Message); }
     }
@@ -148,21 +182,33 @@ sealed partial class Dashboard
         return !busy && (ui.Home.IsVisible || ui.Sites.IsVisible || ui.Apps.IsVisible);
     }
 
-    void SelectFile(string input, bool global)
+    void SelectFile(string input)
     {
         string path = ResolveApplication(input);
         if (String.Equals(path, Exe, StringComparison.OrdinalIgnoreCase) || String.Equals(path, WindowsHost.Exe, StringComparison.OrdinalIgnoreCase))
             throw new ArgumentException("JosqueDPI yerine başka bir uygulama seçin.");
-        if (global) { EditSite(path: path); return; }
+        if (ui.Editor.IsVisible) { EditSite(path: path); return; }
         if (!ui.AddApp.IsEnabled) throw new IOException("Uygulama listesi okunamadı. Mevcut dosyanın üzerine yazılmadı.");
-        if (apps.Any(a => String.Equals(path, a.Path, StringComparison.OrdinalIgnoreCase)))
-            throw new ArgumentException("Bu dosya zaten listede.");
-        var item = new SavedApp {
-            Path = path,
-            Chromium = Regex.IsMatch(Path.GetFileName(path), @"^(chrome|msedge|brave|vivaldi|opera|discord|code)\.exe$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)
-        };
-        SaveApps(apps.Concat(new[] { item }).ToArray(), item);
-        Feedback("Uygulama eklendi. Hazır olduğunuzda Başlat düğmesini kullanın.");
+        var item = apps.FirstOrDefault(a => String.Equals(path, a.Path, StringComparison.OrdinalIgnoreCase));
+        if (item == null)
+        {
+            item = new SavedApp {
+                Path = path,
+                Chromium = Regex.IsMatch(Path.GetFileName(path), @"^(chrome|msedge|brave|vivaldi|opera|discord|code)\.exe$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)
+            };
+            SaveApps(apps.Concat(new[] { item }).ToArray(), item);
+        }
+        else ui.AppList.SelectedItem = item;
+        if (ui.Apps.IsVisible) ui.AppList.ScrollIntoView(item);
+        else
+        {
+            if (ui.Picker.IsVisible) ResetEditor();
+            ui.HomeTab.IsChecked = true;
+            ui.HomeApps.UpdateLayout();
+            var row = ui.HomeApps.ItemContainerGenerator.ContainerFromItem(item) as FrameworkElement;
+            if (row != null) row.BringIntoView();
+        }
+        Feedback(item.Label + Locale.Pick(" Bağlantı’da kayıtlı. Kullanmak için Başlat’a basın.", " is saved in Connection. Select Start to use it."));
     }
 
     internal static string ResolveApplication(string input)

@@ -5,7 +5,9 @@ Durdur	Stop
 Açıkken GitHub’a bağlanır. Kurulum için onayınızı ister.	When enabled, the app connects to GitHub. You choose when to install.
 Ayarlar	Settings
 Ayarlara dön	Back to settings
-Aynı adresi açan tüm programlar etkilenir. Bir uygulama simgesini buraya sürükleyebilirsiniz.	These addresses apply to all apps. You can drag an application icon here.
+Bilgisayar genelinde · Bu adresler tüm uygulamalarda geçerli.	Computer-wide · These addresses apply to all apps.
+JosqueDPI’den başlatınca yönlendirilir	Only when started from JosqueDPI
+Yönet	Manage
 Ayrıca hosts dosyasını yedekle ve uyumluluk kayıtlarını ekle	Back up the hosts file and add compatibility entries
 Bağlantı	Connection
 Bağlantı kontrolü	Connection check
@@ -13,7 +15,8 @@ Bağlantı yöntemi	Connection method
 Bağlantıya dön	Back to connection
 Bağlantıyı kontrol et	Check connection
 Bilgisayar geneline ekle	Add computer-wide
-Bilgisayar geneline uygulama ekle	Add an app for the entire computer
+Adres seç	Choose sites
+Seçtiğiniz adresler tüm uygulamalarda geçerli olur.	Selected sites apply to all apps.
 Bir uygulamayı veya kısayolunu buraya sürükleyin.	Drag an app or its shortcut here.
 Bu bilgisayardaki uygulamalar	Apps on this computer
 Chromium / Electron başlatma seçeneğini kullan	Use the Chromium / Electron launch option
@@ -31,7 +34,8 @@ Güncellemeleri kontrol et	Check for updates
 Güncellemeyi kur	Install update
 Günlüğü aç	Open log
 Günlük	Log
-Hazır bir profil seçin veya bilgisayarınızdaki bir uygulamayı sürükleyin.	Choose a preset or drag an app from your computer.
+Hazır profiller aynı adresleri kullanan tüm uygulamaları etkiler.	Presets affect all apps that use the same addresses.
+Uygulamayı kaydetmek için adına tıklayın. Tüm programlara kural eklemek için Adres seç’e basın.	Select an app to save it to Connection. Use Choose sites to apply addresses to all apps.
 Hazır profiller	Presets
 Henüz ölçüm yok	No checks yet
 Hizmet günlüğü	Service log
@@ -47,7 +51,7 @@ Kurulum için yönetici izni gerekir.	Administrator permission is required.
 Lisans	License
 Listede görünecek ad	Display name
 Listede görünecek ad (isteğe bağlı)	Display name (optional)
-Listede yoksa uygulamayı açıp Yenile’ye basın. Sadece bu programı yönlendirmek için Tek uygulama bölümünü kullanın.	Missing an app? Open it and select Refresh. Use Single app to route only that program.
+Listede yoksa uygulamayı açıp Yenile’ye basın veya kısayolunu buraya sürükleyin.	Missing an app? Open it and select Refresh or drag its shortcut here.
 Listeden çıkar	Remove from list
 Onar ve tekrar dene	Repair and retry
 Otomatik seçim ağ değiştiğinde bağlantıyı tekrar sınar. Elle seçilen yöntem tüm etkin alan adlarına uygulanır.	Automatic mode checks the connection on each new network. A manual method applies to every enabled address.
@@ -75,14 +79,14 @@ Uyumluluk	Compatibility
 Vazgeç	Cancel
 Web, hesap ve oyuna katılma hizmetleri	Website, account and joining games
 Windows açılışında	Start with Windows
-Yalnızca buradan başlattığınız uygulamayı yönlendirin. Aynı siteleri tüm programlarda kullanmak için uygulamayı bilgisayar geneline ekleyin.	Route only the app you launch here. To use the same sites in every program, add the app computer-wide.
+Bu uygulamalar Bağlantı’da da görünür. Yönlendirme için buradaki veya Bağlantı’daki Başlat düğmesini kullanın.	These apps also appear on Connection. To route an app, select Start here or on Connection.
 Yalnızca gerektiğinde açın. JosqueDPI önce yedek alır. Başka bir kayıtla çakışırsa değişiklik yapmaz.	Enable only if needed. JosqueDPI backs up the file first and stops if it finds a conflict.
 Yalnızca sorunları göster	Only show problems
 Yeni sürümleri otomatik kontrol et ve indir	Automatically check for and download updates
 Yenile	Refresh
 Yönlendirmeyi açtığınızda hizmet Windows ile başlar. Durdurduğunuzda otomatik başlatma ve DNS kuralları kapanır.	When routing is on, the service starts with Windows. Stopping routing disables automatic startup and the app’s DNS rules.
 Yönlendirmeyi onar	Repair routing
-Açık uygulamalar ve siteler için geçerli.	Applies to the apps and sites you enabled.
+Bilgisayar genelinde seçtiğiniz adresler için geçerli.	Applies to the addresses you enabled computer-wide.
 Adres biçimi geçersiz. Örnek: www.site.com	Enter a valid address such as www.example.com.
 Adres bulunamadı. Uygulamada bir sayfa açıp Tekrar bul düğmesine basın veya aşağıya bağlantı yapıştırın.	No addresses found. Open a page in the app and select Search again, or paste a link below.
 Adresler okunamadı.	Could not read addresses.
@@ -113,10 +117,8 @@ Bir site adresi veya geçerli bir web bağlantısı girin.	Enter a site address 
 Bir uygulama seçin ve değişiklikleri uygulayın.	Select an app and apply your changes.
 Bu bilgisayarda bulunan bir .exe dosyası seçin.	Choose an .exe file on this computer.
 Bu bilgisayardaki bir uygulamayı veya kısayolu seçin.	Choose an app or shortcut on this computer.
-Bu dosya zaten listede.	This file is already on the list.
 Bu işlem yönetici izni gerektirir.	This action requires administrator permission.
 Bu uygulamanın kullandığı adresleri seçin. Aynı adresleri açan diğer programlar da etkilenir.	Choose the addresses this app uses. Other programs using these addresses will also be affected.
-Çalışıyor	Running
 Daha yeni bir sürüm kurulu. Geri dönmek için Ayarlar bölümünü kullanın.	A newer version is installed. Restore an earlier version from Settings.
 Değişiklikler geri alındı.	Changes were rolled back.
 Değişiklikler henüz uygulanmadı.	Changes have not been applied.
@@ -166,7 +168,7 @@ Kaydedilen dosya doğrulanamadı.	Could not verify the saved file.
 Kaydedilmemiş değişikliklerden vazgeçmek istiyor musunuz?	Discard unsaved changes?
 Kaydet	Save
 Kaydetmediğiniz değişiklikler silinsin mi?	Discard your draft?
-Kayıtlı	Saved
+Bağlantı’da göster	Show in Connection
 Kayıtlı ayarlar bulunamadı.	Saved settings were not found.
 Kendiniz de bağlantı yapıştırabilirsiniz	You can also paste a link
 Kısa ve benzersiz bir profil adı girin.	Enter a short, unique profile name.
@@ -180,7 +182,7 @@ Liste değişti. Kaydı yeniden açın.	The list changed. Open the entry again.
 Listeden çıkarıldı.	Removed from the list.
 Listeden çıkarıldı. Uygulama dosyası korundu.	Removed from the list. The file is still on disk.
 Listeden çıkarma işlemi diskteki dosyayı korur.	Removing an app from the list keeps the file on disk.
-Önce bir uygulamayı açın veya yenisini ekleyin.	Enable an app or add one first.
+Bilgisayar genelinde etkin bir adres yok.	No computer-wide sites are enabled.
 Önce değişiklikleri uygulayın veya vazgeçin.	Apply or discard your changes first.
 Önceki ayarlar korundu. Kurulum klasörünü kontrol edin.	Previous settings were preserved. Check the installation folder.
 Önceki sürüm bu ayarlarla uyumlu değil.	The previous version cannot use these settings.
@@ -198,7 +200,6 @@ Sistem ayarı	System default
 Sistem ayarlarını uygulamak için yönetici izni gerekir.	Administrator permission is required to change system settings.
 Test tamamlandı. Raporda yalnızca hedefler, süreler ve sonuçlar bulunur.	Check complete. The report only includes addresses, timings and results.
 Uygulama değiştir	Change app
-Uygulama eklendi. Hazır olduğunuzda Başlat düğmesini kullanın.	App added. Select Start when ready.
 Uygulama listesi okunamadı. Mevcut dosyanın üzerine yazılmadı.	Cannot read the app list. The original file was preserved.
 Uygulama seç	Choose app
 Uygulamanın kullandığı adresler aranıyor…	Looking up addresses for this app…

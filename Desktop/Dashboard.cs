@@ -295,9 +295,9 @@ sealed partial class Dashboard
         ui.StateDot.Fill = ColorBrush(active ? "#225448" : "#493820");
         ui.StateIcon.Stroke = ui.SideStatus.Foreground = ColorBrush(active ? "#6CEAC3" : "#FFD185");
         ui.StateIcon.Data = Geometry.Parse(active ? "M2,11 L8,17 23,2" : "M5,2 V20 M19,2 V20");
-        ui.DetailState.Text = Locale.T(active ? "Açık uygulamalar ve siteler için geçerli." :
+        ui.DetailState.Text = Locale.T(active ? "Bilgisayar genelinde seçtiğiniz adresler için geçerli." :
             config.Active ? "Bağlantıyı kontrol edip onarabilirsiniz." : config.Namespaces().Length == 0 ?
-            "Önce bir uygulamayı açın veya yenisini ekleyin." : "Yeniden bağlanmak için Başlat’a basın.");
+            "Bilgisayar genelinde etkin bir adres yok." : "Yeniden bağlanmak için Başlat’a basın.");
         UpdateActions();
     }
 

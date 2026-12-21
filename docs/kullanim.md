@@ -14,10 +14,11 @@ Kurucu projenin kendi sertifikasıyla imzalıdır. Windows yayıncıyı tanımay
 
 ## Uygulama veya site ekleme
 
-**Bağlantı** ekranındaki seçimler bilgisayar genelinde geçerlidir. Aynı adresi kullanan diğer programlar ve kullanıcılar da etkilenir.
+**Bağlantı** ekranında **Başlat** düğmesi olan uygulamalar size özeldir. **Bilgisayar genelinde** bölümündeki adresler aynı adresi kullanan diğer programları ve kullanıcıları da etkiler.
 
 - **Hazır profil** için **Uygulama ekle**’ye tıklayın. Discord ve Roblox kendi alan adlarını ve alt alanlarını kapsar. Steam, Twitch ve Telegram Web için önerilen web adreslerini inceleyip düzenleyin ve **Ekle**’ye basın.
-- **Başka bir program** için kısayolunu veya `.exe` dosyasını pencereye sürükleyin. Alternatif olarak **Uygulama ekle**’de arayın ya da **Dosyadan seç…**’i kullanın. Program açıksa ve internete bağlıysa adresleri bulmak kolaylaşır.
+- **Sadece bir program** için **Uygulama ekle**’de adına tıklayın. Kısayolunu Bağlantı’ya sürükleyebilir veya **Dosyadan seç…**’i kullanabilirsiniz. Adres gerekmez.
+- **Tüm bilgisayar** için uygulamanın yanındaki **Adres seç**’e basın. Program açıksa ve internete bağlıysa adresleri bulmak kolaylaşır.
 - **Site** için **Site ekle**’ye basın ve bağlantıyı yapıştırın. Örneğin `https://www.ornek.com/sayfa?q=1` yalnızca `www.ornek.com` olarak kaydedilir. Birden çok adresi ayrı satırlara yazın. İsim alanı isteğe bağlıdır.
 
 ![Hazır profiller ve bilgisayardaki uygulamaları arama](katalog.png)
@@ -26,11 +27,15 @@ Aynı sunucuyu birden fazla site kullanabilir. Yalnızca tanıdığınız adresl
 
 ![İşaretlenmiş örnek adres ve elle bağlantı girme alanı](uygulama-ekle.png)
 
-**Açmak veya kapatmak** için anahtarı değiştirin, ardından **Değişiklikleri uygula**’ya basın. Son açık profil kapandığında yönlendirme de durur. Kendi profilinizi düzenleyerek **Listeden çıkar**’ı seçebilirsiniz. Roblox’u **Kaldır** ile listeden çıkarabilirsiniz. Discord anahtarını kapalı bırakabilirsiniz.
+**Adres kurallarını açmak veya kapatmak** için anahtarı değiştirin, ardından **Değişiklikleri uygula**’ya basın. Son açık profil kapandığında bilgisayar genelinde yönlendirme durur. Kendi profilinizi düzenleyerek **Listeden çıkar**’ı seçebilirsiniz. Roblox’u **Kaldır** ile listeden çıkarabilirsiniz. Discord anahtarını kapalı bırakabilirsiniz.
 
 ## Yalnızca bir programı yönlendirme
 
-**Tek uygulama** sekmesine geçin. Güvendiğiniz programı sürükleyin veya **Dosyadan seç…** ile ekleyin. Programın önceki örneklerini tamamen kapatın ve JosqueDPI içindeki **Başlat**’ı kullanın.
+1. **Uygulama ekle → Brave**’e basın. Kayıt **Bağlantı** ve **Tek uygulama** ekranlarında kalır. Önceden eklediğiniz programlar otomatik görünür.
+2. Brave’i tamamen kapatın. **Bağlantı** ekranındaki Brave satırından **Başlat**’a basın. Açık bir tarayıcıya sonradan proxy eklenmez. Masaüstündeki normal Brave kısayolu bu ayarı kullanmaz.
+3. **Yönet** ile başlatma ayarını değiştirebilir veya **Listeden çıkar** ile kaydı kaldırabilirsiniz.
+
+![Bağlantı ekranından Brave’i başlatma](brave.png)
 
 Yerel proxy ayarı bu yolla başlatılan uyumlu uygulama ve alt işlemlerine verilir. Bazı programlar bu ayarı yok sayabilir. **Listeden çıkar** yalnızca kaydı siler. Bilgisayar genelindeki adresler ayrı çalışır. Bir adresin diğer programları etkilememesi için genel listedeki ilgili profili kapatın.
 
@@ -44,7 +49,7 @@ Yerel proxy ayarı bu yolla başlatılan uyumlu uygulama ve alt işlemlerine ver
 
 ## Sorun giderme
 
-**Kur’a bastıktan sonra “Nesne başvurusu bir nesnenin örneğine ayarlanmadı” çıkıyorsa** [2.0.2 kurucusunu yeniden indirin](https://raw.githubusercontent.com/Josquexecute/JosqueDPI/main/windows/JosqueDPI-Setup.exe). Açılan pencerede 2.0.2 yazdığını kontrol edin. 2.0.0 ve 2.0.1’de ilk kurulum sırasında Windows’un boş DNS yanıtı bu hatayı oluşturabiliyordu. Eski panelde güncelleme açılamıyorsa panelden çıkıp yeni kurucuyu çalıştırın. Önceki ayarları silmeniz gerekmez.
+**Kur’a bastıktan sonra “Nesne başvurusu bir nesnenin örneğine ayarlanmadı” çıkıyorsa** [güncel kurucuyu yeniden indirin](https://raw.githubusercontent.com/Josquexecute/JosqueDPI/main/windows/JosqueDPI-Setup.exe). 2.0.0 ve 2.0.1’de ilk kurulum sırasında Windows’un boş DNS yanıtı bu hatayı oluşturabiliyordu. Eski panelde güncelleme açılamıyorsa panelden çıkıp yeni kurucuyu çalıştırın. Önceki ayarları silmeniz gerekmez.
 
 1. **Bağlantıyı kontrol et**’e basın. **Teknik ayrıntılar** altında her adresin sonucunu görebilirsiniz. 403 ve 404, HTTPS bağlantısı başarılı olsa da istenen sayfanın sunulmadığı anlamına gelebilir.
 2. Bir DNS çakışması bildirilirse çakışan profili kapatın. Kurumsal ağ kurallarını değiştirmeden önce ağ yöneticinize danışın. JosqueDPI diğer VPN hizmetlerini kapatmaz.

@@ -115,9 +115,22 @@ try {
     if (-not $ui.NoApps.IsVisible) { throw 'Boş liste açıklaması yok.' }
     $ui.AppSearch.Text = 'curl'
     $win.UpdateLayout()
-    Invoke-TestClick (Find-Button $ui.Processes)
+    $oldApps = [IO.File]::ReadAllText($AppFile)
+    Invoke-TestClick (Find-Button $ui.Processes 'SaveApp')
+    $win.UpdateLayout()
+    if (-not $ui.Home.IsVisible -or $ui.HomeApps.Items.Count -ne 1 -or $ui.HomeApps.Items[0].Label -ne 'Curl' -or
+        (Get-PanelField search) -or [IO.File]::ReadAllText($AppFile) -cne $oldApps) { throw 'Kayıtlı uygulama tekrar yazıldı veya adres araması başladı.' }
+    Invoke-TestClick (Find-Button $ui.HomeApps 'ManageApp')
+    if (!$ui.Apps.IsVisible -or !$ui.Chromium.IsChecked -or $ui.ExePath.Text -ne $path) { throw 'Bağlantı üzerinden doğru uygulama seçilemedi.' }
+    Invoke-TestClick $ui.AddGlobal
+    Wait-PanelCondition { $ui.Scan.IsEnabled }
+    $ui.AppSearch.Text = 'curl'
+    $win.UpdateLayout()
+    Invoke-TestClick (Find-Button $ui.Processes 'ChooseAddresses')
     Wait-Discovery
     if ($ui.DiscoveryHint.Text -notlike 'Adres bulunamadı*' -or $ui.EditorTitle.Text -ne 'Curl') { throw "Boş öneri ekranı hatalı. $($ui.DiscoveryHint.Text)" }
+    Invoke-TestClick $ui.SaveSite
+    if (!$ui.InputError.IsVisible -or $ui.SiteRows.Items.Count) { throw 'Adres seçmeden bilgisayar genelinde kural eklendi.' }
     Invoke-PanelMethod ShowSuggestions (,[string[]]@('example.org','sample.example.org'))
     Invoke-TestClick $ui.Suggestions.Children[1]
     Invoke-PanelMethod ShowSuggestions (,[string[]]@('example.org'))
@@ -126,7 +139,7 @@ try {
     if ((Get-PanelField config).Sites[0].Name -ne 'Curl' -or ((Get-PanelField config).Sites[0].Domains -join ',') -ne 'sample.example.org') { throw 'Seçili adresler kaydedilmedi.' }
     $ui.AppsTab.IsChecked = $true
     Invoke-TestClick $ui.ForgetApp
-    if ($ui.AppList.Items.Count -or ([IO.File]::ReadAllText($AppFile) | ConvertFrom-Json).Length -ne 0 -or (Get-PanelField config).Sites.Count -ne 1) { throw 'Listeler bağımsız değil.' }
+    if ($ui.HomeApps.Items.Count -or $ui.AppList.Items.Count -or ([IO.File]::ReadAllText($AppFile) | ConvertFrom-Json).Length -ne 0 -or (Get-PanelField config).Sites.Count -ne 1) { throw 'Listeler bağımsız değil.' }
     'PASS  Kayıtlı uygulama, geçiş, arama, boş sonuç, yenileme, seçim ve bağımsız listeler'
     $ui.LogTab.IsChecked = $true
     if (-not $ui.LogText.Text.Length) { throw 'Günlük sekmesi boş.' }
@@ -135,6 +148,24 @@ try {
     'PASS  Ayar değişiminde raporu temizleme, eşzamanlı yazma koruması ve arama iptali'
 
     $runningPath = (Get-Process -Id $PID).Path
+    $before = [IO.File]::ReadAllText($SettingsFile)
+    Invoke-TestClick $ui.AddGlobal
+    Wait-PanelCondition { $ui.Scan.IsEnabled }
+    $ui.AppSearch.Text = 'powershell.exe'
+    $win.UpdateLayout()
+    $row = @($ui.Processes.Items | Where-Object Path -eq $runningPath)[0]
+    if (!$row) { throw 'Çalışan test uygulaması bulunamadı.' }
+    Invoke-TestClick (Find-Button $ui.Processes.ItemContainerGenerator.ContainerFromItem($row) 'SaveApp')
+    $win.UpdateLayout()
+    if (!$ui.Home.IsVisible -or $ui.Editor.IsVisible -or $ui.HomeApps.Items.Count -ne 1 -or $ui.HomeApps.Items[0].Path -ne $runningPath -or
+        (Get-PanelField search) -or [IO.File]::ReadAllText($SettingsFile) -cne $before) { throw 'Uygulama seçimi doğrudan Bağlantı listesine eklenmedi.' }
+    Invoke-TestClick (Find-Button $ui.HomeApps 'ManageApp')
+    Invoke-TestClick $ui.Chromium
+    Invoke-TestClick $ui.HomeTab
+    $win.UpdateLayout()
+    Invoke-TestClick (Find-Button $ui.HomeApps 'LaunchApp')
+    if ($ui.Feedback.Text -notlike '*açık. Tamamen kapatıp*') { throw 'Çalışan tarayıcı uyarısı yok.' }
+    'PASS  Adres girmeden Bağlantı listesine ekleme, yönetme ve açık tarayıcı uyarısı'
     Set-TestApp $runningPath.ToUpperInvariant()
     Invoke-TestClick $ui.AddGlobal
     Wait-PanelCondition { $ui.Scan.IsEnabled }
@@ -146,7 +177,7 @@ try {
         try {
             $connection.Connect('www.iana.org',443)
             $win.UpdateLayout()
-            Invoke-TestClick (Find-Button $ui.Processes)
+            Invoke-TestClick (Find-Button $ui.Processes 'ChooseAddresses')
             Wait-Discovery
             if (Get-PanelField askPermission) {
                 if ($ui.Suggest.Content -ne 'İzinle bul' -or $ui.Suggestions.Children.Count) { throw 'İzin gereksinimi belirtilmedi.' }

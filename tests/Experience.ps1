@@ -76,8 +76,13 @@ try {
     $link.TargetPath=$path
     $link.Arguments='--version'
     $link.Save()
+    $before=[IO.File]::ReadAllText($SettingsFile)
     Send-FileDrop $linkFile
-    Assert-Experience ((Get-PanelField selectedPath) -eq $path -and $ui.Editor.IsVisible -and $ui.SiteName.Text -eq 'Test Uygulaması') 'Shortcut to global'
+    Assert-Experience ($ui.Home.IsVisible -and $ui.HomeApps.Items.Count -eq 1 -and $ui.HomeApps.Items[0].Path -eq $path -and !$ui.Editor.IsVisible -and !(Get-PanelField search)) 'Shortcut to Connection'
+    Assert-Experience ([IO.File]::ReadAllText($SettingsFile) -ceq $before) 'Saving an app must not change profiles'
+    Invoke-TestClick $ui.GoSites
+    Send-FileDrop $linkFile
+    Assert-Experience ((Get-PanelField selectedPath) -eq $path -and $ui.Editor.IsVisible -and $ui.SiteName.Text -eq 'Test Uygulaması') 'Shortcut in site editor'
     Invoke-TestClick $ui.CancelSite
     Invoke-TestClick $ui.AppsTab
     Send-FileDrop $path
@@ -85,6 +90,24 @@ try {
     Invoke-TestClick $ui.ForgetApp
     Send-FileDrop $linkFile
     Assert-Experience ($ui.AppList.Items.Count -eq 1 -and !([IO.File]::ReadAllText($AppFile).Contains('--version'))) 'Shortcut argument safety'
+    $browser=Join-Path $testDir 'brave.exe'
+    [IO.File]::Copy($path,$browser)
+    Send-FileDrop $browser
+    Assert-Experience ($ui.HomeApps.Items.Count -eq 2 -and $ui.Chromium.IsChecked -and $ui.ExePath.Text -eq $browser) 'Brave preset'
+    Invoke-TestClick $ui.Chromium
+    Invoke-TestClick $ui.HomeTab
+    Send-FileDrop $browser.ToUpperInvariant()
+    Assert-Experience ($ui.HomeApps.Items.Count -eq 2 -and !$ui.HomeApps.Items[1].Chromium) 'Existing preference and duplicate'
+    $reopened=$panelType.GetConstructors($flags)[0].Invoke(@([string]$testDir,[string]$AppFile,$save,$confirm))
+    $secondWindow=$panelType.GetField('window',$flags).GetValue($reopened)
+    try {
+        $secondWindow.ShowActivated=$secondWindow.ShowInTaskbar=$false
+        $secondWindow.Opacity=0
+        $secondWindow.Show()
+        $savedRows=$secondWindow.FindName('HomeApps')
+        Assert-Experience ($savedRows.IsVisible -and $savedRows.Items.Count -eq 2 -and $savedRows.Items[1].Label -ceq 'Brave' -and !$savedRows.Items[1].Chromium) 'Saved apps on relaunch'
+    } finally { $secondWindow.Close() }
+    'PASS  Connection, saved Brave, relaunch, duplicate and routing preferences'
     $resolve=$panelType.GetMethod('ResolveApplication',[Reflection.BindingFlags]'NonPublic,Static')
     foreach($inputPath in @('notepad.exe','\\example.invalid\app\test.lnk',$SettingsFile)) {
         $blocked=$false
@@ -111,5 +134,6 @@ try {
     }
 } finally {
     Close-PanelTest
+    if ($browser -and (Test-Path -LiteralPath $browser) -and (Split-Path $browser -Parent) -eq $testDir) {Remove-Item -LiteralPath $browser}
     if ($path -and (Test-Path -LiteralPath $path) -and (Split-Path $path -Parent) -eq $testDir) {Remove-Item -LiteralPath $path}
 }

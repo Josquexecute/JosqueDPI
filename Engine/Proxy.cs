@@ -15,7 +15,7 @@ using System.Threading;
 
 public static class JosqueProxy
 {
-    public const string Version = "2.0.2";
+    public const string Version = "2.0.3";
     static readonly object LogLock = new object();
     static string LogPath, StatePath;
     static string networkKey, historyPath;

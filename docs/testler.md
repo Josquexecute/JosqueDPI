@@ -4,10 +4,10 @@
 
 ## İndirilen dosyayı kontrol etme
 
-2.0.2 kurucusunun adı `JosqueDPI-Setup.exe`. Dosyanın SHA-256 özeti aşağıdadır.
+2.0.3 kurucusunun adı `JosqueDPI-Setup.exe`. Dosyanın SHA-256 özeti aşağıdadır.
 
 ```text
-A1278B445D12F93F764773C9139E3A61E0D5227ECAE47A6804F7B9AB45F12F20
+4D0996FF8C1F6EE3A17378F58B432FCB373F1C9DFFE48E92A000C996E0CE0F5E
 ```
 
 İndirdiğiniz klasörde PowerShell’i açıp şu komutu çalıştırabilirsiniz.
@@ -30,6 +30,8 @@ Paneldeki güncelleyici `main/windows/current.p7m` dosyasının CMS imzasını u
 
 | Kapsam | Gözlenen sonuç |
 | --- | --- |
+| 2.0.3 kayıtlı uygulamalar | Türkçe ve İngilizce panelde adres girmeden kaydetme, yeniden açılışta listeyi yükleme, yinelenen kaydı önleme ve başlatma ayarını koruma geçti. Yönet ve açık tarayıcı uyarısı sınandı. Bilgisayar genelindeki adres kuralları ayrı kaldı. |
+| 2.0.3 Brave | Sınırlı yetkili ayrı bir Brave profiliyle yerel proxy üzerinden `https://example.com/` açıldı. CONNECT, HTTP 200, sayfa başlığı ve içeriği doğrulandı. Bu test normal kısayoldan açılışı, UDP’yi ve her internet sağlayıcısını kapsamaz. |
 | 2.0.1 kurucusu | Kurulum dilini değiştirdikten sonra koşullara yeniden onay gerekiyor. İptal edildiğinde kurulu panelin dil tercihi korunuyor. Türkçe ve İngilizce ekranlarla doğrulandı. |
 | 2.0.2 ilk kurulum | 2.0.0 sürümündeki boş Windows DNS yanıtı hatası yeniden üretildi. Düzeltmeyle eşleşmeyen sorgu boş liste döndürdü. Geçici hizmet, ayrı program klasörü, test `hosts` dosyası ve yalnızca `.invalid` alan adıyla gerçek Windows kurulumu denendi. **Kur** düğmesiyle hem varsayılan hem `hosts` seçili akış geçti. Kural ekleme, çözümleme, onarım ve kaldırma doğrulandı. |
 | Windows 11, 2.0.0 → 2.0.2 | Düzeltilmiş güncelleyiciyle yapılan yerel denemede kurucu Windows internet işaretiyle kaydedildi ve açıldı. Kurulu 2.0.2 dosyası imzalı kurucuyla eşleşti. Panel, geri dönüş yedeği ve 8/8 bağlantı kontrolü doğrulandı. |

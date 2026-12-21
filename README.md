@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <strong>2.0.2</strong> · Windows 10 (1809+) ve 11 · Türkçe &amp; English<br>
+  <strong>2.0.3</strong> · Windows 10 (1809+) ve 11 · Türkçe &amp; English<br>
   <a href="docs/english.md">English guide</a> · <a href="docs/kullanim.md">Kullanım kılavuzu</a> · <a href="docs/testler.md">Testler</a>
 </p>
 
@@ -24,7 +24,7 @@
 
 Kurucu projenin kendi sertifikasıyla imzalıdır. Windows **Bilinmeyen Yayımcı** uyarısı gösterebilir. [İmzayı ve dosyayı kontrol etme](docs/testler.md#indirilen-dosyayı-kontrol-etme)
 
-**2.0.0 veya 2.0.1’de kurulum hatası aldıysanız** yukarıdaki düğmeden 2.0.2’yi yeniden indirin. Önceki sürüm açıksa saat yanındaki JosqueDPI simgesine sağ tıklayın ve **Panelden çık**’ı seçin.
+**2.0.0 veya 2.0.1’de kurulum hatası aldıysanız** yukarıdaki düğmeden güncel sürümü indirin. Önceki sürüm açıksa saat yanındaki JosqueDPI simgesine sağ tıklayın ve **Panelden çık**’ı seçin.
 
 <p align="center">
   <img src="docs/baglanti.png" width="690" alt="JosqueDPI bağlantı ekranı. İlk kurulumda yalnızca Discord açık.">
@@ -32,12 +32,18 @@ Kurucu projenin kendi sertifikasıyla imzalıdır. Windows **Bilinmeyen Yayımc�
 
 ## Başka bir uygulama eklemek için
 
-- **Uygulama ekle**’ye basın veya bir kısayolu pencereye sürükleyin. Hazır profil seçebilir ya da programın kullandığı adresleri işaretleyebilirsiniz.
-- **Site ekle**’ye basıp bağlantıyı yapıştırın. Uygulama adını yazmak isteğe bağlıdır.
+1. **Uygulama ekle → Brave**’e tıklayın veya kısayolunu **Bağlantı** ekranına sürükleyin. Adres gerekmez.
+2. Brave’i tamamen kapatın. **Bağlantı** ekranındaki Brave satırında **Başlat**’a basın.
 
-Bu seçimler aynı adresleri açan tüm programları etkiler. Yalnızca seçtiğiniz program için **Tek uygulama** sekmesinden başlatın.
+<p align="center">
+  <img src="docs/brave.png" width="690" alt="Bağlantı ekranında kayıtlı Brave, Yönet ve Başlat düğmeleriyle gösteriliyor.">
+</p>
 
-**X** paneli saatin yanına küçültür. **Durdur** yönlendirmeyi kapatır. Bağlantı sorunu yaşarsanız [sorun giderme adımlarını](docs/kullanim.md#sorun-giderme) izleyin.
+Kayıt siz kaldırana kadar kalır. **Yönet** ile ayarı değiştirebilir veya kaydı kaldırabilirsiniz. JosqueDPI’den başlattığınız uygulamanın desteklediği HTTPS bağlantıları yönlendirilir. Normal kısayol bu ayarı kullanmaz.
+
+Bir adresi tüm programlarda kullanmak için **Adres seç**, **Site ekle** veya hazır profillerden birini kullanın.
+
+**X** paneli saatin yanına küçültür. **Durdur** bilgisayar genelindeki kuralları kapatır. Tek uygulama yönlendirmesi program kapanınca biter. Bağlantı sorunu yaşarsanız [sorun giderme adımlarını](docs/kullanim.md#sorun-giderme) izleyin.
 
 ---
 

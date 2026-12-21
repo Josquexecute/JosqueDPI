@@ -19,7 +19,7 @@ sealed class AppChoice
     public string Path { get; set; }
     public string Label { get; set; }
     public int Rank { get; set; }
-    public string Hint { get { return Locale.T(Rank == 0 ? "Kayıtlı" : "Çalışıyor"); } }
+    public string Hint { get { return Locale.T(Rank == 0 ? "Bağlantı’da göster" : "Ekle"); } }
     ImageSource icon;
     bool loaded;
     public ImageSource Icon
@@ -29,18 +29,24 @@ sealed class AppChoice
             if (!loaded)
             {
                 loaded = true;
-                try
-                {
-                    using (var item = System.Drawing.Icon.ExtractAssociatedIcon(Path))
-                        if (item != null) icon = Imaging.CreateBitmapSourceFromHIcon(item.Handle, Int32Rect.Empty, BitmapSizeOptions.FromWidthAndHeight(32, 32));
-                }
-                catch (ArgumentException) { }
-                catch (IOException) { }
-                catch (UnauthorizedAccessException) { }
-                catch (Win32Exception) { }
+                icon = IconFor(Path);
             }
             return icon;
         }
+    }
+
+    public static ImageSource IconFor(string path)
+    {
+        try
+        {
+            using (var item = System.Drawing.Icon.ExtractAssociatedIcon(AppProxy.CheckPath(path)))
+                if (item != null) return Imaging.CreateBitmapSourceFromHIcon(item.Handle, Int32Rect.Empty, BitmapSizeOptions.FromWidthAndHeight(32, 32));
+        }
+        catch (ArgumentException) { }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
+        catch (Win32Exception) { }
+        return null;
     }
 
     public static string LabelFor(string path)
@@ -56,11 +62,11 @@ static class AppDiscovery
     const string Prefix = @"Local\JosqueDPI.Lookup.";
     const int Capacity = 65536;
 
-    static void ForEachProgram(Action<Process, string> action)
+    static void ForEachProgram(Action<Process, string> action, string name = null)
     {
         int session;
         using (var self = Process.GetCurrentProcess()) session = self.SessionId;
-        foreach (var process in Process.GetProcesses())
+        foreach (var process in name == null ? Process.GetProcesses() : Process.GetProcessesByName(name))
         using (process)
         {
             try
@@ -106,10 +112,16 @@ static class AppDiscovery
         }
     }
 
-    public static string[] Find(string path, bool elevated, CancellationToken token)
+    public static HashSet<int> RunningIds(string path)
     {
         var ids = new HashSet<int>();
-        ForEachProgram((process, file) => { if (Paths.Equals(file, path)) ids.Add(process.Id); });
+        ForEachProgram((process, file) => { if (Paths.Equals(file, path)) ids.Add(process.Id); }, Path.GetFileNameWithoutExtension(path));
+        return ids;
+    }
+
+    public static string[] Find(string path, bool elevated, CancellationToken token)
+    {
+        var ids = RunningIds(path);
         if (ids.Count == 0) return new string[0];
         token.ThrowIfCancellationRequested();
         if (elevated) return ReadWithPermission(ids.First());
