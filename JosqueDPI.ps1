@@ -3,6 +3,19 @@
 param([switch]$Setup)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName PresentationFramework
+$desktop = -not $Setup -and $MyInvocation.InvocationName -ne '.'
+if ($desktop) {
+    $instanceName = 'Local\JosqueDPI.Show.' + [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+    $first = $false
+    $activate = [Threading.EventWaitHandle]::new($false,'AutoReset',$instanceName,[ref]$first)
+    if (-not $first) {
+        [void]$activate.Set()
+        $activate.Dispose()
+        return
+    }
+    $application = [Windows.Application]::new()
+    $application.ShutdownMode = 'OnMainWindowClose'
+}
 $InstallDir = Join-Path ([Environment]::GetFolderPath('ProgramFiles')) 'JosqueDPI'
 $DataDir = Join-Path ([Environment]::GetFolderPath('CommonApplicationData')) 'JosqueDPI'
 $Exe = Join-Path $InstallDir 'JosqueDPI.exe'
@@ -118,7 +131,7 @@ function Update-State {
         $ui.StateDot.Fill = '#225448'
         $ui.StateIcon.Stroke = $ui.SideStatus.Foreground = '#6CEAC3'
         $ui.StateIcon.Data = 'M2,11 L8,17 23,2'
-        $ui.DetailState.Text = 'Yerel hizmet çalışıyor. Bu pencereyi kapatabilirsiniz.'
+        $ui.DetailState.Text = 'X düğmesi paneli bildirim alanına küçültür.'
     } else {
         $ui.StateDot.Fill = '#493820'
         $ui.StateIcon.Stroke = $ui.SideStatus.Foreground = '#FFD185'
@@ -390,7 +403,7 @@ $ui.Repair.Add_Click({
 $ui.Remove.Add_Click({
     try {
         if (Invoke-Manager '-Action Uninstall -ConfirmRemoval') {
-            if (-not (Test-Path -LiteralPath $Exe)) { $win.Close() }
+            if (-not (Test-Path -LiteralPath $Exe)) { $script:ExitPanel = $true; $win.Close() }
         }
     } catch { Show-Problem $_.Exception.Message }
 })
@@ -461,11 +474,56 @@ $checkTimer = [Windows.Threading.DispatcherTimer]::new()
 $checkTimer.Interval = [timespan]::FromMilliseconds(300)
 $checkTimer.Add_Tick({ Update-Checks })
 $win.Add_Activated({ if ($script:Config) { Update-State } })
+$script:ExitPanel = $false
+$script:Tray = $null
+
+function Show-JosquePanel {
+    if (-not $win.IsEnabled) { return }
+    if (-not (Test-Path -LiteralPath $Exe)) { $script:ExitPanel = $true; $win.Close(); return }
+    if (-not $win.IsVisible) { $win.Show() }
+    if ($win.WindowState -eq 'Minimized') { $win.WindowState = 'Normal' }
+    [void]$win.Activate()
+}
+
+function Start-JosqueTray {
+    Add-Type -AssemblyName System.Windows.Forms,System.Drawing
+    $script:Tray = [Windows.Forms.NotifyIcon]::new()
+    $script:Tray.Icon = [Drawing.Icon]::ExtractAssociatedIcon($Exe)
+    $script:Tray.Text = 'JosqueDPI'
+    $script:Tray.ContextMenuStrip = [Windows.Forms.ContextMenuStrip]::new()
+    $open = $script:Tray.ContextMenuStrip.Items.Add("JosqueDPI'yi aç")
+    $quit = $script:Tray.ContextMenuStrip.Items.Add('Panelden çık')
+    $quit.ToolTipText = 'Ağ hizmeti çalışmaya devam eder.'
+    $open.Add_Click({ Show-JosquePanel })
+    $script:Tray.Add_MouseClick({ param($sender,$click) if ($click.Button -eq 'Left') { Show-JosquePanel } })
+    $quit.Add_Click({
+        if ($script:Dirty) { Show-JosquePanel }
+        $script:ExitPanel = $true
+        $win.Close()
+    })
+    $script:Tray.Visible = $true
+}
+
+function Stop-JosqueTray {
+    if (-not $script:Tray) { return }
+    $script:Tray.Visible = $false
+    if ($script:Tray.ContextMenuStrip) { $script:Tray.ContextMenuStrip.Dispose() }
+    if ($script:Tray.Icon) { $script:Tray.Icon.Dispose() }
+    $script:Tray.Dispose()
+    $script:Tray = $null
+}
+
 $win.Add_Closed({ $checkTimer.Stop() })
 $win.Add_Closing({
     param($sender,$closing)
+    if ($script:Tray -and $script:Tray.Visible -and -not $script:ExitPanel) {
+        $closing.Cancel = $true
+        $win.Hide()
+        return
+    }
     if ($script:Dirty -and (Test-Path -LiteralPath $Exe)) {
         $closing.Cancel = [Windows.MessageBox]::Show($win,'Uygulanmamış değişiklikler silinsin mi?','JosqueDPI','YesNo','Question','No') -ne 'Yes'
+        if ($closing.Cancel) { $script:ExitPanel = $false }
     }
 })
 
@@ -486,9 +544,22 @@ try {
     $ui.AppList.ItemsSource = $script:Apps
     Update-AppSelection
     Set-Feedback 'Uygulamaları ayrı başlatmak için Uygulamalar bölümünü kullanın.'
-    if ($MyInvocation.InvocationName -ne '.') { [void]$win.ShowDialog() }
+    if ($desktop) {
+        Start-JosqueTray
+        $restoreTimer = [Windows.Threading.DispatcherTimer]::new()
+        $restoreTimer.Interval = [timespan]::FromMilliseconds(500)
+        $restoreTimer.Add_Tick({ if ($activate.WaitOne(0)) { Show-JosquePanel } })
+        $restoreTimer.Start()
+        [void]$application.Run($win)
+    }
 } catch {
     if ($MyInvocation.InvocationName -eq '.') { throw }
     Show-Problem $_.Exception.GetBaseException().Message
     exit 1
+} finally {
+    if ($desktop) {
+        if ($restoreTimer) { $restoreTimer.Stop() }
+        Stop-JosqueTray
+        $activate.Dispose()
+    }
 }

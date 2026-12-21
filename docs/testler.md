@@ -17,6 +17,7 @@
 | Özel alan adı | Geçici olarak eklenen tam alan adı yerel proxy üzerinden HTTP 200 döndürdü. Alt alan adı kurala dahil olmadı. Profil kaldırıldığında önceki ayarlar geri geldi. |
 | Kurulum ve kurtarma | Kilitli dosyayla güncelleme hatası oluşturuldu. Önceki dosya özetleri, hizmet ve DNS kuralı geri geldi. Kaldırma ve yeniden kurulum sınandı. Önceden var olan DNS kuralı ve gerçek `hosts` dosyası değişmedi. |
 | Windows arayüzü | Yönetici olmayan oturumda panel ve bağlantı testi çalıştı. Sözleşme onayı, profil düzenleme, uygulama listesi, adres önerileri ve günlük kontrol edildi. |
+| Bildirim alanı | X ile gizleme, simgeye tıklayarak taslağı geri getirme, menüden açma ve panelden çıkma sınandı. Kurulu başlatıcı pencereyi aynı işlemde geri açtı. Hizmet yeniden başlamadı. |
 | Çekirdek | 32 ve 64 bit süreçlerde ayrı ayrı 146 kontrol ve 250 bozuk girdi örneği geçti. İki farklı kodlamada geçici `hosts` dosyasının baytları korundu. |
 
 Aşağıdaki süreler 5 gerçek HTTPS isteğinin ortancasıdır. Ortam, sunucu ve önbelleğe göre değişir. Oyun gecikmesi veya paket kaybı ölçümü değildir.
@@ -66,6 +67,7 @@ Kurulumdan sonra iki hazır profil açıkken uygulanabilecek kontroller aşağı
 powershell.exe -NoProfile -File .\tests\Network.ps1 -Scope Installed -Repeat 5
 powershell.exe -NoProfile -File .\tests\Services.ps1
 powershell.exe -NoProfile -STA -File .\tests\Panel.ps1 -CheckSuggestions
+powershell.exe -NoProfile -STA -File .\tests\Tray.ps1 -Installed
 powershell.exe -NoProfile -File .\tests\App.ps1
 ```
 

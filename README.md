@@ -15,6 +15,10 @@ Windows 10 1809 veya daha yeni bir sürüm, Windows PowerShell 5.1 ve .NET Frame
 3. **Kur.bat** dosyasını açın. Kullanım koşullarını okuyun. Başlangıç tercihinizi seçin ve kabul ediyorsanız kutuyu işaretleyip **Kur** düğmesine basın. `hosts` seçeneği başlangıçta kapalıdır.
 4. Başlat menüsünde **JosqueDPI**'yi açın. **Bağlantıyı test et** düğmesine basın. Daha önce açık olan Discord veya Roblox eski bağlantısını kullanıyorsa kendiniz kapatıp yeniden açın.
 
+**X** düğmesi paneli saatin yanındaki bildirim alanına küçültür. Açık sekme ve uygulanmamış değişiklikler korunur. Geri dönmek için JosqueDPI simgesine tıklayın veya Başlat menüsünden uygulamayı tekrar açın. Simge görünmüyorsa saatin yanındaki gizli simgeler menüsüne bakın. **–** düğmesi pencereyi normal şekilde görev çubuğuna küçültür.
+
+Paneli tamamen kapatmak için simgeye sağ tıklayıp **Panelden çık** seçeneğini kullanın. Ağ hizmeti çalışmaya devam eder. Yönlendirmeyi de kapatmak için önce **Bağlantı → Durdur** düğmesine basın.
+
 Windows indirilen betikleri engelliyorsa kaynağı ve dosyaları doğrulayın. Kendi bilgisayarınızda güvendiğiniz ZIP için Özellikler penceresinde **Engellemeyi kaldır** seçeneği varsa uygulayıp tekrar çıkarın. Kurumsal ilkelere uyun. Kurucu PowerShell yürütme ilkesini veya güvenlik yazılımını değiştirmez. Bu sürüm kod imzalama sertifikasıyla imzalanmamıştır.
 
 ## Nasıl kullanılır?
@@ -51,7 +55,7 @@ Adres önerileri kesin eşleşme değildir. Aynı IP adresinde birden fazla site
 - **Port veya DNS çakışması varsa** diğer programlar otomatik olarak kapatılmaz. Çakışan profili devre dışı bırakın. Günlükteki açıklamayı kontrol edin.
 - **Tarayıcı farklı DNS kullanıyorsa** kendi şifreli DNS ayarı Windows'un yönlendirmesini atlayabilir. Uyumlu tarayıcıyı uygulama modunda deneyin.
 - **Yöntem seçimi** varsayılan olarak otomatiktir. Ağ değişince yöntem yeniden kontrol edilir. Gerekirse Ayarlar ekranında tek bir yöntem seçilebilir.
-- **Güncelleme** için açık JosqueDPI pencerelerini ve uygulama moduyla başlattığınız programları kapatın. Yeni klasörden `Kur.bat` dosyasını açıp **Güncelle** düğmesine basın. Profil tercihleri korunur.
+- **Güncelleme** için bildirim alanındaki simgeye sağ tıklayıp **Panelden çık** seçeneğini kullanın. Uygulama moduyla başlattığınız programları kapatın. Yeni klasörden `Kur.bat` dosyasını açıp **Güncelle** düğmesine basın. Profil tercihleri korunur.
 - **Kaldırma** için **Ayarlar → Kaldır** veya Windows'un **Yüklü uygulamalar** listesini kullanın. Hizmet, program dosyaları, kendi DNS kuralı ve doğrulanmış `hosts` bölümü kaldırılır. Yedekler, yerel günlükler, kişisel tercihler ve el ile kaydedilen raporlar kalabilir.
 
 ### Kapsam
