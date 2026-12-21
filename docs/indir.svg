@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="252" height="50" viewBox="0 0 252 50" role="img" aria-labelledby="title">
+  <title id="title">Windows için indir (ZIP)</title>
+  <rect width="252" height="50" rx="11" fill="#6ceac3"/>
+  <path d="M28 14V28M22 22L28 28L34 22M18 29V33Q18 35 20 35H36Q38 35 38 33V29" fill="none" stroke="#092c28" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M196 14V36" stroke="#0b6351" opacity=".45"/>
+  <g font-family="Segoe UI,Arial,sans-serif" text-anchor="middle" font-weight="700" fill="#092c28">
+    <text x="116" y="31" font-size="16">Windows için indir</text>
+    <text x="224" y="30" font-size="14" letter-spacing="1">ZIP</text>
+  </g>
+</svg>
