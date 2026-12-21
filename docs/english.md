@@ -20,9 +20,11 @@ The installer is signed with the project's own certificate. Windows may show an 
 - **Route apps automatically** requires Windows x64 and administrator approval. It downloads [WinDivert 2.2.2-A](https://github.com/basil00/WinDivert/releases/tag/v2.2.2) from GitHub, checks SHA-256 hashes and adds two services. JosqueDPIApps runs as SYSTEM and JosqueDPIWeb runs as Local Service. The whole machine's port 443 traffic is filtered. New public HTTPS connections are routed by user and full executable path. QUIC v1/v2 initial packets from selected apps are dropped to encourage TCP fallback. Hidden hostnames, DNS restrictions, other ports, separate child executables, VPNs and security products may affect access.
 - Turn the switch off to remove automatic rules and helpers. **Stop** controls computer-wide site rules separately. In driverless mode, use **Start** to launch a compatible app with local proxy settings. Ordinary shortcuts then use normal networking.
 
-**X** hides the panel in the notification area. Click the icon to reopen it. Right-click and select **Exit panel** to quit the panel. **Stop** turns off computer-wide routing and automatic service startup.
+**X** hides the panel in the notification area. Click the icon to reopen it. Right-click and select **Exit panel** to quit the panel. **Stop** turns off computer-wide site rules. To disable automatic app routing, turn off **Route apps automatically** separately.
 
 ## If something goes wrong
+
+If automatic routing times out while a game is running, close the game normally and try again. We observed this once with Easy Anti-Cheat running. The cause is unconfirmed. You can still use **Start** for compatible apps.
 
 If versions 2.0.0 or 2.0.1 show “Object reference not set to an instance of an object” after **Install**, [download the current installer](https://raw.githubusercontent.com/Josquexecute/JosqueDPI/main/windows/JosqueDPI-Setup.exe) again. This release handles empty Windows DNS policy responses and fixes the installer launch issue. If the old panel is running, exit it from the notification area before starting the new installer.
 

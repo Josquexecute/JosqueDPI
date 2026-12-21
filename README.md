@@ -40,7 +40,7 @@ Kurucu projenin kendi sertifikasıyla imzalıdır. Windows **Bilinmeyen Yayımc�
   <img src="docs/brave.png" width="690" alt="Bağlantı ekranında kayıtlı Brave ve Her açılışta yönlendir anahtarı.">
 </p>
 
-**Otomatik mod** Windows x64’te [WinDivert 2.2.2-A](https://github.com/basil00/WinDivert/releases/tag/v2.2.2) sürücüsü ve iki yardımcı hizmet kullanır. Ayrı onay ve yönetici izni gerekir. Yalnızca seçtiğiniz EXE’lerin yeni HTTPS bağlantıları hedeflenir. Bu özellik ülkenizi değiştirmez. Ses ve oyun için UDP tüneli sağlamaz.
+**Otomatik mod** Windows x64’te [WinDivert 2.2.2-A](https://github.com/basil00/WinDivert/releases/tag/v2.2.2) sürücüsü ve iki yardımcı hizmet kullanır. Ayrı onay ve yönetici izni gerekir. Yalnızca seçtiğiniz EXE’lerin yeni HTTPS bağlantıları hedeflenir. İnternette görünen IP adresiniz ve ülkeniz değişmez. Ses ve oyun için UDP tüneli sağlanmaz.
 
 **Sürücüsüz** kullanmak için anahtarı kapalı bırakın. Uyumlu uygulamaları JosqueDPI’deki **Başlat** ile açabilirsiniz.
 
@@ -53,6 +53,7 @@ Bir adresi tüm programlarda kullanmak için **Adres seç**, **Site ekle** veya 
 <p align="center">
   <a href="docs/kullanim.md#güncelleme-ve-geri-dönüş">Güncelleme ve geri dönüş</a> ·
   <a href="docs/kullanim.md#kaldırma">Kaldırma</a> ·
+  <a href="GELISTIRME-NOTLARI.md">Planlanan özellikler</a> ·
   <a href="LICENSE">MIT lisansı</a>
 </p>
 

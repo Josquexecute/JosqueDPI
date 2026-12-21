@@ -55,7 +55,9 @@ Bu sonuçlar tek bir bilgisayara ve test sırasındaki ağa aittir. Temiz Window
 
 ### Bilinen uyumluluk sorunu
 
-Bir Windows 11 x64 bilgisayarda ilk denemeler geçti. Aynı bilgisayarda daha sonra Windows, WinDivert ağ filtresinin açılışını `0x8032000A` (FWP_E_IN_USE) ile reddetti. Panel zaman aşımı bildirdi. Easy Anti-Cheat o sırada çalışıyordu. Hatanın kaynağı doğrulanmadı. Otomatik mod kapalı kaldı, yardımcı hizmetler kaldırıldı ve mevcut site ayarları korundu.
+Windows 11 x64’te Easy Anti-Cheat kullanan bir oyun açıkken Windows, WinDivert ağ filtresinin açılışını `0x8032000A` (FWP_E_IN_USE) ile reddetti. Panel zaman aşımı bildirdi. Otomatik mod kapalı kaldı ve mevcut site ayarları korundu.
+
+Oyun kapatıldıktan sonra aynı bilgisayarda otomatik mod etkinleştirildi. Brave ayrı bir test profiliyle iki kez doğrudan açıldı. Her iki denemede de yerel HTTPS hizmeti üzerinden bağlantı ve HTTP 200 yanıtı doğrulandı. NetBird bağlantısı çalışmaya devam etti. Hatanın kesin nedeni ve oyunla eş zamanlı kullanım henüz doğrulanmadı.
 
 ### Otomatik yönlendirme testi
 
