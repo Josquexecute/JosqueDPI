@@ -8,7 +8,26 @@ $outDir = Join-Path $PSScriptRoot 'bin'
 [void][IO.Directory]::CreateDirectory($outDir)
 $exe = Join-Path $outDir 'JosqueDPI.exe'
 $icon = Join-Path $PSScriptRoot 'JosqueDPI.ico'
-$src = @(Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'Engine') -Filter '*.cs' -File | Sort-Object Name | ForEach-Object FullName)
-& $compiler /nologo /target:winexe /platform:anycpu /optimize+ /warnaserror+ /utf8output /reference:System.ServiceProcess.dll /reference:System.Web.Extensions.dll /reference:System.Windows.Forms.dll "/win32icon:$icon" "/out:$exe" @src
+$xaml = Join-Path $PSScriptRoot 'Dashboard.xaml'
+$view = Join-Path $outDir 'View.g.cs'
+# Windows'un kendi derleyicisiyle XAML adlarını tür güvenli alanlara bağla.
+$markup = [xml][IO.File]::ReadAllText($xaml)
+$fields = @()
+$bindings = @()
+foreach ($node in $markup.SelectNodes('//*[@Name]')) {
+    $type = $node.LocalName
+    $ns = if ($type -in 'Path','Ellipse') { 'Shapes' } else { 'Controls' }
+    $name = $node.Name
+    $fields += "    internal readonly System.Windows.$ns.$type $name;"
+    $bindings += "        $name = (System.Windows.$ns.$type)window.FindName(`"$name`");"
+}
+[IO.File]::WriteAllLines($view,@('internal sealed class View {') + $fields +
+    @('    internal View(System.Windows.Window window) {') + $bindings + @('    }','}'))
+$wpf = Join-Path ([Runtime.InteropServices.RuntimeEnvironment]::GetRuntimeDirectory()) 'WPF'
+$refs = 'PresentationFramework','WindowsBase','PresentationCore' | ForEach-Object { "/reference:$wpf\$_.dll" }
+$sourceDirs = 'Engine','Desktop' | ForEach-Object { Join-Path $PSScriptRoot $_ }
+$src = @(Get-ChildItem -LiteralPath $sourceDirs -Filter '*.cs' -File | Sort-Object Name | ForEach-Object FullName)
+$src += Join-Path $PSScriptRoot 'Program.cs'
+& $compiler /nologo /target:winexe /platform:anycpu /optimize+ /warnaserror+ /utf8output /reference:System.ServiceProcess.dll /reference:System.Web.Extensions.dll /reference:System.Windows.Forms.dll /reference:System.Xaml.dll /reference:System.Drawing.dll /reference:System.Management.dll @refs "/resource:$xaml,Dashboard.xaml" "/win32icon:$icon" "/out:$exe" $view @src
 if ($LASTEXITCODE -ne 0) { throw 'JosqueDPI derlenemedi.' }
 Write-Host "Derlendi  $exe"

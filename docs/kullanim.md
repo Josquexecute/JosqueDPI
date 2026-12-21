@@ -6,7 +6,7 @@ JosqueDPI, seçtiğiniz HTTPS bağlantılarını bilgisayarınızdaki bir proxy 
 
 ## Kurmadan önce
 
-Windows 10 sürüm 1809 veya üzeri, Windows PowerShell 5.1 ve .NET Framework 4.8 gerekir. Windows 11 de desteklenir. Kurulum ve bilgisayar genelindeki değişiklikler için yönetici izni istenir. Kurucu, kaynak kodunu Windows’un .NET Framework derleyicisiyle bilgisayarınızda derler.
+Windows 10 sürüm 1809 veya üzeri, Windows PowerShell 5.1 ve .NET Framework 4.8 gerekir. Windows 11 de desteklenir. Kurulum ve bilgisayar genelindeki değişiklikler için yönetici izni istenir. Kurucu, C# panelini ve ağ hizmetini Windows’un .NET Framework derleyicisiyle bilgisayarınızda derler. Panel açıkken arka planda PowerShell çalıştırmak gerekmez.
 
 Kurulum yapmadan denemek için ZIP’i bir klasöre çıkarıp **`Baglanti-Testi.bat`** dosyasını açın. Araç önce normal bağlantıyı, ardından geçici proxy’yi sınar. Çalışan bir kurulum varsa yalnızca o kurulumu kontrol eder.
 
@@ -69,6 +69,8 @@ Tarayıcı tabanlı bir program için **Chromium / Electron** seçeneğini deney
 **Discord bağlanmıyor.** **Bağlantı** ekranında yönlendirmenin ve Discord anahtarının açık olduğunu kontrol edin. **Bağlantıyı test et** düğmesine basın. Discord hâlâ eski bağlantıyı kullanıyorsa tamamen kapatıp yeniden açın.
 
 **Hizmet durmuş.** **Ayarlar → Yönlendirmeyi onar** seçeneğini deneyin. Port veya DNS çakışması varsa **Günlük** bölümündeki açıklamayı kontrol edin. JosqueDPI diğer programları otomatik kapatmaz. Önceki bağlantınıza dönmek için **Durdur** düğmesini kullanın.
+
+**VPN bağlanmıyor.** Önce VPN uygulamasında tünelin bağlı göründüğünü kontrol edin. NetBird kullanıyorsanız PowerShell’de `netbird status` komutu bağlantı durumunu gösterir. JosqueDPI’deki **Yönlendirmeyi onar** yalnızca JosqueDPI ayarlarını yeniden uygular. VPN sürücüsünü veya tünelini onarmaz.
 
 **Tarayıcıda site açılmıyor.** Tarayıcının kendi şifreli DNS ayarı Windows’un kuralını atlayabilir. Uyumlu bir tarayıcıyı **Tek uygulama** modunda deneyin. Yöntem seçimi varsayılan olarak otomatiktir. Ağ değişince yeniden kontrol edilir. Gerekirse **Ayarlar** bölümünden farklı bir yöntem seçebilirsiniz.
 

@@ -230,7 +230,7 @@ function Invoke-JosqueChange {
     if ($existing -and ($Installing -or -not $next)) {
         $activeApps = @(Get-CimInstance Win32_Process -Filter "Name='JosqueDPI.exe'" | Where-Object {
             $_.ExecutablePath -eq $Exe -and $_.ProcessId -ne $existing.ProcessId })
-        if ($activeApps.Count) { throw 'JosqueDPI üzerinden başlatılan uygulamaları kapatıp tekrar deneyin.' }
+        if ($activeApps.Count) { throw 'Bildirim alanındaki JosqueDPI simgesinden Panelden çık seçeneğini kullanın. JosqueDPI üzerinden başlatılan uygulamaları kapatıp tekrar deneyin.' }
         $fileBackup = Join-Path $BackupDir ('files-' + [guid]::NewGuid().ToString('N'))
         New-ProtectedDirectory $fileBackup ''
         Copy-JosqueFiles $InstallDir $fileBackup

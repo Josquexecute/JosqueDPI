@@ -1,11 +1,25 @@
 # Doğrulama ve uyumluluk
 
+## Panelin kaynak kullanımı
+
+1.1.0 sürümünde panel, WPF arayüzünü doğrudan C# ile çalıştırır. İkinci açılışta Windows bir sinyal gönderir. Panel bu sinyali beklerken düzenli sorgu yapmaz. Arama göstergesi yalnızca ekranda adres aranırken hareket eder. Sekme ve anahtar geçişleri Windows’un animasyon tercihine uyar.
+
+Aynı bilgisayarda iki sürümü ayrı test pencerelerinde açtık. Brave için adres aradıktan sonra bağlantı ekranına döndük ve her durumda 7 saniye ölçüm yaptık.
+
+| Panel | RAM, açık | RAM, bildirim alanında | CPU, bildirim alanında | GPU süresi, bildirim alanında |
+| --- | ---: | ---: | ---: | ---: |
+| 1.0.0 | 266,31 MiB | 266,27 MiB | %1,02 | 26,07 ms |
+| 1.1.0 | 121,61 MiB | 121,64 MiB | %0,00 | 0 ms |
+
+Bu denemede açık panelin çalışma kümesi yaklaşık %54 küçüldü. Kurulu 1.1.0 panelinde ayrı bir 10 saniyelik ölçümde, bildirim alanında 124,55 MiB ve ortalama %0,02 CPU gördük. CPU yüzdesi sekiz mantıksal işlemcinin toplamına göre hesaplandı. GPU süresi Windows’un işlem bazlı GPU sayaçlarının toplam farkıdır. Sıfır, örnek boyunca sayaç artışı görülmediğini belirtir. Ölçümler yalnızca paneli kapsar. Ağ hizmeti, diğer uygulamalar ve uzun süreli kullanım için sonuçlar değişebilir.
+
 ## Yerel test sonuçları
 
-21 Aralık 2026 tarihinde Windows 11 Pro 26H2, x64, Windows PowerShell 5.1 ve .NET Framework 4.8.1 ile tek bir fiziksel internet bağlantısında ölçüldü. Sonuçlar bu ortama aittir. Yedi hedefli ölçümlerde mevcut kurulumun Discord ve Roblox profilleri açıktı. Yeni kurulum yalnızca dört Discord adresini sınar.
+21 Aralık 2026 tarihinde Windows 11 Pro 26H2, x64, Windows PowerShell 5.1 ve .NET Framework 4.8.1 ile tek bir fiziksel internet bağlantısında ölçüldü. Tablo geliştirme sürecindeki farklı sürümlerin kontrollerini bir araya getirir. Yedi hedefli ölçümlerde mevcut kurulumun Discord ve Roblox profilleri açıktı. Yeni kurulum yalnızca dört Discord adresini sınar.
 
 | Deneme | Gözlem |
 | --- | --- |
+| 1.1.0 paneli | Güncelleme sırasında çalışan hizmet korundu. Ardından yedi hedef ve yönlendirme dışındaki kontrol adresi geçti. 1.1.0 ağ motoru ayrı bir yerel adreste sınandı. Doğrudan UDP sorgusu beklenen DNS yanıtını verdi ve dört Discord hedefinin TLS doğrulaması geçti. |
 | Doğrudan bağlantı | 7 Discord ve Roblox hedefinden 1'i TLS doğrulamasını geçti. 6 adreste sertifika adı uyuşmazlığı oluştu. |
 | Kurulumsuz geçici proxy | Aynı 7 hedefin tamamında TLS doğrulandı. Kontrol adresi doğrudan bağlandı. Test sonunda port kapandı. |
 | Kurulu hizmet | 5 turda 35/35 TLS kontrolü başarılı. 5/5 kontrol isteği proxy dışında kaldı. |
@@ -53,6 +67,7 @@ Depo kökünde Windows PowerShell 5.1 ile çalıştırın. Betikler ek test çer
 ```powershell
 .\Build.ps1
 .\tests\Run.ps1
+powershell.exe -NoProfile -STA -File .\tests\Panel.ps1
 ```
 
 `Run.ps1` ağ ayarlarını değiştirmez. Yerel testler yapılandırmayı, alan adı sınırlarını, IPv4 ve IPv6 filtrelerini, DNS yanıtlarını, CONNECT isteklerini, farklı parçalara bölünmüş TLS kayıtlarını, kurulum onayını ve geçici dosyada geri almayı kapsar.
@@ -75,4 +90,6 @@ powershell.exe -NoProfile -STA -File .\tests\Tray.ps1 -Installed
 powershell.exe -NoProfile -File .\tests\App.ps1
 ```
 
-`Services.ps1` hesap veya oturum bilgisi kullanmaz. `Panel.ps1` test listelerini geçici klasöre yazar, sistem profillerini uygulamaz. `-Installed` kurulu paneli seçer. Bu seçenek olmadan kaynak dizinindeki panel ve `Build.ps1` ile derlenen motor sınanır. `-CheckSuggestions` bir HTTPS bağlantısı açar. DNS önbelleği kısıtlıysa izin seçeneğini ve elle eklemeyi kontrol eder. `App.ps1` küçük bir yerel test istemcisi derler ve ana işlem ile alt işlemin bağlantı kapsamını kontrol eder. `Resolvers.ps1` yalnızca kendi test sürecindeki sunucu listesini geçici olarak değiştirir. ISS kesintisini veya tüm ağ topolojilerini simüle etmez.
+`Services.ps1` hesap veya oturum bilgisi kullanmaz. `Panel.ps1` ve `Tray.ps1` geçici ayarlarla çalışır. `-Installed` kurulu uygulamayı seçer. Bu seçenek olmadan `Build.ps1` ile üretilen `bin\JosqueDPI.exe` kullanılır. `-CheckSuggestions` bir HTTPS bağlantısı açar. Yönetici oturumunda yardımcı arama işlemi de sınanır. DNS önbelleği kısıtlıysa izin seçeneği ve elle ekleme kontrol edilir.
+
+`App.ps1` küçük bir yerel test istemcisi derler ve ana işlem ile alt işlemin bağlantı kapsamını kontrol eder. `Resolvers.ps1` yalnızca kendi test sürecindeki sunucu listesini geçici olarak değiştirir. ISS kesintisini veya tüm ağ topolojilerini simüle etmez.

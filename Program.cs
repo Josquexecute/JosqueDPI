@@ -9,8 +9,8 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("JosqueDPI")]
 [assembly: AssemblyProduct("JosqueDPI")]
 [assembly: AssemblyCompany("Josquexecute")]
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
+[assembly: AssemblyVersion(JosqueProxy.Version + ".0")]
+[assembly: AssemblyFileVersion(JosqueProxy.Version + ".0")]
 
 sealed class EngineService : ServiceBase
 {
@@ -61,20 +61,15 @@ static class Program
                 return StartApp(args);
             if (args.Length == 3 && args[2] == "--standard" && (args[0] == "--app" || args[0] == "--chromium"))
                 return new AppProxy().Run(args[1], args[0] == "--chromium", "");
-            bool uninstall = args.Length == 1 && args[0] == "--uninstall";
-            if (args.Length > 0 && !uninstall) return 2;
-            string folder = AppDomain.CurrentDomain.BaseDirectory;
-            string ps = Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe");
-            var info = new ProcessStartInfo(ps, "-NoLogo -NoProfile -STA -File \"" +
-                Path.Combine(folder, uninstall ? "Manage.ps1" : "JosqueDPI.ps1") + "\"" +
-                (uninstall ? " -Action Uninstall -ConfirmRemoval" : ""));
-            info.WorkingDirectory = Environment.SystemDirectory;
-            info.WindowStyle = ProcessWindowStyle.Hidden;
-            info.UseShellExecute = uninstall;
-            info.CreateNoWindow = true;
-            if (uninstall) info.Verb = "runas";
-            Process.Start(info);
-            return 0;
+            if (args.Length == 0) return Dashboard.Run();
+            if (args.Length == 1 && args[0] == "--uninstall")
+            {
+                using (Dashboard.StartManager("-Action Uninstall -ConfirmRemoval")) { }
+                return 0;
+            }
+            if (args.Length == 3 && args[0] == "--lookup")
+                return AppDiscovery.WriteResults(args[1], args[2]);
+            return 2;
         }
         catch (Exception e)
         {

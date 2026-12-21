@@ -279,7 +279,7 @@
           <Button Name="Suggest" DockPanel.Dock="Right" Content="Tekrar bul" Margin="12,0,0,0"/>
           <TextBlock Name="DiscoveryHint" Style="{StaticResource Hint}" AutomationProperties.LiveSetting="Polite"/>
          </DockPanel>
-         <ProgressBar Name="Finding" Height="3" IsIndeterminate="True" Visibility="Collapsed" Foreground="{StaticResource Accent}"/>
+         <ProgressBar Name="Finding" Height="3" Visibility="Collapsed" Foreground="{StaticResource Accent}"/>
          <ScrollViewer Name="SuggestionScroll" VerticalScrollBarVisibility="Auto" MaxHeight="216">
           <StackPanel Name="Suggestions"/>
          </ScrollViewer>

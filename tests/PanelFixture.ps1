@@ -1,0 +1,53 @@
+﻿#Requires -Version 5.1
+# Test penceresi yönetici çağrılarını ve kullanıcı verilerini geçici klasöre yönlendirir.
+Add-Type -AssemblyName PresentationFramework,PresentationCore,WindowsBase,System.Windows.Forms
+$syncBefore = [Threading.SynchronizationContext]::Current
+[Threading.SynchronizationContext]::SetSynchronizationContext([Windows.Threading.DispatcherSynchronizationContext]::new())
+$testDir = Join-Path (Split-Path $PSScriptRoot -Parent) ('.local\panel-' + [guid]::NewGuid().ToString('N'))
+[void][IO.Directory]::CreateDirectory($testDir)
+$SettingsFile = Join-Path $testDir 'settings.json'
+$AppFile = Join-Path $testDir 'apps.json'
+[IO.File]::WriteAllText($SettingsFile,'{"Discord":true,"Roblox":true,"Active":false,"Mode":"auto","Sites":[]}')
+$exe = if ($Installed) { Join-Path $env:ProgramFiles 'JosqueDPI\JosqueDPI.exe' } else { Join-Path (Split-Path $PSScriptRoot -Parent) 'bin\JosqueDPI.exe' }
+$assembly = [Reflection.Assembly]::LoadFrom($exe)
+$panelType = $assembly.GetType('Dashboard',$true)
+$flags = [Reflection.BindingFlags]'NonPublic,Public,Instance'
+$script:confirmed = $script:failApply = $false
+$save = [Func[string,Threading.Tasks.Task[bool]]]{
+    param($options)
+    $hash = (Get-FileHash -LiteralPath $SettingsFile).Hash
+    if ($options -notmatch "^-Action Apply -Expected $hash -Configuration (\S+)$") { throw 'Beklenmeyen yönetici çağrısı.' }
+    if (-not $script:failApply) { [IO.File]::WriteAllBytes($SettingsFile,[Convert]::FromBase64String($Matches[1])) }
+    return [Threading.Tasks.Task]::FromResult((-not $script:failApply))
+}
+$confirm = [Func[string,bool]]{ return $script:confirmed }
+$panel = $panelType.GetConstructors($flags)[0].Invoke(@([string]$testDir,[string]$AppFile,$save,$confirm))
+function Get-PanelField([string]$Name) { $panelType.GetField($Name,$flags).GetValue($panel) }
+function Invoke-PanelMethod([string]$Name, [object[]]$Params = @()) {
+    $panelType.GetMethod($Name,$flags).Invoke($panel,$Params)
+}
+function Wait-PanelCondition([scriptblock]$Done) {
+    $timer=[Diagnostics.Stopwatch]::StartNew()
+    do {
+        [void]$win.Dispatcher.Invoke([action]{},'ApplicationIdle')
+        if (& $Done) { return }
+        Start-Sleep -Milliseconds 30
+    } while ($timer.Elapsed.TotalSeconds -lt 12)
+    throw "Süre doldu: $Done"
+}
+function Invoke-TestClick($Control) {
+    if (-not $Control -or -not $Control.IsEnabled) { throw 'Düğme kullanılamıyor.' }
+    $Control.GetType().GetMethod('OnClick',$flags).Invoke($Control,@())
+}
+function Close-PanelTest {
+    $script:confirmed = $true
+    Invoke-PanelMethod StopTray
+    if (-not (Get-PanelField closed)) { $win.Close() }
+    [Threading.SynchronizationContext]::SetSynchronizationContext($syncBefore)
+}
+$win = Get-PanelField window
+$win.ShowActivated = $win.ShowInTaskbar = $false
+$win.Opacity = 0
+$ui = @{}
+$view = Get-PanelField ui
+foreach ($field in $view.GetType().GetFields($flags)) { $ui[$field.Name] = $field.GetValue($view) }
