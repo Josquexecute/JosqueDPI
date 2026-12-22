@@ -1,4 +1,4 @@
-# JosqueDPI 2.2 for Windows
+# JosqueDPI 3.0 for Windows
 
 [Download JosqueDPI-Setup.exe](https://raw.githubusercontent.com/Josquexecute/JosqueDPI/main/windows/JosqueDPI-Setup.exe) · [Terms](../TERMS.en.txt) · [Türkçe](kullanim.md)
 
@@ -22,9 +22,17 @@ The installer is signed with the project's own certificate. Windows may show an 
 
 **X** hides the panel in the notification area. Click the icon to reopen it. Right-click and select **Exit panel** to quit the panel. **Stop** turns off computer-wide site rules. To disable automatic app routing, turn off **Route apps automatically** separately.
 
+## Fast mode (beta)
+
+Choose **Connection → Manage and choose country → Fast**. **Get free profile** opens [Proton VPN’s guide](https://protonvpn.com/support/wireguard-configurations). Download a configuration from your free account, then use **Choose profile** to import your own `.conf`. Never share it. The provider controls server availability, exit country and performance. Fully quit and reopen the app. Check your exit IP before use. Saving a profile does not confirm a working tunnel.
+
+WinDivert filters public TCP and UDP traffic. Recognized connections for your chosen app use WireGuard and do not fall back to a direct connection if the peer is silent. This requires a running driver and service. Windows DNS, LAN, other processes, unidentified connections, fragments and some IPv6 headers are excluded. Your IP can be exposed. Windows encrypts the imported copy. Save **Normal** to remove it or replace it. Turning automatic routing off removes all imported copies.
+
+Use one peer per file, a numeric IPv4 endpoint, an IPv4 tunnel address and a default IPv4 route. IPv6 requires a tunnel address and `::/0`. Otherwise identified public IPv6 traffic is blocked. Profile DNS and scripts are not applied. Up to eight distinct profiles can run at once. Tests used local peers only.
+
 ## Optional country selection (beta)
 
-On Windows x64, open **Connection → Manage and choose country**, select an app, choose a country and press **Save**. Automatic routing must be on. The first approval downloads the official Tor package (about 24 MB). Quit and reopen the selected app. To go back, save **Off · My IP** and reopen the app. Turning off automatic routing clears all country selections.
+On Windows x64, open **Connection → Manage and choose country**, select **Private**, choose a country and press **Save**. Automatic routing must be on. The first approval downloads the official Tor package (about 24 MB). Quit and reopen the selected app. To go back, save **Normal** and reopen the app. Turning off automatic routing clears all country selections.
 
 The free Tor network does not require an account. You can request the Netherlands, Germany, France, the United Kingdom, the United States or Switzerland. Speed, exit availability and geolocation vary.
 

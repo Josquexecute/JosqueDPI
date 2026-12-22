@@ -1,4 +1,8 @@
 .local/
+*.conf
+*.wg
+*.key
+Fast/Fast.exe
 bin/
 dist/
 *.log

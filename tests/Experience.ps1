@@ -121,10 +121,18 @@ try {
         $ui.AppList.SelectedIndex=1
         Assert-Experience ($ui.CountryControls.IsVisible -and $ui.CountryList.SelectedIndex -eq 0 -and !$ui.ApplyCountry.IsEnabled) 'Default country off'
         $script:confirmed=$false
+        Assert-Experience ($ui.ModeList.SelectedIndex -eq 0 -and !$ui.CountryList.IsVisible) 'Default Normal'
+        $ui.ModeList.SelectedIndex=1
+        Assert-Experience ($ui.GetProfile.IsVisible -and !$ui.CountryList.IsVisible -and $ui.ApplyCountry.IsEnabled) 'Fast offers profile'
+        Invoke-TestClick $ui.ApplyCountry
+        Assert-Experience ($ui.ModeList.SelectedIndex -eq 0 -and [IO.File]::ReadAllText($appRules) -ceq $savedRules) 'Decline WireGuard'
+        $ui.ModeList.SelectedIndex=2
+        Assert-Experience ($ui.CountryList.IsVisible -and !$ui.ApplyCountry.IsEnabled) 'Private requires country'
         $ui.CountryList.SelectedIndex=1
         Invoke-TestClick $ui.ApplyCountry
         Assert-Experience ($ui.CountryList.SelectedIndex -eq 0 -and [IO.File]::ReadAllText($appRules) -ceq $savedRules) 'Decline Tor'
         $script:confirmed=$true
+        $ui.ModeList.SelectedIndex=2
         $ui.CountryList.SelectedIndex=1
         Invoke-TestClick $ui.ApplyCountry
         $withCountry=[IO.File]::ReadAllText($appRules)
@@ -137,10 +145,10 @@ try {
         Invoke-TestClick $ui.ApplyCountry
         Assert-Experience ($ui.CountryList.SelectedIndex -eq 1 -and [IO.File]::ReadAllText($appRules) -ceq $withCountry) 'Preserve country on failed change'
         $script:failApply=$false
-        $ui.CountryList.SelectedIndex=0
+        $ui.ModeList.SelectedIndex=0
         Invoke-TestClick $ui.ApplyCountry
         Assert-Experience ([IO.File]::ReadAllText($appRules) -ceq $savedRules) 'Turn off country and keep local routing'
-        'PASS  Country selection per EXE, consent, default off, failed changes, restore'
+        'PASS  Normal, Fast and Private per EXE, consent, default off, failed changes, restore'
         $script:failApply=$true
         Invoke-TestClick $ui.ForgetApp
         Assert-Experience ($ui.AppList.Items.Count -eq 2 -and [IO.File]::ReadAllText($appRules) -ceq $savedRules) 'Driver update refused, app preserved'

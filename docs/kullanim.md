@@ -1,4 +1,4 @@
-# JosqueDPI 2.2 kullanım kılavuzu
+# JosqueDPI 3.0 kullanım kılavuzu
 
 [Windows için indir](https://raw.githubusercontent.com/Josquexecute/JosqueDPI/main/windows/JosqueDPI-Setup.exe) · [English](english.md) · [Kullanım koşulları](../KULLANIM-KOSULLARI.txt)
 
@@ -44,12 +44,27 @@ Aynı sunucuyu birden fazla site kullanabilir. Yalnızca tanıdığınız adresl
 
 Anahtar kapalıyken **Başlat** ile açılan uyumlu uygulama ve alt işlemleri yerel proxy ayarını alır. Bazı programlar bu ayarı yok sayabilir. Bilgisayar genelindeki adresler ayrı çalışır.
 
+### Hızlı mod (beta)
+
+1. **Bağlantı → Yönet ve ülke seç** ekranında **Hızlı** seçin.
+2. Profiliniz yoksa **Ücretsiz profil al** düğmesi [Proton VPN’in WireGuard kılavuzunu](https://protonvpn.com/support/wireguard-configurations) açar. Ücretsiz hesabınızda sunulan bir sunucuyu seçip yapılandırmayı indirin. Hangi ülkelerin sunulduğu sağlayıcıya bağlıdır.
+3. **Profil seç** düğmesine basın, onayı okuyun ve indirdiğiniz `.conf` dosyasını seçin. Başka birinin dosyasını kullanmayın. Özel anahtarı içeren bu dosyayı paylaşmayın.
+4. Uygulamayı tamamen kapatıp tekrar açın. Tarayıcı kullanıyorsanız [ifconfig.co](https://ifconfig.co/) üzerinde görünen ülkeyi kontrol edin. Profili değiştirmek veya kaldırmak için **Normal → Kaydet** seçin.
+
+![Brave için Hızlı mod ve profil seçimi](hizli.png)
+
+**Neler değişir?** Windows x64’te WinDivert genel internet TCP ve UDP trafiğini süzer. Seçili uygulamanın tanınan bağlantıları WireGuard üzerinden gider. Sunucu yanıt vermezse bu paketler doğrudan gönderilmez. Hizmet ve sürücü çalışmalıdır. Uygulama açılmadan önce otomatik yönlendirmenin çalıştığını kontrol edin. Kaydedilen profil başarılı bağlantı anlamına gelmez.
+
+**Sınırlar** — Sistem DNS’i, yerel ağlar, diğer EXE’ler, parçalanmış paketler, bazı IPv6 başlıkları ve sahibi belirlenemeyen bağlantılar kapsam dışıdır. Hizmet kapalıyken IP adresiniz görünür. Sağlayıcı gerçek IP adresinizi bilir. Hız, gecikme ve anonimlik garanti edilmez.
+
+Tek sunuculu, sayısal IPv4 uç noktalı ve `AllowedIPs = 0.0.0.0/0` içeren profiller desteklenir. IPv6 için ayrıca IPv6 tünel adresi ve `::/0` gerekir. Yoksa tanınan genel IPv6 bağlantıları engellenir. Windows DNS ayarları, ağ geçidi ve bağdaştırıcılar değişmez. Profildeki DNS ve komutlar uygulanmaz. Aynı anda sekiz ayrı profil kullanılabilir. Windows yerel kopyayı şifreler. Otomatik yönlendirmeyi kapatmak içe aktarılan kopyaları siler.
+
 ### Ülke seçimi (beta)
 
 1. **Bağlantı** ekranında uygulamanın yanındaki **Yönet ve ülke seç** düğmesine basın. Gerekirse **Otomatik yönlendirmeyi aç** düğmesini kullanın.
-2. Listeden Hollanda, Almanya, Fransa, Birleşik Krallık, ABD veya İsviçre’yi seçin. **Kaydet**’e basın ve izin metnini okuyun.
+2. **Gizli** modunu seçin. Listeden Hollanda, Almanya, Fransa, Birleşik Krallık, ABD veya İsviçre’yi seçin. **Kaydet**’e basın ve izin metnini okuyun.
 3. Onaylarsanız ilk kullanımda Tor Project’in yaklaşık 24 MB’lık paketi indirilir. Uygulamayı tamamen kapatıp kendi simgesinden açın. İlk bağlantı zaman alabilir.
-4. Kapatmak için **Kapalı · Kendi IP adresim** seçeneğini kaydedip uygulamayı yeniden açın. **Her açılışta yönlendir** anahtarını kapatırsanız tüm ülke seçimleri kaldırılır.
+4. Kapatmak için **Normal** seçeneğini kaydedip uygulamayı yeniden açın. **Her açılışta yönlendir** anahtarını kapatırsanız tüm ülke seçimleri kaldırılır.
 
 ![Tek uygulama ekranında Brave için Hollanda seçimi](ulke.png)
 

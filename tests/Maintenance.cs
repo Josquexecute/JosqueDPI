@@ -72,8 +72,71 @@ internal static class Maintenance
         catch (Exception e) { Check(e.Message.Contains(reason), reason + ": " + e.Message); return; }
         throw new Exception("Accepted " + reason);
     }
+    static void FastMode()
+    {
+        var rules = AppRules.ForUser(new[] { @"C:\Test\Brave.exe", @"C:\Test\App.exe" });
+        rules.SetCountry(@"C:\Test\App.exe", AppRules.Fast);
+        var parsed = AppRules.Parse(rules.ToBytes());
+        Check(!parsed.HasTor && !parsed.NeedsConsent(null) && parsed.FastApps.Single() == AppRules.Key(@"C:\Test\App.exe"), "independent Fast profile");
+        try { FastStore.Import(null, parsed, null); throw new Exception("Missing profile accepted"); }
+        catch (InvalidDataException) { Check(true, "separate WireGuard consent"); }
+        rules.SetCountry(@"C:\Test\Brave.exe", 1);
+        Check(rules.HasTor && rules.NeedsConsent(parsed) && rules.FastApps.SequenceEqual(parsed.FastApps), "mixed modes");
+        byte[] random = new byte[64];
+        using (var rng = System.Security.Cryptography.RandomNumberGenerator.Create()) rng.GetBytes(random);
+        string config = "[Interface]\nPrivateKey = " + Convert.ToBase64String(random, 0, 32) +
+            "\nAddress = 10.2.0.2/32\nDNS = 10.2.0.1\n[Peer]\nPublicKey = " + Convert.ToBase64String(random, 32, 32) +
+            "\nAllowedIPs = 0.0.0.0/0, ::/0\nEndpoint = 1.1.1.1:51820\n";
+        var profile = FastProfile.Parse(Encoding.UTF8.GetBytes(config));
+        var token = FastStore.Stage(Encoding.UTF8.GetBytes(config));
+        try { Check(token.Length == 32 && token.All(Uri.IsHexDigit), "only an opaque identifier is sent to management"); }
+        finally { FastStore.Clear(token); }
+        Check(profile.V6 == null && !Encoding.ASCII.GetString(profile.Config).Contains("10.2.0.1"), "ignore provider DNS");
+        foreach (string invalid in new[] { config + "PostUp = nope", config + "[Peer]", config + "Endpoint = 1.1.1.1:1",
+            config.Replace("1.1.1.1:", "127.0.0.1:"), config.Replace("0.0.0.0/0","10.0.0.0/8"), config.Replace("PrivateKey", "Other") })
+        {
+            try { FastProfile.Parse(Encoding.UTF8.GetBytes(invalid)); throw new Exception("Unsafe configuration accepted"); }
+            catch (InvalidDataException e) { Check(!e.Message.Contains(Convert.ToBase64String(random,0,32)), "safe profile rejection"); }
+        }
+        var peers = new[] { new FastFlows.Peer(profile.V4, null, 1380), new FastFlows.Peer(profile.V4, null, 1380) };
+        var flows = new FastFlows(peers, (src,dst,udp) => src.Port == 4000 ? 0 : FastFlows.Direct);
+        byte[] meta = new byte[80];
+        meta[16] = 4;
+        byte[] req = { 69,0,0,28,0,0,0,0,64,17,0,0,192,168,0,3,8,8,8,8,15,160,0,53,0,8,0,0 };
+        byte[] other = (byte[])req.Clone();
+        other[21]++;
+        Check(flows.Outbound(other, other.Length, meta) == FastFlows.Direct && other[12] == 192, "unselected UDP stays direct");
+        Check(flows.Outbound(req, req.Length, meta) == 0 && req.Skip(12).Take(4).SequenceEqual(profile.V4), "UDP translated");
+        byte[] reply = { 69,0,0,28,0,0,0,0,64,17,0,0,8,8,8,8,10,2,0,2,0,53,15,160,0,8,0,0 };
+        Check(!flows.Inbound(1, reply, reply.Length, meta), "wrong exit rejected");
+        reply[15]++;
+        Check(!flows.Inbound(0, reply, reply.Length, meta), "unsolicited return rejected");
+        reply[15]--;
+        Check(flows.Inbound(0, reply, reply.Length, meta) && reply[16] == 192 && reply[19] == 3 && meta[16] == 4, "UDP return");
+        byte[] syn = { 69,0,0,44,0,0,0,0,64,6,0,0,192,168,0,3,8,8,8,8,15,160,1,187,0,0,0,0,0,0,0,0,96,2,0,0,0,0,0,0,2,4,5,180 };
+        Check(flows.Outbound(syn, syn.Length, meta) == 0 && RouteTable.ReadPort(syn,42) == 1340, "TCP MSS");
+        var v6 = new byte[48];
+        v6[0]=96; v6[5]=8; v6[6]=17; v6[8]=32; v6[24]=38; v6[40]=15; v6[41]=160; v6[43]=53; v6[45]=8;
+        Check(flows.Outbound(v6,v6.Length,meta) == FastFlows.Drop, "unsupported IPv6 blocked");
+        var noPeer = new FastFlows(peers, (src, dst, udp) => FastFlows.Drop);
+        Check(noPeer.Outbound(other, other.Length, meta) == FastFlows.Drop, "never fall back to direct on unavailable tunnel");
+        var folder = Path.Combine(Path.GetTempPath(), "Josque-check-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        string exe = Path.Combine(folder, "JosqueTunnel.exe");
+        try
+        {
+            File.WriteAllBytes(exe, Locale.Resource("JosqueTunnel.exe"));
+            string ipc = Encoding.ASCII.GetString(profile.Config).Replace("1.1.1.1:51820", "127.0.0.1:51820").Replace("interval=25","interval=0");
+            using (var t = new PacketRouter.Tunnel(exe, Encoding.ASCII.GetBytes(ipc), (data,n) => {}))
+                Check(!t.Failed, "WireGuard pipe startup");
+            Check(!Directory.EnumerateFiles(folder).Any(file => file != exe), "no plaintext profiles");
+        }
+        finally { if (File.Exists(exe)) File.Delete(exe); Directory.Delete(folder); }
+    }
+
     static void Run()
     {
+        FastMode();
         var entries = AppRules.ForUser(new[] { @"C:\Test\Brave.exe", @"C:\Test\Other.exe" });
         var old = entries.ToBytes();
         Check(!Encoding.UTF8.GetString(old).Contains("Countries") && entries.Country(@"C:\Test\Other.exe")==0,
@@ -223,9 +286,33 @@ internal static class Maintenance
         Console.WriteLine("PASS  In-use update, backup integrity, rollback, uninstall recovery and paused installation");
     }
 
-    [STAThread]
-    public static int Main()
+    // Test-only input from Go's ephemeral loopback peer. Never load user profiles here.
+    static void Loopback()
     {
+        string config = Console.ReadLine();
+        var peer = FastProfile.Parse(Convert.FromBase64String(config));
+        int port = Int32.Parse(Console.ReadLine());
+        var ipc = Encoding.ASCII.GetString(peer.Config).Replace("1.1.1.1:51820", "127.0.0.1:" + port);
+        byte[] req = { 69,0,0,28,0,0,0,0,64,17,0,0,192,168,0,3,8,8,8,8,15,160,0,53,0,8,0,0 };
+        var routes = new FastFlows(new[] { new FastFlows.Peer(peer.V4, null, 1380) }, (src,dst,udp) => 0);
+        string exe = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "JosqueTunnel.exe");
+        Check(File.ReadAllBytes(exe).SequenceEqual(Locale.Resource("JosqueTunnel.exe")), "embedded helper");
+        var meta = new byte[80];
+        using (var done = new System.Threading.ManualResetEvent(false))
+        using (var child = new PacketRouter.Tunnel(exe, Encoding.ASCII.GetBytes(ipc), (p,n) => {
+            if (routes.Inbound(0,p,n,new byte[80]) && p[16] == 192 && p[19] == 3 && p[20] == 0 && p[21] == 53)
+                done.Set();
+        }))
+        {
+            Check(routes.Outbound(req,req.Length,meta) == 0 && child.Send(req,req.Length), "local send");
+            Check(done.WaitOne(8000), "local return");
+        }
+    }
+
+    [STAThread]
+    public static int Main(string[] args)
+    {
+        if (args.Length == 1 && args[0] == "--loopback") { Loopback(); return 0; }
         try { Run(); Console.WriteLine("PASS  " + total + " maintenance checks (isolated Windows state)"); return 0; }
         catch (Exception ex) { Console.Error.WriteLine(ex); return 1; }
     }

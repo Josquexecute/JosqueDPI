@@ -150,16 +150,17 @@ internal sealed class Setup
         Locale.English = args[1] == "en";
         if (args[3] == "AutoApps")
         {
-            if (!Installed || (args.Length != 9 && args.Length != 10) || args[4] != "-Expected" || args[6] != "-Applications" || args[8] != "-AcceptDriver" ||
+            if (!Installed || args.Length < 9 || args.Length > 11 || args[4] != "-Expected" || args[6] != "-Applications" || args[8] != "-AcceptDriver" ||
                 !new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator)) return 2;
             var next = args[7] == "off" ? null : AppRules.Parse(Convert.FromBase64String(args[7]));
             if (args.Length == 10 && args[9] != "-AcceptTor") return 2;
+            if (args.Length == 11 && args[9] != "-AcceptFast") return 2;
             if (next != null && next.Countries != null && args.Length != 10)
             {
                 var saved = AppRules.Read();
                 if (next.NeedsConsent(saved)) return 2;
             }
-            Deployment.Exclusive(() => AppServices.ChangeRules(args[5], next));
+            Deployment.Exclusive(() => AppServices.ChangeRules(args[5], next, args.Length == 11 ? args[10] : null));
             return 0;
         }
         Change change;

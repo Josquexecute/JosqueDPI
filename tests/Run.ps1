@@ -85,7 +85,7 @@ $setup=$assembly.GetType('Setup',$true).GetConstructors($flags)[0].Invoke(@($fal
 $win=$setup.GetType().GetField('Window',$flags).GetValue($setup)
 $ui=@{}
 foreach($name in 'Agree','InstallNow','SetupHosts','SetupAuto','SetupAdvanced','TermsText') { $ui[$name]=$win.FindName($name) }
-Assert-True ($ui.TermsText.Text.Contains('Sürüm 2') -and -not $ui.SetupAdvanced.IsExpanded) 'Yerleşik sözleşme ve sade kurulum'
+Assert-True ($ui.TermsText.Text.Contains('Sürüm 3.0') -and $ui.TermsText.Text.Contains('WireGuard') -and -not $ui.SetupAdvanced.IsExpanded) 'Yerleşik sözleşme ve sade kurulum'
 Assert-True (-not $ui.Agree.IsChecked -and -not $ui.InstallNow.IsEnabled -and -not $ui.SetupHosts.IsChecked) 'Kurulum onayı'
 Assert-True ($ui.SetupAuto.IsChecked -and $ui.SetupAuto.Content -match 'Discord' -and $ui.SetupAuto.Content -notmatch 'Roblox') 'İlk kurulum seçeneği'
 $ui.Agree.IsChecked = $true

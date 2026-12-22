@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <strong>2.2.0</strong> · Windows 10 (1809+) ve 11 · Türkçe &amp; English<br>
+  <strong>3.0.0</strong> · Windows 10 (1809+) ve 11 · Türkçe &amp; English<br>
   <a href="docs/english.md">English guide</a> · <a href="docs/kullanim.md">Kullanım kılavuzu</a> · <a href="docs/testler.md">Testler</a>
 </p>
 
@@ -40,13 +40,19 @@ Kurucu projenin kendi sertifikasıyla imzalıdır. Windows **Bilinmeyen Yayımc�
   <img src="docs/brave.png" width="690" alt="Bağlantı ekranında kayıtlı Brave ve Her açılışta yönlendir anahtarı.">
 </p>
 
-**Otomatik mod** Windows x64’te [WinDivert 2.2.2-A](https://github.com/basil00/WinDivert/releases/tag/v2.2.2) ve iki yardımcı hizmet kullanır. Yönetici izni gerekir. Yalnızca seçtiğiniz EXE’lerin yeni HTTPS bağlantıları hedeflenir. Varsayılan ayarla IP adresiniz aynı kalır.
+**Otomatik mod** Windows x64’te [WinDivert 2.2.2-A](https://github.com/basil00/WinDivert/releases/tag/v2.2.2) ve iki yardımcı hizmet kullanır. Yönetici izni gerekir.
 
-## Ülke seçmek isterseniz
+## Uygulama için bağlantı modu seçin
 
-**Bağlantı → Yönet ve ülke seç → Hollanda → Kaydet**. Onay verdikten sonra uygulamayı tamamen kapatıp tekrar açın. Eski ayara dönmek için **Kapalı · Kendi IP adresim** seçeneğini kaydedin.
+**Bağlantı → Yönet ve ülke seç** düğmesine basın. Modu değiştirdikten sonra uygulamayı tamamen kapatıp kendi simgesinden açın.
 
-Bu ücretsiz **beta** özelliği ayrı onayla [Tor](https://www.torproject.org/) kullanır. Yalnızca desteklenen HTTPS bağlantılarını kapsar. UDP, sesli sohbet ve oyun trafiği normal IP adresinizi kullanabilir. Hız ve ülke garantisi yoktur. [Kapsam ve test durumu](docs/kullanim.md#ülke-seçimi-beta)
+| Mod | Nasıl kullanılır? |
+| --- | --- |
+| **Normal** | Kendi IP adresinizle devam etmek için **Kaydet**’e basın. |
+| **Hızlı** · Beta | **Ücretsiz profil al** ile kılavuzu açın. WireGuard sunucunuzun `.conf` dosyasını **Profil seç** ile ekleyin. |
+| **Gizli** · Beta | Örneğin **Hollanda → Kaydet** ile uygun yeni HTTPS bağlantılarını ücretsiz Tor ağına gönderin. |
+
+Hızlı mod tanınan TCP ve UDP bağlantılarını kapsar. Yerel testten geçti. Gerçek VPN sunucusunda hız ve ping henüz ölçülmedi. Sistem DNS’i ve bazı bağlantılar normal IP adresinizi kullanabilir. [Kapsam ve sınırlar](docs/kullanim.md#hızlı-mod-beta)
 
 ## Bağlantıyı karşılaştırmak için
 
@@ -68,5 +74,5 @@ Bir adresi tüm programlarda kullanmak için **Adres seç**, **Site ekle** veya 
 </p>
 
 <p align="center">
-  <a href="https://github.com/yigitislamoglu/EMYDPI/commit/85c8dd990fb6c518473856e6caf8ec7a06c1cac7">EMYDPI</a> temel alınarak C# ve PowerShell ile geliştirildi.
+  <a href="https://github.com/yigitislamoglu/EMYDPI/commit/85c8dd990fb6c518473856e6caf8ec7a06c1cac7">EMYDPI</a> temel alınarak C#, PowerShell ve Go ile geliştirildi.
 </p>

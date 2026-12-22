@@ -30,7 +30,8 @@ sealed partial class Dashboard
         [ScriptIgnore]
         public string LaunchHint { get { return Automatic ?
             Country == 0 ? Locale.Pick("Kendi simgesinden açabilirsiniz", "Open it normally from its icon") :
-            Locale.Pick("Seçilen ülke · ", "Selected country · ") + CountryNames[Country] :
+            Country == AppRules.Fast ? Locale.Pick("Hızlı · WireGuard profili", "Fast · WireGuard profile") :
+            Locale.Pick("Gizli · ", "Private · ") + CountryNames[Country] :
             Locale.Pick("Yalnızca Başlat ile", "Only when you select Start"); } }
         public bool Chromium { get; set; }
     }
@@ -43,11 +44,14 @@ sealed partial class Dashboard
     void InitializeApps()
     {
         ui.CountryList.ItemsSource = CountryNames;
-        ui.EnableForCountry.Click += async delegate { await ToggleAutomatic(true); };
-        ui.CountryList.SelectionChanged += delegate {
-            ui.ApplyCountry.IsEnabled = CurrentApp != null && ui.CountryList.SelectedIndex >= 0 &&
-                ui.CountryList.SelectedIndex != CurrentApp.Country;
+        ui.ModeList.ItemsSource = Locale.English ? new[] { "Normal", "Fast", "Private" } : new[] { "Normal", "Hızlı", "Gizli" };
+        ui.GetProfile.Click += delegate {
+            try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("https://protonvpn.com/support/wireguard-configurations") { UseShellExecute = true }); }
+            catch (Exception e) { Problem(e.Message); }
         };
+        ui.EnableForCountry.Click += async delegate { await ToggleAutomatic(true); };
+        ui.ModeList.SelectionChanged += delegate { UpdateMode(); };
+        ui.CountryList.SelectionChanged += delegate { UpdateMode(); };
         ui.ApplyCountry.Click += async delegate { await SaveCountry(); };
         window.AllowDrop = true;
         window.PreviewDragOver += delegate(object sender, DragEventArgs e) {
@@ -109,6 +113,9 @@ sealed partial class Dashboard
         };
         ui.ForgetApp.Click += async delegate {
             if (CurrentApp == null) return;
+            if (CurrentApp.Country == AppRules.Fast && !confirm(Locale.Pick(
+                "Bu uygulama ve JosqueDPI’daki WireGuard profil kopyası kaldırılsın mı?",
+                "Remove this app and its imported WireGuard profile from JosqueDPI?"))) return;
             try
             {
                 if (!await SaveSelection(apps.Where(a => a != CurrentApp).ToArray(), null)) return;

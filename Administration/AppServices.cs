@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Management;
 using System.Net;
 using System.Net.Sockets;
@@ -120,23 +121,25 @@ internal static class AppServices
             return;
         }
         DivertDriver.Prepare();
-        if (rules.Countries != null) TorBundle.Prepare();
+        if (rules.HasTor) TorBundle.Prepare();
+        FastStore.Prepare(rules);
         Register(Worker);
         Register(Router);
         AppRules.Write(rules);
         Auto(true);
+        Applied(null);
         using (var ctl = new ServiceController(Router))
         {
             if (ctl.Status == ServiceControllerStatus.Running) ctl.ExecuteCommand(Reload);
             else ctl.Start();
             ctl.WaitForStatus(ServiceControllerStatus.Running, TimeSpan.FromSeconds(18));
         }
-        if (!SpinWait.SpinUntil(() => Ready(rules), TimeSpan.FromSeconds(4)))
+        if (!SpinWait.SpinUntil(() => Ready(rules), TimeSpan.FromSeconds(rules.FastApps.Length == 0 ? 4 : 15)))
             throw new IOException("Uygulama yönlendirmesi hazır değil.");
         using (var ctl = new ServiceController(Worker)) ctl.ExecuteCommand(Reload);
     }
 
-    internal static void ChangeRules(string expected, AppRules next)
+    internal static void ChangeRules(string expected, AppRules next, string import = null)
     {
         InstallFiles.RequireProtected(WindowsHost.DirectoryPath);
         InstallFiles.RequireProtected(WindowsHost.Data);
@@ -147,13 +150,18 @@ internal static class AppServices
             throw new InvalidOperationException("Ayarlar değişti. Paneli yeniden açın.");
         if (saved != null && next != null && saved.Account != next.Account)
             throw new InvalidOperationException("Otomatik yönlendirme başka bir kullanıcıya ait.");
-        try { Activate(next); }
+        try
+        {
+            FastStore.Import(saved, next, import);
+            Activate(next);
+        }
         catch (Exception error)
         {
-            try { Activate(saved); }
+            try { Activate(saved); FastStore.Retain(saved); }
             catch (Exception recovery) { throw new IOException(error.Message + " " + recovery.Message, error); }
             throw;
         }
+        FastStore.Retain(next);
     }
 
     internal static void Restore(AppRules rules) { Activate(rules); }
@@ -217,6 +225,8 @@ internal sealed class RouteService : ServiceBase
     readonly object gate = new object();
     volatile AppRules rules;
     PacketRouter router;
+    PacketRouter.FastRouter fast;
+    bool fastFault;
     RouteTable table;
     Timer health;
 
@@ -224,8 +234,17 @@ internal sealed class RouteService : ServiceBase
 
     void LoadRules()
     {
-        rules = AppRules.Read();
-        if (rules == null || rules.Entries.Length == 0) throw new InvalidDataException();
+        var next = AppRules.Read();
+        if (next == null || next.Entries.Length == 0) throw new InvalidDataException();
+        bool same = rules != null && rules.Account == next.Account && next.FastApps.SequenceEqual(rules.FastApps);
+        if (!same || (fast != null && fast.Failed))
+        {
+            var replacement = next.FastApps.Length == 0 ? null : new PacketRouter.FastRouter(next);
+            if (fast != null) fast.Dispose();
+            fast = replacement;
+        }
+        rules = next;
+        fastFault = false;
     }
 
     protected override void OnStart(string[] args)
@@ -234,6 +253,7 @@ internal sealed class RouteService : ServiceBase
         {
             try
             {
+                DivertDriver.Load();
                 LoadRules();
                 table = new RouteTable();
                 int port = AppServices.StartWeb(table.Name);
@@ -250,7 +270,14 @@ internal sealed class RouteService : ServiceBase
         lock (gate)
         {
             if (router == null) return;
-            try { if (!router.Failed && AppServices.WebRunning) return; }
+            try
+            {
+                if (!router.Failed && AppServices.WebRunning)
+                {
+                    if (!fastFault && fast != null && fast.Failed) { AppServices.Applied(null); fastFault = true; }
+                    return;
+                }
+            }
             catch (Exception) { }
             // Closing the handle restores normal network access. SCM can then restart the pair.
             try { Shutdown(); } finally { Environment.Exit(1); }
@@ -263,8 +290,8 @@ internal sealed class RouteService : ServiceBase
         lock (gate)
         {
             if (router == null) return;
-            LoadRules();
-            AppServices.Applied(rules);
+            try { LoadRules(); AppServices.Applied(rules); }
+            catch (Exception) { AppServices.Applied(null); }
         }
     }
 
@@ -273,6 +300,7 @@ internal sealed class RouteService : ServiceBase
         if (health != null) health.Dispose();
         try
         {
+            if (fast != null) { fast.Dispose(); fast = null; }
             if (router == null) return;
             router.Dispose();
             DivertDriver.StopIfIdle();

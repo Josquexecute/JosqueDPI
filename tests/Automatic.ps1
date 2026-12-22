@@ -27,6 +27,7 @@ try {
     $rules=$assembly.GetType('AppRules',$true).GetMethod('ForUser',$flags).Invoke($null,(,[string[]]@($selected)))
     $match=$rules.GetType().GetMethod('Route',$flags).CreateDelegate([Func[int,int]],$rules)
     $type=$assembly.GetType('PacketRouter',$true)
+    $assembly.GetType('DivertDriver',$true).GetMethod('Load',$flags).Invoke($null,@())
     $router=$type.GetConstructors($flags)[0].Invoke(@($table,[int]$port,$match))
     $counter=$type.GetField('Connections',$flags)
     foreach($family in '-4','-6') {

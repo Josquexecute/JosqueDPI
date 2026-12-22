@@ -1,5 +1,5 @@
 JosqueDPI • Terms of use and permissions
-Version 2.2 • 22 December 2026
+Version 3.0 • 22 December 2026
 
 1. Your choice
 JosqueDPI is a local connection tool for internet addresses you choose. Use it only on computers and networks you are authorized to manage, in accordance with applicable rules. Installation requires acceptance. Consent covers the operations below for this version. It does not authorize remote access for other purposes, collection of your files or unrestricted access.
@@ -29,6 +29,13 @@ Stop controls computer-wide site rules only. Turn off Route apps automatically t
 Country selection is off by default and requires consent per app. On approval, the Windows x64 Tor Project package (16.0.4, about 24 MB) is downloaded from dist.torproject.org. The archive and required files are verified using SHA-256 and installed under ProgramData. Your choice is stored alongside the app path hash. JosqueDPIWeb runs Tor under Local Service. Tor may store network state in this account’s local app data. The Tor Project distributes Tor under its own license terms (torproject.org).
 
 Only supported new HTTPS connections from the chosen executable request a Tor exit. Your ISP may see Tor use. Destinations may see a Tor IP. Exit relays may see your destination. TLS encryption remains intact. DNS, UDP, WebRTC, other ports, separate executables and traffic that cannot be captured may use your usual connection and expose your IP. This feature does not guarantee anonymity, speed, location or access. If an exit fails, the intercepted request is closed. Save Off and restart the app to resume local routing.
+
+5.2. Fast mode (optional, experimental)
+Your WireGuard provider determines the exit location. A free account may be required. JosqueDPI makes no purchases and creates no account on your behalf. Choose only your own .conf from a trusted provider. The provider can see your real IP address, destinations and unencrypted traffic.
+
+Windows DPAPI protects the imported profile and private key. The temporary user copy is removed after import. The service copy is kept under ProgramData in a folder restricted to administrators and SYSTEM. The original file is unchanged. Changing mode, removing the app from the list or disabling automatic routing removes the imported copy.
+
+While Fast mode is configured, WinDivert filters public internet TCP and UDP traffic across Windows. JosqueDPIApps runs the bundled wireguard-go component JosqueTunnel.exe as SYSTEM. Recognized app connections use the tunnel. If the exit stops responding, those packets are not sent directly. System DNS and Windows routes remain unchanged. LAN, VPN addresses, system DNS, other processes, unidentified traffic and some packet types are excluded. Protection ends if the driver or service stops. Anonymity, speed, country and availability are not guaranteed. Quit and reopen the app after changing modes.
 
 6. Data and connections
 Compare connections checks selected site targets through JosqueDPI and directly. Direct requests reveal your usual exit address to these servers. With Discord enabled, connection checks also read two update lists without installing Discord updates.

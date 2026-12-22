@@ -31,6 +31,8 @@ Bağlantıları karşılaştır	Compare connections
 Yönet ve ülke seç	Manage and choose country
 IP ve ülke seçimi	IP and country
 Çıkış ülkesi	Exit country
+Bağlantı modu	Connection mode
+Ücretsiz profil al	Get free profile
 Geri dönmeden önce uygulamaların ülke seçimini kapatın.	Turn off country selection for all apps before rolling back.
 Tor dosyası doğrulanamadı.	Couldn't verify the Tor file.
 Tor paketi açılamadı.	Couldn't unpack Tor.

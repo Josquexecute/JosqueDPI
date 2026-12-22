@@ -5,7 +5,7 @@ using System.Net;
 using System.Runtime.InteropServices;
 using System.Threading;
 
-internal sealed class PacketRouter : IDisposable
+internal sealed partial class PacketRouter : IDisposable
 {
     const string Dll = "WinDivert.dll";
     [DllImport(Dll, SetLastError = true, CharSet = CharSet.Ansi, ExactSpelling = true)]
@@ -52,6 +52,12 @@ internal sealed class PacketRouter : IDisposable
         finally { WinDivertClose(h); }
     }
 
+    const string Internet = "((ip and (ip.SrcAddr < 100.64.0.0 or ip.SrcAddr > 100.127.255.255) and " +
+        "ip.DstAddr >= 1.0.0.0 and ip.DstAddr < 224.0.0.0 and (ip.DstAddr < 10.0.0.0 or ip.DstAddr >= 11.0.0.0) and " +
+        "(ip.DstAddr < 100.64.0.0 or ip.DstAddr >= 100.128.0.0) and (ip.DstAddr < 172.16.0.0 or ip.DstAddr >= 172.32.0.0) and " +
+        "(ip.DstAddr < 192.168.0.0 or ip.DstAddr >= 192.169.0.0)) or " +
+        "(ipv6 and ipv6.DstAddr >= 2000:: and ipv6.DstAddr < 4000:: and ipv6.SrcAddr < fc00::))";
+
     internal PacketRouter(RouteTable table, int listener, Func<int, int> match)
     {
         routes = table;
@@ -71,12 +77,7 @@ internal sealed class PacketRouter : IDisposable
             "(loopback and tcp and (tcp.SrcPort == " + port + " or (tcp.DstPort == " + port + " and tcp.Syn and !tcp.Ack))) or " +
             "(!loopback and ((tcp and tcp.DstPort == 443) or " +
             "(udp and udp.DstPort == 443 and udp.PayloadLength >= 1200 and udp.Payload[0] >= 192)) and " +
-            "((ip and (ip.SrcAddr < 100.64.0.0 or ip.SrcAddr > 100.127.255.255) and " +
-            "ip.DstAddr >= 1.0.0.0 and ip.DstAddr < 224.0.0.0 and (ip.DstAddr < 10.0.0.0 or ip.DstAddr >= 11.0.0.0) and " +
-            "(ip.DstAddr < 100.64.0.0 or ip.DstAddr >= 100.128.0.0) and (ip.DstAddr < 172.16.0.0 or ip.DstAddr >= 172.32.0.0) and " +
-            "(ip.DstAddr < 192.168.0.0 or ip.DstAddr >= 192.169.0.0)) or " +
-            "(ipv6 and ipv6.DstAddr >= 2000:: and ipv6.DstAddr < 4000:: and ipv6.SrcAddr < fc00::))))";
-        DivertDriver.Load();
+            Internet + "))";
         device = WinDivertOpen(filter, 0, 40, 0);
         if (device == new IntPtr(-1)) throw new Win32Exception(Marshal.GetLastWin32Error());
         thread = new Thread(Receive) { IsBackground = true, Name = "JosqueDPI HTTPS" };

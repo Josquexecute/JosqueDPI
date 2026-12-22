@@ -1,13 +1,13 @@
-# JosqueDPI 2.2 doğrulama ve uyumluluk
+# JosqueDPI 3.0 doğrulama ve uyumluluk
 
 [İndirme sayfası](../README.md) · [Kullanım kılavuzu](kullanim.md) · [English](english.md)
 
 ## İndirilen dosyayı kontrol etme
 
-2.2.0 kurucusunun adı `JosqueDPI-Setup.exe`. Dosyanın SHA-256 özeti aşağıdadır.
+3.0.0 kurucusunun adı `JosqueDPI-Setup.exe`. Dosyanın SHA-256 özeti aşağıdadır.
 
 ```text
-9639241253AFAE54933C06643BBD6AFDAB6B482C9BE6BD9900CF7CF35FCF8346
+A23EE034AD4603888AA270D9D982204F7D50DDA9A24C4A0B666715EE90DBB299
 ```
 
 İndirdiğiniz klasörde PowerShell’i açıp şu komutu çalıştırabilirsiniz.
@@ -30,6 +30,9 @@ Paneldeki güncelleyici `main/windows/current.p7m` dosyasının CMS imzasını u
 
 | Kapsam | Gözlenen sonuç |
 | --- | --- |
+| 3.0.0 · Hızlı mod | Geçici anahtarlar ve yalnızca geri döngü adresiyle iki WireGuard ucu arasında şifreli istek ve yanıt doğrulandı. C# ile paketlenen Go bileşeni arasındaki aktarım da sınandı. |
+| 3.0.0 · Kapsam | WinDivert filtre ifadesi derlendi. Yapay paketlerle uygulama ayrımı, TCP, UDP, yabancı yanıtlar ve IPv6 desteği olmayan profil denetlendi. Canlı VPN hesabı, gerçek uygulama trafiği üzerinden Hızlı mod, ping ve hız ölçümü yapılmadı. |
+| 3.0.0 · Panel | Türkçe ve İngilizce mod seçimi, izni reddetme, mevcut Tor seçimini koruma ve Normal moda dönüş sınandı. |
 | 2.2.0 · Discord | Bağımsız motorda App ve Phoenix güncelleme listelerindeki sürüm ve HTTPS adresleri doğrulandı. Eksik alanlar, hata sayfası ve yanlış durum kodu reddedildi. |
 | 2.2.0 · Karşılaştırma | Discord ve Roblox birlikte açıkken dokuz hedef için doğrudan ve yönlendirilmiş sonuçlar ayrı ayrı üretildi. Yönlendirilmiş testlerin dokuzu da geçti. Sonuçlar operatöre ve zamana göre değişebilir. |
 | 2.2.0 · Ülke seçimi | Türkçe ve İngilizce arayüzde onay, iptal, uygulama seçimi, hata sonrasında önceki ayar ve kapatma sınandı. Yerel testte HTTPS isteği ve yanıtı seçili çıkışa aktarıldı. |
@@ -83,7 +86,7 @@ Oyun kapatıldıktan sonra aynı bilgisayarda otomatik mod etkinleştirildi. Bra
 
 ## Geliştirici denetimleri
 
-Windows PowerShell 5.1, Windows’un .NET Framework derleyicisi ve WPF kullanılır. Paket kurulumunda betik çalıştırılması gerekmez. Aşağıdaki komutlar kaynak klasöründe ayrı işlemler olarak çalıştırılır.
+Kaynak derlemesi için Windows PowerShell 5.1, Windows’un .NET Framework derleyicisi, WPF ve [Go](https://go.dev/dl/) x64 gerekir. Testlerde Go 1.27.5 kullanıldı. Go paketlerinin sürümleri `Fast/go.mod` ve özetleri `Fast/go.sum` içindedir. Hazır kurucu Go kurulumu gerektirmez. Komutları kaynak klasöründe ayrı işlemler olarak çalıştırın.
 
 ```powershell
 powershell.exe -NoProfile -File .\Build.ps1

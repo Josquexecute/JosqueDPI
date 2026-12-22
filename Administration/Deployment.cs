@@ -93,6 +93,8 @@ internal sealed class Deployment
         bool serviceTouched = false, created = false, settingsTouched = false, hostsTouched = false;
         bool filesTouched = false, registered = false, rulesTouched = false, pointerTouched = false;
         var automatic = changeFiles && host is WindowsHost ? AppRules.Read() : null;
+        if (rollback && automatic != null && automatic.FastApps.Length != 0 && new Version(InstallFiles.VersionIn(restore)) < new Version(3, 0, 0))
+            throw new InvalidOperationException(Locale.Pick("Geri dönmeden önce Hızlı moddaki uygulamaları Normal moda alın.", "Switch Fast apps to Normal before rolling back."));
         if (rollback && automatic != null && automatic.Countries != null && new Version(InstallFiles.VersionIn(restore)) < new Version(2, 2, 0))
             throw new InvalidOperationException("Geri dönmeden önce uygulamaların ülke seçimini kapatın.");
         bool automaticTouched = false;
@@ -156,6 +158,7 @@ internal sealed class Deployment
                     settingsTouched = true;
                     File.Move(files.SettingsFile, Path.Combine(copy, "settings.json"));
                     host.DeleteService();
+                    if (automatic != null) FastStore.Retain(null);
                 }
             }
         }

@@ -1,5 +1,11 @@
 # JosqueDPI geliştirme notları
 
+## 3.0.0
+
+- Normal, Hızlı ve Gizli modları uygulama başına seçilir. Eski ülke tercihleri Gizli modda korunur.
+- Hızlı mod için [wireguard-go](https://git.zx2c4.com/wireguard-go/) ve mevcut WinDivert kullanılır. Kullanıcının kendi profili gerekir. Ücretli hizmet veya paylaşılan anahtar eklenmedi.
+- İki yerel uç ve paketlenmiş bileşenle çift yönlü aktarım doğrulandı. Gerçek sağlayıcıyla hız, gecikme, bağlantı kopması ve sürücü üzerinden uygulama ayrımı henüz sınanmadı.
+
 ## 2.2.0
 
 - Discord’un App ve Phoenix güncelleme listeleri için gerçek yanıt doğrulaması eklendi.

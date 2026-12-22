@@ -1,5 +1,5 @@
 JosqueDPI • Kullanım koşulları ve izinler
-Sürüm 2.2 • 22 Aralık 2026
+Sürüm 3.0 • 22 Aralık 2026
 
 1. Kararınız
 JosqueDPI seçtiğiniz internet adreslerine erişim için yerel bir bağlantı aracıdır. Yalnız yönetmeye yetkili olduğunuz bilgisayar ve ağlarda, geçerli kurallara uygun olarak kullanın. Kabul etmezseniz kurulum başlamaz. Onay, bu sürümün aşağıda açıklanan işlemleri içindir. Başka amaçla uzaktan erişim, dosyalarınızın toplanması veya sınırsız yetki vermez.
@@ -29,6 +29,13 @@ Durdur yalnızca bilgisayar genelindeki adres kurallarını kapatır. Her açıl
 Bu seçenek varsayılan olarak kapalıdır. Her uygulama için ayrı onay verirsiniz. Onayla birlikte Tor Project’in Windows x64 paketi (16.0.4, yaklaşık 24 MB) dist.torproject.org üzerinden alınır. Arşiv ve gerekli dosyalar SHA-256 ile doğrulanır. ProgramData altında saklanır. Seçim, uygulama yolunun özetiyle birlikte kaydedilir. JosqueDPIWeb, Tor istemcisini Yerel Hizmet hesabıyla çalıştırır. Tor ağ durumunu bu hesabın yerel uygulama verilerinde tutabilir. Tor kendi lisans koşullarına tabidir (torproject.org).
 
 Sadece seçili EXE’nin desteklenen yeni HTTPS bağlantıları için Tor çıkışı istenir. İnternet sağlayıcınız Tor kullanıldığını görebilir. Hedefler Tor çıkış adresini görebilir. Tor çıkış noktası hedefi görebilir. TLS şifrelemesi korunur. DNS, UDP, WebRTC, diğer portlar, farklı EXE’ler ve yakalanamayan trafik normal bağlantınızı ve IP adresinizi kullanabilir. Bu özellik anonimlik sağlamaz. Ülke, hız ve erişim garanti edilmez. Seçili çıkış kurulamazsa yakalanan istek kesilir. Kapalı’yı kaydedip uygulamayı yeniden başlatarak yerel yönlendirmeye dönebilirsiniz.
+
+5.2. Hızlı mod (isteğe bağlı, deneysel)
+Ülkeyi WireGuard sağlayıcınızın sunucusu belirler. Ücretsiz bir hesap gerekebilir. JosqueDPI sizin adınıza hesap açmaz veya satın alma yapmaz. Yalnızca güvendiğiniz bir sağlayıcının size ait .conf dosyasını seçin. Sağlayıcı gerçek IP adresinizi, hedefleri ve şifrelenmemiş verileri görebilir.
+
+İçe aktarılan profil ve özel anahtar, Windows DPAPI ile korunur. Geçici kullanıcı kopyası işlem sonunda silinir. Kalıcı kopya ProgramData altında yalnızca yöneticilere ve SYSTEM hesabına açık klasörde saklanır. Orijinal dosyanız değişmez. Modu değiştirdiğinizde, uygulamayı listeden çıkardığınızda veya otomatik yönlendirmeyi kaldırdığınızda içe aktarılan kopya silinir.
+
+WinDivert bu mod açıkken bilgisayardaki genel internet TCP ve UDP paketlerini süzer. JosqueDPIApps, pakete dahil wireguard-go tabanlı JosqueTunnel.exe bileşenini SYSTEM olarak çalıştırır. Tanınan uygulama bağlantıları tünelden geçer. Çıkış yanıt vermezse bu paketler doğrudan gönderilmez. Windows DNS ve yönlendirme tablosu değiştirilmez. Yerel ağ, VPN adresleri, sistem DNS’i, ayrı programlar, tanınamayan bağlantılar ve bazı paket türleri kapsam dışındadır. Hizmet veya sürücü durursa koruma da durur. Tam anonimlik, hız, ülke veya kesintisiz çalışma garantisi yoktur. Mod değiştirince uygulamayı tamamen kapatıp açın.
 
 6. Veriler ve bağlantı
 Bağlantıları karşılaştır komutu, seçili site hedeflerini hem JosqueDPI üzerinden hem doğrudan dener. Doğrudan isteklerde hedef sunucular normal çıkış adresinizi görür. Discord etkinse bağlantı testi iki güncelleme listesini de okur. Bu işlem Discord güncellemesi yüklemez.

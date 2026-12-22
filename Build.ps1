@@ -26,11 +26,20 @@ foreach ($node in $markup.SelectNodes('//*[@Name]')) {
 $wpf = Join-Path ([Runtime.InteropServices.RuntimeEnvironment]::GetRuntimeDirectory()) 'WPF'
 $refs = 'PresentationFramework','WindowsBase','PresentationCore' | ForEach-Object { "/reference:$wpf\$_.dll" }
 $refs += '/reference:System.IO.Compression.dll'
+$helper = Join-Path $outDir 'JosqueTunnel.exe'
+Push-Location (Join-Path $PSScriptRoot 'Fast')
+try {
+    $go = Join-Path $PSScriptRoot '.local\go\bin\go.exe'
+    if (!(Test-Path -LiteralPath $go)) { $go = (Get-Command go.exe -ErrorAction Stop).Source }
+    & $go build -mod=readonly -trimpath -buildvcs=false -ldflags '-s -w' -o $helper .
+    if ($LASTEXITCODE) { throw 'WireGuard bileşeni derlenemedi.' }
+} finally { Pop-Location }
 $sourceDirs = 'Engine','Desktop','Administration' | ForEach-Object { Join-Path $PSScriptRoot $_ }
 $resources = 'Dashboard.xaml','English.tsv','KULLANIM-KOSULLARI.txt','TERMS.en.txt','LICENSE','windows\publisher.cer' | ForEach-Object {
     "/resource:$(Join-Path $PSScriptRoot $_),$([IO.Path]::GetFileName($_))"
 }
 $src = @(Get-ChildItem -LiteralPath $sourceDirs -Filter '*.cs' -File | Sort-Object Name | ForEach-Object FullName)
+$resources += "/resource:$helper,JosqueTunnel.exe"
 $src += Join-Path $PSScriptRoot 'Program.cs'
 $target = @('/target:winexe')
 if ($MaintenanceTests) {
@@ -44,6 +53,13 @@ Write-Host "Derlendi  $exe"
 if ($MaintenanceTests) {
     & $exe
     if ($LASTEXITCODE -ne 0) { throw 'Bakım testleri başarısız.' }
+    $prior = $env:JOSQUE_BRIDGE_TEST
+    Push-Location (Join-Path $PSScriptRoot 'Fast')
+    try {
+        $env:JOSQUE_BRIDGE_TEST = '1'
+        & $go test -mod=readonly -count=1 -timeout 30s .
+        if ($LASTEXITCODE) { throw 'Yerel WireGuard testi başarısız.' }
+    } finally { $env:JOSQUE_BRIDGE_TEST = $prior; Pop-Location }
 } else {
     [IO.File]::Copy($exe, (Join-Path $outDir 'JosqueDPI-Setup.exe'), $true)
 }

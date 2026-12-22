@@ -67,14 +67,14 @@ internal sealed class RouteTable : IDisposable
     readonly Dictionary<int, List<Entry>> forward = new Dictionary<int, List<Entry>>();
     int next = 1024, lastSweep = Environment.TickCount;
 
-    static bool Same(byte[] stored, byte[] packet, int offset, int size)
+    internal static bool Same(byte[] stored, byte[] packet, int offset, int size)
     {
         if (stored.Length != size) return false;
         for (int i = 0; i < size; i++) if (stored[i] != packet[i + offset]) return false;
         return true;
     }
 
-    static byte[] Copy(byte[] packet, int offset, int count)
+    internal static byte[] Copy(byte[] packet, int offset, int count)
     {
         var copy = new byte[count];
         Buffer.BlockCopy(packet, offset, copy, 0, count);
