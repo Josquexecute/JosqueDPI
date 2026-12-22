@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <strong>4.0.0</strong> · Windows 10 (1809+) ve 11 · Türkçe &amp; English<br>
+  <strong>4.0.1</strong> · Windows 10 (1809+) ve 11 · Türkçe &amp; English<br>
   <a href="docs/english.md">English guide</a> · <a href="docs/kullanim.md">Kullanım kılavuzu</a> · <a href="docs/testler.md">Testler</a>
 </p>
 

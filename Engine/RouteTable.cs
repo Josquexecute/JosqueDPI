@@ -58,7 +58,7 @@ internal sealed class RouteTable : IDisposable
 
     sealed class Entry
     {
-        internal int Port, LocalPort, Last;
+        internal int Port, LocalPort, Last, Country;
         internal byte[] Source, Target, Interface;
         internal bool Closing;
     }
@@ -148,6 +148,7 @@ internal sealed class RouteTable : IDisposable
                 return selected(new IPEndPoint(new IPAddress(Copy(data, src, size)), sp),
                     new IPEndPoint(new IPAddress(Copy(data, dst, size)), dp), true) >= 0 ? Effect.Drop : Effect.Direct;
             }
+            if (syn) Expire(now);
             List<Entry> list;
             if (forward.TryGetValue(sp, out list))
             {
@@ -156,7 +157,6 @@ internal sealed class RouteTable : IDisposable
             }
             if (syn)
             {
-                Expire(now);
                 byte[] from = Copy(data, src, size), to = Copy(data, dst, size);
                 int country = selected(new IPEndPoint(new IPAddress(from), sp), new IPEndPoint(new IPAddress(to), dp), false);
                 if (country < 0)
@@ -164,7 +164,12 @@ internal sealed class RouteTable : IDisposable
                     if (route != null) Remove(route);
                     return Effect.Direct;
                 }
-                if (route != null && route.Closing) { Remove(route); route = null; }
+                // A lost FIN can leave the same tuple mapped to a previous exit or adapter.
+                if (route != null && (route.Closing || route.Country != country || !Same(route.Interface, address, 16, 8)))
+                {
+                    Remove(route);
+                    route = null;
+                }
                 if (route == null)
                 {
                     int start = next;
@@ -173,7 +178,7 @@ internal sealed class RouteTable : IDisposable
                         next = next == 65535 ? 1024 : next + 1;
                         if (next == start) return country == 0 ? Effect.Direct : Effect.Drop;
                     } while (next == listener || reverse[next] != null);
-                    route = new Entry { LocalPort = sp, Port = next, Source = from, Target = to, Interface = Copy(address, 16, 8) };
+                    route = new Entry { LocalPort = sp, Port = next, Country = country, Source = from, Target = to, Interface = Copy(address, 16, 8) };
                     if (!forward.TryGetValue(sp, out list)) forward.Add(sp, list = new List<Entry>());
                     list.Add(route);
                     reverse[next] = route;

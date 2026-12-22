@@ -2,6 +2,8 @@
 
 [Download JosqueDPI-Setup.exe](https://raw.githubusercontent.com/Josquexecute/JosqueDPI/main/windows/JosqueDPI-Setup.exe) · [Terms](../TERMS.en.txt) · [Türkçe](kullanim.md)
 
+Version 4.0.1 refreshes the route when a new connection reuses a port after an exit country or adapter change. [Scenario tests](testler.md#senaryo-testleri) cover both IPv4 and IPv6.
+
 ## Get started
 
 1. Open the installer on Windows 10 version 1809 or later, or Windows 11. Select **English** if the installer opens in Turkish.

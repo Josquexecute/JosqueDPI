@@ -45,6 +45,7 @@ $target = @('/target:winexe')
 if ($MaintenanceTests) {
     $target = @('/target:exe','/main:Maintenance')
     $src += Join-Path $PSScriptRoot 'tests\Maintenance.cs'
+    $src += Join-Path $PSScriptRoot 'tests\Scenarios.cs'
     $exe = Join-Path $outDir 'Maintenance.exe'
 }
 & $compiler /nologo @target /platform:anycpu /optimize+ /warnaserror+ /utf8output /reference:System.ServiceProcess.dll /reference:System.Web.Extensions.dll /reference:System.Windows.Forms.dll /reference:System.Xaml.dll /reference:System.Drawing.dll /reference:System.Management.dll /reference:System.Security.dll /reference:Microsoft.CSharp.dll @refs @resources "/win32manifest:$PSScriptRoot\App.manifest" "/win32icon:$icon" "/out:$exe" $view @src

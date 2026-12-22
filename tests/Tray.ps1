@@ -2,7 +2,7 @@
 [CmdletBinding()]
 param([switch]$Installed)
 $ErrorActionPreference = 'Stop'
-$before = (Get-Service JosqueDPI).Status
+$before = (Get-Service JosqueDPI -ErrorAction SilentlyContinue).Status
 . (Join-Path $PSScriptRoot 'PanelFixture.ps1')
 $script:closedCount = 0
 $win.Add_Closed({ $script:closedCount++ })
@@ -17,6 +17,41 @@ try {
     }
     Invoke-PanelMethod StopUpdates
     if ($timer.IsEnabled -or (Get-PanelField updateTimer)) { throw 'Güncelleme durmadı.' }
+    # Refuse or interrupt CONNECT inside this process. Never change the Windows proxy.
+    $priorProxy=[Net.WebRequest]::DefaultWebProxy
+    $listener=[Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback,0)
+    try {
+        $listener.Start()
+        [Net.WebRequest]::DefaultWebProxy=[Net.WebProxy]::new("http://127.0.0.1:$($listener.LocalEndpoint.Port)",$false)
+        foreach ($cancel in $false,$true) {
+            $panelType.GetField('updateTimer',$flags).SetValue($panel,$timer)
+            Invoke-PanelMethod CheckForUpdates
+            $pending=Get-PanelField updating
+            Invoke-PanelMethod CheckForUpdates
+            if (!$pending -or ![object]::ReferenceEquals($pending,(Get-PanelField updating))) {throw 'Eşzamanlı ikinci indirme'}
+            Wait-PanelCondition { $listener.Pending() }
+            $client=$listener.AcceptTcpClient()
+            try {
+                if ($cancel) {
+                    Invoke-PanelMethod StopUpdates
+                    if (!$ui.UpdateCheck.IsEnabled -or $timer.IsEnabled -or (Get-PanelField updating)) { throw 'Bekleyen kontrol iptal edilmedi.' }
+                } else {
+                    $reply=[Text.Encoding]::ASCII.GetBytes("HTTP/1.1 503 Unavailable`r`nContent-Length: 0`r`nConnection: close`r`n`r`n")
+                    $client.GetStream().Write($reply,0,$reply.Length)
+                }
+            } finally { $client.Dispose() }
+            Wait-PanelCondition { !(Get-PanelField updating) }
+            if (!$cancel -and (!$timer.IsEnabled -or $timer.Interval.TotalMinutes -ne 2 -or !$ui.UpdateCheck.IsEnabled)) {
+                throw 'Kesintiden sonra otomatik deneme planlanmadı.'
+            }
+            if ($ui.UpdateInstall.Visibility -ne 'Collapsed') { throw 'Kesintide kurucu sunuldu.' }
+            Invoke-PanelMethod StopUpdates
+        }
+        'PASS  Güncelleme sunucusu çevrimdışı, tekrar deneme, çift istek ve indirme sırasında iptal'
+    } finally {
+        $listener.Stop()
+        [Net.WebRequest]::DefaultWebProxy=$priorProxy
+    }
     if ($Installed) {
         Invoke-TestClick $ui.AutoUpdate
         Wait-PanelCondition { !(Get-PanelField updating) }
@@ -56,5 +91,5 @@ try {
     $tray.ContextMenuStrip.Items[1].PerformClick()
     if ($win.IsVisible -or -not (Get-PanelField exiting) -or $script:closedCount -ne 1) { throw 'Panelden çık çalışmadı.' }
 } finally { Close-PanelTest }
-if ((Get-PanelField tray) -or (Get-Service JosqueDPI).Status -ne $before) { throw 'Simge temizlenmedi veya hizmet durumu değişti.' }
+if ((Get-PanelField tray) -or (Get-Service JosqueDPI -ErrorAction SilentlyContinue).Status -ne $before) { throw 'Simge temizlenmedi veya hizmet durumu değişti.' }
 'PASS  X, simge tıklaması, taslak koruma, menüden açma ve hizmeti durdurmadan panelden çıkma'

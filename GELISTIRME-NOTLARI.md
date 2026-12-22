@@ -1,5 +1,10 @@
 # JosqueDPI geliştirme notları
 
+## 4.0.1
+
+- Uygulama aynı yerel port ve hedefle yeniden bağlanırken önceki ülke veya ağ bağdaştırıcısına ait kayıt artık kullanılmaz. Aynı bağlantı için yinelenen istekler mevcut eşleşmeyi korur.
+- [Tek komutla senaryo testleri](docs/testler.md#senaryo-testleri) uygulama tercihlerini, Discord yöntemlerini, ağ kesintilerini ve güncelleme hatalarını sınar.
+
 ## 4.0.0
 
 - Bağlan ve Duraklat düğmeleri uygulama başına çalışır. İlk bağlantıda açık onayla otomatik Tor çıkışı ve ek koruma önerilir. Önceki tercihler korunur.

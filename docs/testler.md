@@ -4,10 +4,10 @@
 
 ## İndirilen dosyayı kontrol etme
 
-4.0.0 kurucusunun adı `JosqueDPI-Setup.exe`. Dosyanın SHA-256 özeti aşağıdadır.
+4.0.1 kurucusunun adı `JosqueDPI-Setup.exe`. Dosyanın SHA-256 özeti aşağıdadır.
 
 ```text
-FFB5C8A04254FAF9FEAE47552BBE5DA392DF17E4C4A305CE5E0B60AEE9EF3EC7
+5B933709CA5C577E9C4ECD9BE2E159E12B1246C9D04856A16A20AC4ABE4C0518
 ```
 
 İndirdiğiniz klasörde PowerShell’i açıp şu komutu çalıştırabilirsiniz.
@@ -87,6 +87,28 @@ Oyun kapatıldıktan sonra aynı bilgisayarda otomatik mod etkinleştirildi. Bra
 2. **Bağlantıyı kontrol et**’i çalıştırın. Kullanıyorsanız VPN ve yerel ağ bağlantılarınızı ayrıca kontrol edin.
 3. Kullanmak istediğiniz programı kapatıp tekrar açın. Mesaj, ses veya oyun bağlantısını uygulamanın içinde ayrıca deneyin.
 4. Farklı bir ağa geçtiğinizde denemeyi tekrarlayın. **Teknik ayrıntılar → Raporu kaydet** ile sonuçları yerel olarak saklayabilirsiniz.
+
+## Senaryo testleri
+
+Kaynak dizininde yönetici yetkili Windows PowerShell 5.1 ve aşağıdaki derleme araçlarını kullanın.
+
+```powershell
+.\tests\Lab.ps1
+```
+
+`-Network` eklerseniz ayrı bir yerel motordan Discord ve Roblox sunucularına da istek gönderilir. Go bağımlılıklarının ilk derlemede indirilmesi gerekebilir. Testler sanal makine kurmaz. WinDivert hizmetini, Windows ağ ayarlarını ve kayıtlı uygulama profillerini değiştirmez. Geçici dizin çalışmanın sonunda temizlenir. Son çalışmanın özeti `.local\lab-result.json` dosyasındadır. İmzalı dağıtım kontrolü `windows` klasöründeki paketi sınar. Motor ve panel kontrolleri çalışma dizinindeki kaynakla yapılır.
+
+| Senaryo | Kapsam |
+| --- | --- |
+| İki uygulama | 1.024 mod, duraklatma ve koruma birleşimi. Aynı dosya adıyla farklı yollar, izin değişikliği ve 256 kayıt sınırı |
+| Discord | 352 yöntem ve yanıt birleşimi. İlk çalışan yöntemde durma ve tekrarların önlenmesi |
+| Sürücü öncesi paket işleme | 840 IPv4, IPv6, TCP, UDP ve hedef birleşimi. Yerel ağ istisnaları, tünel kesilmesi ve dönüş trafiği |
+| Portun yeniden kullanımı | 22 mod ve yeniden iletim adımı. 4.0.0’da kapanış paketi gelmediğinde Normal’den Hollanda’ya geçişte önceki yönlendirme kalabiliyordu. 4.0.1’de IPv4 ve IPv6 sınandı. Bağdaştırıcı değişimi de denendi |
+| Eşzamanlı trafik | 4.096 HTTPS akışı arasına ses, uzak masaüstü ve SSH paketleri yerleştirilerek kural ayrımı sınandı |
+| Tor ve WireGuard | 51 tam veya yarım SOCKS yanıtı, bekleyen profil yüklemesi ve yerel WireGuard eşleri |
+| Güncelleme | İşleme özel yerel proxy ile HTTP 503, yinelenen istek, iptal ve tekrar deneme. İmzalı ve bozuk dosya kontrolleri |
+
+Bu sayılar program içindeki deneme durumlarını gösterir. Gerçek Discord ses oturumu, RustDesk oturumu, farklı operatör ağları, fiziksel bağdaştırıcılar ve oyunların koruma yazılımları ayrıca değerlendirilmelidir.
 
 ## Geliştirici denetimleri
 

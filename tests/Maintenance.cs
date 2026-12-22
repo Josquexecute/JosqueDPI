@@ -4,7 +4,7 @@ using System.Linq;
 using System.Reflection;
 using System.Text;
 
-internal static class Maintenance
+internal static partial class Maintenance
 {
     sealed class SocksTest : MemoryStream
     {
@@ -351,7 +351,13 @@ internal static class Maintenance
     public static int Main(string[] args)
     {
         if (args.Length == 1 && args[0] == "--loopback") { Loopback(); return 0; }
-        try { Run(); Console.WriteLine("PASS  " + total + " maintenance checks (isolated Windows state)"); return 0; }
+        try
+        {
+            Run();
+            Console.WriteLine("PASS  " + total + " maintenance checks (isolated Windows state)");
+            Scenarios();
+            return 0;
+        }
         catch (Exception ex) { Console.Error.WriteLine(ex); return 1; }
     }
 }
