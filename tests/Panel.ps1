@@ -3,13 +3,6 @@
 param([switch]$CheckSuggestions, [switch]$Installed)
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'PanelFixture.ps1')
-function Find-Button($Node,[string]$Tag) {
-    if ($Node -is [Windows.Controls.Primitives.ButtonBase] -and (!$Tag -or $Node.Tag -eq $Tag)) { return $Node }
-    for ($i=0; $i -lt [Windows.Media.VisualTreeHelper]::GetChildrenCount($Node); $i++) {
-        $found = Find-Button ([Windows.Media.VisualTreeHelper]::GetChild($Node,$i)) $Tag
-        if ($found) { return $found }
-    }
-}
 function Wait-Discovery {
     Wait-PanelCondition { -not (Get-PanelField search) }
     if (-not $ui.Suggest.IsEnabled -or $ui.Finding.IsVisible -or $ui.Finding.IsIndeterminate) { throw 'Adres araması tamamlanmadı.' }

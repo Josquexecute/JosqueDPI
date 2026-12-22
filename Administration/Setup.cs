@@ -59,15 +59,27 @@ internal sealed class Setup
         CheckPlatform();
         bool update = File.Exists(WindowsHost.Exe);
         bool useHosts = false, start = true;
+        bool tray = true;
+        if (update)
+        {
+            try
+            {
+                tray = PanelStartup.Enabled || (FileVersionInfo.GetVersionInfo(WindowsHost.Exe).FileMajorPart < 4 &&
+                    Settings.Parse(File.ReadAllText(Path.Combine(WindowsHost.Data, "settings.json"))).Active);
+            }
+            catch (Exception) { tray = false; }
+        }
         while (true)
         {
             var setup = new Setup(update);
             setup.Ui.SetupAuto.IsChecked = start;
+            setup.Ui.SetupTray.IsChecked = tray;
             setup.Ui.SetupHosts.IsChecked = useHosts;
             setup.Window.ShowDialog();
             if (!setup.switchLanguage) return 0;
             useHosts = setup.Ui.SetupHosts.IsChecked == true;
             start = setup.Ui.SetupAuto.IsChecked == true;
+            tray = setup.Ui.SetupTray.IsChecked == true;
         }
     }
 
@@ -102,6 +114,8 @@ internal sealed class Setup
             Ui.SetupHint.Text = Locale.Pick("Kurulum için yönetici izni gerekir.", "Administrator permission is required.");
         }
         if (!complete) return;
+        try { PanelStartup.Set(Ui.SetupTray.IsChecked == true); }
+        catch (Exception e) { Alert(e); }
         try { Locale.Choose(Locale.English); }
         catch (Exception e) { Alert(e); }
         try { OpenPanel(); }

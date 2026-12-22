@@ -14,7 +14,7 @@ internal sealed class FastProfile
 {
     internal byte[] V4, V6, Config;
     internal int Mtu = 1380;
-    internal string Identity;
+    internal string Identity, Endpoint;
     internal const int MaxBytes = 16384;
 
     static InvalidDataException Invalid()
@@ -107,6 +107,8 @@ internal sealed class FastProfile
         if (!v4 || p.V4 == null || privateKey == null || publicKey == null || endpoint == null) throw Invalid();
         if (!v6) p.V6 = null;
         p.Identity = InstallFiles.Hash(Encoding.ASCII.GetBytes(privateKey));
+        p.Endpoint = endpoint;
+        if (keepalive == 0 || keepalive > 25) keepalive = 25;
         p.Config = Encoding.ASCII.GetBytes("private_key=" + privateKey + "\npublic_key=" + publicKey +
             (shared == null ? "" : "\npreshared_key=" + shared) + "\nendpoint=" + endpoint +
             "\nallowed_ip=0.0.0.0/0\n" + (p.V6 == null ? "" : "allowed_ip=::/0\n") +
@@ -117,6 +119,8 @@ internal sealed class FastProfile
 
 internal static class FastStore
 {
+    internal const int MaxProfiles = 4;
+    const int MaxBlob = MaxProfiles * (FastProfile.MaxBytes + 8) + 4096;
     internal static readonly string Folder = Path.Combine(WindowsHost.Data, "WireGuard");
     internal static readonly string Helper = Path.Combine(Folder, "JosqueTunnel.exe");
     static readonly InstallFiles Files = new InstallFiles(WindowsHost.DirectoryPath, WindowsHost.Data, "", WindowsHost.Exe);
@@ -138,10 +142,60 @@ internal static class FastStore
         }
     }
 
+    // Keep 3.0 single-profile files byte-for-byte compatible. A new set has
+    // a zero prefix, impossible for a valid UTF-8 WireGuard configuration.
+    internal static byte[] Pack(byte[][] items)
+    {
+        if (items.Length < 1 || items.Length > MaxProfiles) throw new InvalidDataException();
+        if (items.Length == 1) return items[0];
+        using (var buffer = new MemoryStream())
+        using (var writer = new BinaryWriter(buffer))
+        {
+            writer.Write((byte)0);
+            writer.Write((byte)items.Length);
+            foreach (var data in items)
+            {
+                if (data.Length > FastProfile.MaxBytes) throw new InvalidDataException();
+                writer.Write(data.Length);
+                writer.Write(data);
+            }
+            return buffer.ToArray();
+        }
+    }
+
+    internal static FastProfile[] Decode(byte[] data)
+    {
+        if (data.Length == 0 || data[0] != 0) return new[] { FastProfile.Parse(data) };
+        using (var buffer = new MemoryStream(data))
+        using (var reader = new BinaryReader(buffer))
+        {
+            reader.ReadByte();
+            int count = reader.ReadByte();
+            if (count < 2 || count > MaxProfiles) throw new InvalidDataException();
+            var result = new FastProfile[count];
+            for (int i = 0; i < count; i++)
+            {
+                int size = reader.ReadInt32();
+                if (size <= 0 || size > FastProfile.MaxBytes || size > buffer.Length - buffer.Position) throw new InvalidDataException();
+                byte[] raw = reader.ReadBytes(size);
+                try { result[i] = FastProfile.Parse(raw); }
+                finally { Array.Clear(raw, 0, raw.Length); }
+            }
+            if (buffer.Position != buffer.Length) throw new InvalidDataException();
+            if (result.Select(p => p.Endpoint).Distinct().Count() != count)
+                throw new InvalidDataException(Locale.Pick("Her sunucuyu bir kez seçin.", "Choose each server only once."));
+            return result;
+        }
+    }
+
+    static void Validate(byte[] data)
+    {
+        foreach (var p in Decode(data)) Array.Clear(p.Config, 0, p.Config.Length);
+    }
+
     internal static string Stage(byte[] bytes)
     {
-        var profile = FastProfile.Parse(bytes);
-        Array.Clear(profile.Config, 0, profile.Config.Length);
+        Validate(bytes);
         string id = Guid.NewGuid().ToString("N");
         string path = Temp(id);
         Directory.CreateDirectory(Path.GetDirectoryName(path));
@@ -158,24 +212,23 @@ internal static class FastStore
         var added = next == null ? new string[0] : next.FastApps.Except(saved == null ? new string[0] : saved.FastApps).ToArray();
         if (added.Length == 0 && id == null) return;
         if (added.Length != 1 || id == null || next.Account != AppRules.User) throw new InvalidDataException();
-        byte[] data = ProtectedData.Unprotect(ReadFile(Temp(id), 32768), null, DataProtectionScope.CurrentUser);
+        byte[] data = ProtectedData.Unprotect(ReadFile(Temp(id), MaxBlob), null, DataProtectionScope.CurrentUser);
         try
         {
-            var checkedProfile = FastProfile.Parse(data);
-            Array.Clear(checkedProfile.Config, 0, checkedProfile.Config.Length);
+            Validate(data);
             InstallFiles.Prepare(Folder, "");
             Files.Write(Path.Combine(Folder, added[0] + ".wg"), ProtectedData.Protect(data, Encoding.ASCII.GetBytes(added[0]), DataProtectionScope.LocalMachine));
         }
         finally { Array.Clear(data, 0, data.Length); }
     }
 
-    internal static FastProfile Load(string key)
+    internal static FastProfile[] Load(string key)
     {
         InstallFiles.RequireProtected(Folder);
         string path = Path.Combine(Folder, key + ".wg");
         if (!InstallFiles.Present(path)) throw new InvalidDataException();
-        byte[] data = ProtectedData.Unprotect(ReadFile(path, 32768), Encoding.ASCII.GetBytes(key), DataProtectionScope.LocalMachine);
-        try { return FastProfile.Parse(data); }
+        byte[] data = ProtectedData.Unprotect(ReadFile(path, MaxBlob), Encoding.ASCII.GetBytes(key), DataProtectionScope.LocalMachine);
+        try { return Decode(data); }
         finally { Array.Clear(data, 0, data.Length); }
     }
 
@@ -188,8 +241,7 @@ internal static class FastStore
         if (!InstallFiles.Present(Helper) || !File.ReadAllBytes(Helper).SequenceEqual(image)) Files.Write(Helper, image);
         foreach (var key in keys)
         {
-            var profile = Load(key);
-            Array.Clear(profile.Config, 0, profile.Config.Length);
+            foreach (var profile in Load(key)) Array.Clear(profile.Config, 0, profile.Config.Length);
         }
     }
 

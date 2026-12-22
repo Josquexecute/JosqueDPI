@@ -1,4 +1,4 @@
-# JosqueDPI 3.0 kullanım kılavuzu
+# JosqueDPI 4.0 kullanım kılavuzu
 
 [Windows için indir](https://raw.githubusercontent.com/Josquexecute/JosqueDPI/main/windows/JosqueDPI-Setup.exe) · [English](english.md) · [Kullanım koşulları](../KULLANIM-KOSULLARI.txt)
 
@@ -31,10 +31,16 @@ Aynı sunucuyu birden fazla site kullanabilir. Yalnızca tanıdığınız adresl
 
 ## Yalnızca bir programı yönlendirme
 
+**Uygulama ekle → uygulamayı seç → Bağlan**. İlk bağlantıda otomatik ülke seçimiyle ücretsiz Tor ve ek koruma önerilir. WinDivert kapalıysa ilk onayla yalnızca seçtiğiniz uygulama etkinleşir. Diğer kayıtlar duraklatılır. Daha önce etkinleştirilmiş kurallar korunur.
+
+**Duraklat** uygulamanın modunu ve profilini saklar. Gerçek IP adresiniz görünebilir. **Bağlan** ile devam edin. Değiştirdikten sonra uygulamayı tamamen kapatıp açın. Tarayıcınızda **Mod ve ülke → IP adresimi kontrol et** düğmesi onayınızla ifconfig.co sitesini açar.
+
+### Kendi IP adresinizle otomatik yönlendirme
+
 1. **Uygulama ekle → Brave**’e basın. Kayıt **Bağlantı** ve **Tek uygulama** ekranlarında kalır. Önceden eklediğiniz programlar otomatik görünür.
 2. **Bağlantı → Her açılışta yönlendir** anahtarını açın. Açıklamayı okuyup WinDivert kurulumunu kabul ediyorsanız onaylayın. Windows yönetici izni ister.
 3. Brave’i kapatıp normal simgesinden açın. Yeni bağlantılarda otomatik yönlendirme uygulanır. Paneli açık tutmanız gerekmez.
-4. **Yönet ve ülke seç → Listeden çıkar** ile bir programı kaldırabilirsiniz. Otomatik mod açıkken yeni bir EXE eklemek veya kaldırmak da yönetici izni gerektirir.
+4. **Mod ve ülke → Listeden çıkar** ile bir programı kaldırabilirsiniz. Otomatik mod açıkken yeni bir EXE eklemek veya kaldırmak da yönetici izni gerektirir.
 
 **Açıldığını nasıl anlarım?** Bağlantı ekranında **WinDivert açık** ve Brave’in altında **Kendi simgesinden açabilirsiniz** yazılarını arayın. Ülke seçimi kapalıyken bir IP kontrol sitesinde aynı IP adresini görmeniz normaldir.
 
@@ -46,14 +52,14 @@ Anahtar kapalıyken **Başlat** ile açılan uyumlu uygulama ve alt işlemleri y
 
 ### Hızlı mod (beta)
 
-1. **Bağlantı → Yönet ve ülke seç** ekranında **Hızlı** seçin.
+1. **Bağlantı → Mod ve ülke** ekranında **Hızlı** seçin.
 2. Profiliniz yoksa **Ücretsiz profil al** düğmesi [Proton VPN’in WireGuard kılavuzunu](https://protonvpn.com/support/wireguard-configurations) açar. Ücretsiz hesabınızda sunulan bir sunucuyu seçip yapılandırmayı indirin. Hangi ülkelerin sunulduğu sağlayıcıya bağlıdır.
-3. **Profil seç** düğmesine basın, onayı okuyun ve indirdiğiniz `.conf` dosyasını seçin. Başka birinin dosyasını kullanmayın. Özel anahtarı içeren bu dosyayı paylaşmayın.
+3. **Profil seç** düğmesine basın, onayı okuyun ve 1–4 farklı sunucuya ait `.conf` dosyalarını seçin. Başka birinin dosyasını kullanmayın. Özel anahtarı içeren bu dosyayı paylaşmayın.
 4. Uygulamayı tamamen kapatıp tekrar açın. Tarayıcı kullanıyorsanız [ifconfig.co](https://ifconfig.co/) üzerinde görünen ülkeyi kontrol edin. Profili değiştirmek veya kaldırmak için **Normal → Kaydet** seçin.
 
 ![Brave için Hızlı mod ve profil seçimi](hizli.png)
 
-**Neler değişir?** Windows x64’te WinDivert genel internet TCP ve UDP trafiğini süzer. Seçili uygulamanın tanınan bağlantıları WireGuard üzerinden gider. Sunucu yanıt vermezse bu paketler doğrudan gönderilmez. Hizmet ve sürücü çalışmalıdır. Uygulama açılmadan önce otomatik yönlendirmenin çalıştığını kontrol edin. Kaydedilen profil başarılı bağlantı anlamına gelmez.
+**Neler değişir?** Windows x64’te WinDivert genel internet TCP ve UDP trafiğini süzer. Seçili uygulamanın tanınan bağlantıları WireGuard üzerinden gider. Sunucu yanıt vermezse bu paketler doğrudan gönderilmez. Hizmet ve sürücü çalışmalıdır. Uygulama açılmadan önce otomatik yönlendirmenin çalıştığını kontrol edin. Sunucuların ilk doğrulama süreleri karşılaştırılır. Paneldeki milisaniye değeri bu ilk bağlantıya aittir. Oyun içi gecikme ve indirme hızı farklı olabilir. Doğrulama yenilenmezse uygulamanın tanınan trafiği durur ve sunucular yeniden denenir. Yeniden bağlanma sırasında bazı oturumları tekrar açmanız gerekebilir.
 
 **Sınırlar** — Sistem DNS’i, yerel ağlar, diğer EXE’ler, parçalanmış paketler, bazı IPv6 başlıkları ve sahibi belirlenemeyen bağlantılar kapsam dışıdır. Hizmet kapalıyken IP adresiniz görünür. Sağlayıcı gerçek IP adresinizi bilir. Hız, gecikme ve anonimlik garanti edilmez.
 
@@ -61,8 +67,8 @@ Tek sunuculu, sayısal IPv4 uç noktalı ve `AllowedIPs = 0.0.0.0/0` içeren pro
 
 ### Ülke seçimi (beta)
 
-1. **Bağlantı** ekranında uygulamanın yanındaki **Yönet ve ülke seç** düğmesine basın. Gerekirse **Otomatik yönlendirmeyi aç** düğmesini kullanın.
-2. **Gizli** modunu seçin. Listeden Hollanda, Almanya, Fransa, Birleşik Krallık, ABD veya İsviçre’yi seçin. **Kaydet**’e basın ve izin metnini okuyun.
+1. **Bağlantı** ekranında uygulamanın yanındaki **Mod ve ülke** düğmesine basın. Gerekirse **Otomatik yönlendirmeyi aç** düğmesini kullanın.
+2. **Gizli** modunu seçin. Listeden Otomatik, Hollanda, Almanya, Fransa, Birleşik Krallık, ABD veya İsviçre’yi seçin. **Kaydet**’e basın ve izin metnini okuyun.
 3. Onaylarsanız ilk kullanımda Tor Project’in yaklaşık 24 MB’lık paketi indirilir. Uygulamayı tamamen kapatıp kendi simgesinden açın. İlk bağlantı zaman alabilir.
 4. Kapatmak için **Normal** seçeneğini kaydedip uygulamayı yeniden açın. **Her açılışta yönlendir** anahtarını kapatırsanız tüm ülke seçimleri kaldırılır.
 
@@ -71,6 +77,8 @@ Tek sunuculu, sayısal IPv4 uç noktalı ve `AllowedIPs = 0.0.0.0/0` içeren pro
 Sonucu görmek için seçtiğiniz tarayıcıda [ifconfig.co](https://ifconfig.co/) adresini açın. 2.2.0 testinde Brave’in ülkesi Hollanda olarak göründü. Doğrudan bağlantının IP adresi farklıydı.
 
 Uygulama seçtiğiniz ülkeyi gösterir. Siteler farklı bir konum veya ülke yerine Tor kodu (`T1`) gösterebilir.
+
+**Diğer internet bağlantılarını engelle** açıkken WinDivert, seçili EXE’nin tanınan genel UDP ve 443 dışındaki TCP bağlantılarını engeller. Oyun ve sesli sohbet etkilenebilir. Sürücü ve hizmet çalışmazsa koruma durur. Sistem DNS’i, yerel ağ, mevcut oturumlar, parçalanmış paketler, bazı IPv6 başlıkları ve tanınmayan işlemler kapsam dışıdır. Bu seçenek eski profillerde kapalı kalır.
 
 Ücretsiz Tor ağına hesap açmadan bağlanılır. Belirli bir ülke için kullanılabilir çıkış bulunmayabilir. Bazı siteler Tor bağlantılarını engeller. Operatörünüz Tor kullanımını görebilir. Yakalanan bağlantı Tor’a ulaşamazsa istek kesilir. Diğer EXE’ler, kapsama girmeyen adresler, DNS, UDP, WebRTC, oyun ve ses trafiği gerçek IP adresinizi gösterebilir. Özellik anonimlik sağlamaz.
 
@@ -100,6 +108,10 @@ Uygulama seçtiğiniz ülkeyi gösterir. Siteler farklı bir konum veya ülke ye
 
 ## Sorun giderme
 
+**Simge gelmiyorsa** Ayarlar’da **Oturum açınca JosqueDPI simgesini saatin yanında göster** seçeneğini kontrol edin. Windows’ta **Görev Yöneticisi → Başlangıç uygulamaları** altında JosqueDPI devre dışıysa etkinleştirin. Saatin yanındaki **∧** menüsüne de bakın. Panel tercihi mevcut Windows hesabınız içindir. Site hizmeti ayrı çalışır.
+
+**Discord “Update failed” diyorsa** 4.0’da bağlantı yöntemini Otomatik yapıp Discord’u tamamen kapatıp açın. Eski sürümlerde bağlantı testi başarılı görünse bile güncelleme kopabiliyordu. 4.0, App ve Phoenix listelerini hem TLS 1.2 hem Windows’un varsayılan protokolüyle sınar. Sorun sürüyorsa yalnız Discord etkin olduğunda **Ayarlar → Gelişmiş seçenekler → Bağlantı yöntemi → multi** seçeneğini deneyin. Bu ayar tüm site kurallarını etkiler.
+
 **Kur’a bastıktan sonra “Nesne başvurusu bir nesnenin örneğine ayarlanmadı” çıkıyorsa** [güncel kurucuyu yeniden indirin](https://raw.githubusercontent.com/Josquexecute/JosqueDPI/main/windows/JosqueDPI-Setup.exe). 2.0.0 ve 2.0.1’de ilk kurulum sırasında Windows’un boş DNS yanıtı bu hatayı oluşturabiliyordu. Eski panelde güncelleme açılamıyorsa panelden çıkıp yeni kurucuyu çalıştırın. Önceki ayarları silmeniz gerekmez.
 
 1. **Bağlantıyı kontrol et**’e basın. **Teknik ayrıntılar** altında her adresin sonucunu görebilirsiniz. 403 ve 404, HTTPS bağlantısı başarılı olsa da istenen sayfanın sunulmadığı anlamına gelebilir.
@@ -111,9 +123,9 @@ Uygulama seçtiğiniz ülkeyi gösterir. Siteler farklı bir konum veya ülke ye
 
 ## Güncelleme ve geri dönüş
 
-**Ayarlar → Güncellemeleri kontrol et** ile yeni sürümü arayın. İsterseniz **Yeni sürümleri otomatik kontrol et ve indir**’i açın. Bu seçenek varsayılan olarak kapalıdır. Panel açıkken veya bildirim alanındayken başlangıçta ve 12 saatte bir GitHub kontrol edilir. İndirilen dosyanın imzası ve özeti kontrol edilir. Kurulum ayrıca onayınızı ister.
+**Ayarlar → Güncellemeleri kontrol et** ile yeni sürümü arayın. İsterseniz **Yeni sürümleri otomatik kontrol et ve indir**’i açın. Bu seçenek varsayılan olarak kapalıdır. Panel açıkken veya bildirim alanındayken açılışta ve saatte bir GitHub kontrol edilir. Hata olursa 2, 10 ve ardından 30 dakikalık aralıklarla tekrar denenir. Doğrulanmış kurucu yerel Updates klasöründe saklanır. Windows bildirimleri kapalıysa **Ayarlar**’a bakın. **Panelden çık** kontrolleri durdurur. İndirilen dosyanın imzası ve özeti kontrol edilir. Kurulum ayrıca onayınızı ister.
 
-1.x sürümünden geçiyorsanız simgeye sağ tıklayıp **Panelden çık**’ı seçin. JosqueDPI ile başlattığınız programları kapatın. [Kurucuyu indirin](https://raw.githubusercontent.com/Josquexecute/JosqueDPI/main/windows/JosqueDPI-Setup.exe), koşulları okuyup kabul ediyorsanız **Güncelle**’ye basın. Mevcut profiller korunur. Etkin bağlantılar varsa eski hizmet işlemi bir sonraki hizmet başlangıcına kadar çalışabilir.
+1.x sürümünden geçiyorsanız simgeye sağ tıklayıp **Panelden çık**’ı seçin. JosqueDPI ile başlattığınız programları kapatın. [Kurucuyu indirin](https://raw.githubusercontent.com/Josquexecute/JosqueDPI/main/windows/JosqueDPI-Setup.exe), koşulları okuyup kabul ediyorsanız **Güncelle**’ye basın. Mevcut profiller korunur. Ana sürüm değiştiğinde hizmet yenilenir ve bağlantılar kısa süre kesilebilir. 4.0 öncesine dönmek için duraklatılmış, Hızlı, ek korumalı veya Otomatik ülke seçili uygulamaları önce Normal moda alın. Hızlı moddan çıkmak JosqueDPI’daki profil kopyasını siler.
 
 Yedek varsa **Ayarlar → Önceki sürüme dön** seçeneğinde sürüm numarasını görürsünüz. Geri dönüşten önce JosqueDPI ile başlattığınız programları kapatın. Dosyalar doğrulanır, güncel profiller korunur. İşlem sırasında yönlendirilen bağlantılar kesilebilir. Kurulum veya ayar değişikliği başarısız olursa JosqueDPI önceki durumu geri yüklemeyi dener. Geri alma tamamlanamazsa ekrandaki yedek yolunu ve hata mesajını saklayın.
 

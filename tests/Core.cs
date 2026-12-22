@@ -240,6 +240,11 @@ static class Core
         Check(JosqueProxy.IsUpdateHost("updates.discord.com") && JosqueProxy.IsUpdateHost("cdn.dl2.discordapp.net") &&
             !JosqueProxy.IsUpdateHost("nodl2.discordapp.net") && !JosqueProxy.IsUpdateHost("updates.discord.com.local"), "Discord güncelleme kapsamı");
         var order=(List<int>)Proxy("BuildOrder").Invoke(null,new object[]{"updates.discord.com"});
+        int multi = Array.IndexOf(JosqueProxy.Strategies,"multi"), rec = Array.IndexOf(JosqueProxy.Strategies,"tlsrec");
+        Check(JosqueProxy.ChooseUpdateMethod(rec, i => i == multi) == multi, "TLS 1.2 reset selects working multi");
+        int attempts = 0;
+        Check(JosqueProxy.ChooseUpdateMethod(multi, i => { attempts++; return false; }) == -1 && attempts == 4,
+            "failed updater probes stay unverified without duplicates");
         Check(order.Count>=2 && JosqueProxy.Strategies[order[1]]=="split2" && order.Contains(0), "Discord indirme yedek yöntem sırası");
         byte[] serverHello = {22,3,3,0,56,2};
         Check(JosqueProxy.ServerHello(serverHello,6) && !JosqueProxy.ServerHello(serverHello,5) &&

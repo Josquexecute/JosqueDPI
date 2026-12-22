@@ -42,7 +42,25 @@ internal static class AppServices
     internal static void Applied(AppRules rules)
     {
         using (var key = Registry.LocalMachine.OpenSubKey(Key, true))
+        {
+            key.DeleteValue("Handshake", false);
             key.SetValue("Applied", AppRules.Digest(rules));
+        }
+    }
+
+    internal static void Publish(string state)
+    {
+        using (var key = Registry.LocalMachine.OpenSubKey(Key, true))
+            if ((string)key.GetValue("Handshake") != state) key.SetValue("Handshake", state);
+    }
+
+    internal static string[] Handshakes(AppRules rules)
+    {
+        using (var key = Registry.LocalMachine.OpenSubKey(Key))
+        {
+            if (key == null || (string)key.GetValue("Applied") != AppRules.Digest(rules)) return new string[0];
+            return ((string)key.GetValue("Handshake", "")).Split(',');
+        }
     }
 
     static void Register(string name)
@@ -226,7 +244,6 @@ internal sealed class RouteService : ServiceBase
     volatile AppRules rules;
     PacketRouter router;
     PacketRouter.FastRouter fast;
-    bool fastFault;
     RouteTable table;
     Timer health;
 
@@ -236,15 +253,15 @@ internal sealed class RouteService : ServiceBase
     {
         var next = AppRules.Read();
         if (next == null || next.Entries.Length == 0) throw new InvalidDataException();
-        bool same = rules != null && rules.Account == next.Account && next.FastApps.SequenceEqual(rules.FastApps);
+        bool same = rules != null && rules.Account == next.Account && next.ActiveFast.SequenceEqual(rules.ActiveFast) &&
+            next.Guarded.SequenceEqual(rules.Guarded);
         if (!same || (fast != null && fast.Failed))
         {
-            var replacement = next.FastApps.Length == 0 ? null : new PacketRouter.FastRouter(next);
+            var replacement = next.ActiveFast.Length == 0 && next.Guarded.Length == 0 ? null : new PacketRouter.FastRouter(next);
             if (fast != null) fast.Dispose();
             fast = replacement;
         }
         rules = next;
-        fastFault = false;
     }
 
     protected override void OnStart(string[] args)
@@ -259,7 +276,7 @@ internal sealed class RouteService : ServiceBase
                 int port = AppServices.StartWeb(table.Name);
                 router = new PacketRouter(table, port, pid => rules.Route(pid));
                 AppServices.Applied(rules);
-                health = new Timer(Verify, null, 2000, 2000);
+                health = new Timer(Verify, null, 200, 2000);
             }
             catch { Shutdown(); throw; }
         }
@@ -267,14 +284,28 @@ internal sealed class RouteService : ServiceBase
 
     void Verify(object state)
     {
-        lock (gate)
+        if (!Monitor.TryEnter(gate)) return;
+        try
         {
             if (router == null) return;
             try
             {
                 if (!router.Failed && AppServices.WebRunning)
                 {
-                    if (!fastFault && fast != null && fast.Failed) { AppServices.Applied(null); fastFault = true; }
+                    if (fast != null)
+                    {
+                        if (fast.Failed) { AppServices.Applied(null); LoadRules(); AppServices.Applied(rules); }
+                        // A tunnel or a status write must not remove the active packet filter.
+                        try
+                        {
+                            fast.Check();
+                            AppServices.Publish(String.Join(",", rules.ActiveFast.Select(fast.Status)));
+                        }
+                        catch (Exception)
+                        {
+                            try { AppServices.Publish(""); } catch (Exception) { }
+                        }
+                    }
                     return;
                 }
             }
@@ -282,6 +313,7 @@ internal sealed class RouteService : ServiceBase
             // Closing the handle restores normal network access. SCM can then restart the pair.
             try { Shutdown(); } finally { Environment.Exit(1); }
         }
+        finally { Monitor.Exit(gate); }
     }
 
     protected override void OnCustomCommand(int command)

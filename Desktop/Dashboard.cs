@@ -31,13 +31,13 @@ sealed partial class Dashboard
     bool dirty, loading, busy, exiting, closed, reload;
     Forms.NotifyIcon tray;
 
-    public static int Run()
+    public static int Run(bool trayOnly = false)
     {
         string name = @"Local\JosqueDPI.Show." + WindowsIdentity.GetCurrent().User.Value;
         bool first;
         using (var signal = new EventWaitHandle(false, EventResetMode.AutoReset, name, out first))
         {
-            if (!first) { signal.Set(); return 0; }
+            if (!first) { if (!trayOnly) signal.Set(); return 0; }
             var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
             Dashboard panel = null;
             Action open = null;
@@ -49,8 +49,9 @@ sealed partial class Dashboard
                     else app.Shutdown();
                 };
                 panel.StartTray();
-                panel.window.Show();
-                panel.BeginAutomaticUpdates();
+                if (!trayOnly) panel.window.Show();
+                trayOnly = false;
+                app.Dispatcher.BeginInvoke(new Action(panel.BeginAutomaticUpdates));
             };
             open();
             app.SessionEnding += delegate { panel.exiting = true; };
@@ -80,7 +81,10 @@ sealed partial class Dashboard
         window.Icon = new DrawingImage(((DrawingBrush)window.FindResource("Mark")).Drawing);
         window.Closing += Closing;
         window.Closed += delegate { closed = true; StopUpdates(); CancelDiscovery(); StopTray(); };
-        window.Activated += delegate { UpdateState(); if (!busy) RefreshAutomatic(); };
+        window.Activated += delegate {
+            UpdateState();
+            if (!busy && !(ui.Apps.IsVisible && ui.ApplyCountry.IsEnabled)) RefreshAutomatic();
+        };
         ui.Version.Text = Locale.Pick("Sürüm ", "Version ") + JosqueProxy.Version;
         ui.Method.ItemsSource = new[] { Locale.T("Otomatik") }.Concat(JosqueProxy.Strategies).ToArray();
         ui.Method.SelectionChanged += delegate { SetDirty(); };
@@ -100,6 +104,12 @@ sealed partial class Dashboard
         ui.ShowLog.Click += delegate { ui.LogTab.IsChecked = true; };
         ui.BackSettings.Click += delegate { ui.SettingsTab.IsChecked = true; };
         ui.Language.Content = Locale.Pick("English", "Türkçe");
+        try { ui.StartTray.IsChecked = PanelStartup.Enabled; }
+        catch (Exception e) { ui.StartTray.IsEnabled = false; ui.StartTray.ToolTip = e.Message; }
+        ui.StartTray.Click += delegate {
+            try { PanelStartup.Set(ui.StartTray.IsChecked == true); }
+            catch (Exception e) { ui.StartTray.IsChecked = ui.StartTray.IsChecked != true; Problem(e.Message); }
+        };
         ui.Language.Click += delegate {
             if (busy || !CanExit()) return;
             try
@@ -139,6 +149,7 @@ sealed partial class Dashboard
             Icon = System.Drawing.Icon.ExtractAssociatedIcon(Exe), Text = "JosqueDPI", ContextMenuStrip = menu
         };
         tray.MouseClick += delegate(object sender, Forms.MouseEventArgs e) { if (e.Button == Forms.MouseButtons.Left) Restore(); };
+        tray.BalloonTipClicked += delegate { Restore(); ui.SettingsTab.IsChecked = true; };
         tray.Visible = true;
     }
 

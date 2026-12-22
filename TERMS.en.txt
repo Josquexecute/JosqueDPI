@@ -1,5 +1,5 @@
 JosqueDPI • Terms of use and permissions
-Version 3.0 • 22 December 2026
+Version 4.0 • 22 December 2026
 
 1. Your choice
 JosqueDPI is a local connection tool for internet addresses you choose. Use it only on computers and networks you are authorized to manage, in accordance with applicable rules. Installation requires acceptance. Consent covers the operations below for this version. It does not authorize remote access for other purposes, collection of your files or unrestricted access.
@@ -36,6 +36,13 @@ Your WireGuard provider determines the exit location. A free account may be requ
 Windows DPAPI protects the imported profile and private key. The temporary user copy is removed after import. The service copy is kept under ProgramData in a folder restricted to administrators and SYSTEM. The original file is unchanged. Changing mode, removing the app from the list or disabling automatic routing removes the imported copy.
 
 While Fast mode is configured, WinDivert filters public internet TCP and UDP traffic across Windows. JosqueDPIApps runs the bundled wireguard-go component JosqueTunnel.exe as SYSTEM. Recognized app connections use the tunnel. If the exit stops responding, those packets are not sent directly. System DNS and Windows routes remain unchanged. LAN, VPN addresses, system DNS, other processes, unidentified traffic and some packet types are excluded. Protection ends if the driver or service stops. Anonymity, speed, country and availability are not guaranteed. Quit and reopen the app after changing modes.
+
+5.3. Connect, protection and server selection
+On first use, Connect can use Tor with automatic exit selection after your approval. Pausing an app removes its protection. New connections may use your usual IP. Resuming restores the saved mode. Computer-wide site rules remain independent. Restart the selected app after changing modes.
+
+Optional extra protection in Private mode blocks identified public UDP connections and public TCP connections on ports other than 443 for that app. WebRTC, voice, games and downloads may be affected. Updating preserves existing country choices and does not enable extra protection automatically. Extra protection and Fast mode can inspect system-wide TCP and UDP traffic and local socket ownership. Only identified traffic is protected while the driver and service are running. System DNS, LAN connections, other processes, existing sessions and unidentified packets can reveal IP or location information.
+
+Fast accepts up to four WireGuard profiles per app. Each selected server may see your real IP. JosqueDPI compares initial authenticated connection times. It blocks identified traffic while unverified and automatically retries. Switching servers may change the exit IP and country. Account and server limits depend on your provider. Initial connection time does not measure throughput or game latency. The panel reads local verification state and timing in Windows. The manual IP check opens ifconfig.co in your selected browser and the site sees your connection IP.
 
 6. Data and connections
 Compare connections checks selected site targets through JosqueDPI and directly. Direct requests reveal your usual exit address to these servers. With Discord enabled, connection checks also read two update lists without installing Discord updates.

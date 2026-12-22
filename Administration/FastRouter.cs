@@ -22,6 +22,10 @@ internal sealed partial class PacketRouter
         readonly Stream input, output;
         readonly Thread reader, writer;
         internal volatile bool Failed;
+        int handshake, latency;
+        internal int Latency { get { return Volatile.Read(ref latency); } }
+        internal bool Verified { get { return !Failed && Latency > 0 &&
+            unchecked((uint)(Environment.TickCount - Volatile.Read(ref handshake))) < 180000U; } }
 
         static byte[] Frame(byte[] packet, int count)
         {
@@ -56,12 +60,19 @@ internal sealed partial class PacketRouter
                             int hi = output.ReadByte(), lo = output.ReadByte();
                             if (hi < 0 || lo < 0) break;
                             int size = hi * 256 + lo;
-                            if (size < 20) break;
+                            if (size < 20 && size != 4) break;
                             for (int off = 0; off < size;)
                             {
                                 int part = output.Read(packet, off, size - off);
                                 if (part == 0) return;
                                 off += part;
+                            }
+                            if (size == 4)
+                            {
+                                int ms = (RouteTable.ReadPort(packet, 0) << 16) | RouteTable.ReadPort(packet, 2);
+                                Volatile.Write(ref handshake, Environment.TickCount);
+                                if (ms > 0) Volatile.Write(ref latency, ms);
+                                continue;
                             }
                             receive(packet, size);
                         }
@@ -92,7 +103,7 @@ internal sealed partial class PacketRouter
 
         internal bool Send(byte[] packet, int count)
         {
-            if (Failed || count > 65535) return false;
+            if (!Verified || count > 65535) return false;
             return frames.TryAdd(Frame(packet, count));
         }
 
@@ -105,8 +116,8 @@ internal sealed partial class PacketRouter
                 try { child.Kill(); } catch (InvalidOperationException) { }
                 child.WaitForExit(2000);
             }
-            if (input != null) input.Dispose();
-            if (output != null) output.Dispose();
+            if (input != null) try { input.Dispose(); } catch (IOException) { }
+            if (output != null) try { output.Dispose(); } catch (IOException) { }
             if (writer != null && writer.IsAlive) writer.Join();
             if (reader != null && reader.IsAlive) reader.Join();
             child.Dispose();
@@ -114,58 +125,190 @@ internal sealed partial class PacketRouter
         }
     }
 
+    // Each distinct profile set has one selected exit. No user data is sent
+    // while authenticating candidates. A timeout leaves the app blocked.
+    internal sealed class Pool : IDisposable
+    {
+        readonly string exe, key;
+        readonly Func<string,FastProfile[]> load;
+        readonly FastFlows flows;
+        readonly int index;
+        readonly Action<byte[],int> inbound;
+        readonly object gate = new object();
+        int returned;
+        internal void Received() { Volatile.Write(ref returned, 1); }
+        readonly List<Tunnel> candidates = new List<Tunnel>();
+        FastProfile[] profiles;
+        Tunnel active;
+        int started, retry, delay = 4000, winner;
+        bool closed;
+        internal Pool(string exe, string key, Func<string,FastProfile[]> load, FastFlows flows, int index, Action<byte[],int> inbound)
+        {
+            this.exe = exe; this.key = key; this.load = load; this.flows = flows;
+            this.index = index; this.inbound = inbound;
+        }
+
+        internal static int Best(int[] times)
+        {
+            int best = -1;
+            for (int i = 0; i < times.Length; i++)
+                if (times[i] > 0 && (best < 0 || times[i] < times[best])) best = i;
+            return best;
+        }
+
+        void Begin()
+        {
+            profiles = load(key);
+            try
+            {
+                foreach (var p in profiles)
+                {
+                    Tunnel t = null;
+                    try
+                    {
+                        t = new Tunnel(exe, p.Config, (data, count) => {
+                            if (t != null && ReferenceEquals(t, Volatile.Read(ref active)) && t.Verified) inbound(data, count);
+                        });
+                    }
+                    catch (IOException) { } // Preserve the profile number even if one helper fails.
+                    catch (Win32Exception) { }
+                    candidates.Add(t);
+                }
+                started = Environment.TickCount;
+            }
+            finally { foreach (var p in profiles) Array.Clear(p.Config, 0, p.Config.Length); }
+        }
+
+        void Stop()
+        {
+            var old = Interlocked.Exchange(ref active, null);
+            if (old != null) flows.Replace(index, null);
+            if (old != null) old.Dispose();
+            Volatile.Write(ref returned, 0);
+            foreach (var t in candidates) if (t != null) t.Dispose();
+            candidates.Clear();
+            profiles = null;
+        }
+
+        internal void Check()
+        {
+            lock (gate)
+            {
+                if (closed || (active != null && active.Verified)) return;
+                int now = Environment.TickCount;
+                if (active == null && candidates.Count == 0)
+                {
+                    if (retry != 0 && unchecked(now - retry) < 0) return;
+                    retry = 0;
+                    try { Begin(); return; }
+                    catch (Exception) { Stop(); }
+                }
+                if (candidates.Count > 0)
+                {
+                    int best = Best(candidates.Select(t => t != null && t.Verified ? t.Latency : 0).ToArray());
+                    if (best >= 0)
+                    {
+                        var p = profiles[best];
+                        winner = best + 1;
+                        flows.Replace(index, new FastFlows.Peer(p.V4, p.V6, p.Mtu));
+                        Volatile.Write(ref active, candidates[best]);
+                        candidates.RemoveAt(best);
+                        foreach (var other in candidates) if (other != null) other.Dispose();
+                        candidates.Clear();
+                        profiles = null;
+                        delay = 4000;
+                        return;
+                    }
+                    if (unchecked((uint)(now - started)) < 10000U && candidates.Any(t => t != null && !t.Failed)) return;
+                }
+                Stop();
+                retry = unchecked(Environment.TickCount + delay);
+                delay = Math.Min(delay * 2, 60000);
+            }
+        }
+
+        internal string Status()
+        {
+            lock (gate)
+            {
+                if (active != null && active.Verified) return winner + "/" + active.Latency + (Volatile.Read(ref returned) != 0 ? "/rx" : "");
+                return retry == 0 ? "waiting" : "blocked";
+            }
+        }
+
+        internal bool Send(byte[] data, int count)
+        {
+            // The receive loop also reinjects unrelated traffic. Never wait for a helper.
+            if (!Monitor.TryEnter(gate)) return false;
+            try { return active != null && active.Send(data, count); }
+            finally { Monitor.Exit(gate); }
+        }
+
+        public void Dispose()
+        {
+            lock (gate) { closed = true; Stop(); }
+        }
+    }
+
     internal sealed class FastRouter : IDisposable
     {
         internal const string Filter = "outbound and !loopback and !fragment and !impostor and (tcp or udp) and " + Internet;
+        internal const string GuardFilter = Filter + " and (udp or tcp.DstPort != 443)";
         readonly IntPtr handle;
         readonly FastFlows routes;
-        readonly List<Tunnel> tunnels = new List<Tunnel>();
+        readonly List<Pool> tunnels = new List<Pool>();
+        readonly HashSet<string> guarded;
         readonly Dictionary<string, int> selected = new Dictionary<string, int>(StringComparer.Ordinal);
         readonly SecurityIdentifier account;
         readonly Thread worker;
         volatile bool stopping;
-        internal bool Failed { get { return !worker.IsAlive || tunnels.Any(t => t.Failed); } }
+        internal bool Failed { get { return !worker.IsAlive; } }
+        internal void Check() { foreach (var pool in tunnels) pool.Check(); }
+        internal string Status(string key) { return tunnels[selected[key]].Status(); }
 
         internal FastRouter(AppRules rules)
         {
             account = new SecurityIdentifier(rules.Account);
-            if (!File.ReadAllBytes(FastStore.Helper).SequenceEqual(Locale.Resource("JosqueTunnel.exe")))
+            guarded = new HashSet<string>(rules.Guarded);
+            if (rules.ActiveFast.Length > 0 && !File.ReadAllBytes(FastStore.Helper).SequenceEqual(Locale.Resource("JosqueTunnel.exe")))
                 throw new InvalidDataException("WireGuard doğrulanamadı.");
-            var profiles = new List<FastProfile>();
-            foreach (string key in rules.FastApps)
+            var groups = new List<string>();
+            var fingerprints = new List<string>();
+            var used = new HashSet<string>();
+            foreach (string key in rules.ActiveFast)
             {
-                var profile = FastStore.Load(key);
-                int index = profiles.FindIndex(p => p.Identity == profile.Identity);
+                var set = FastStore.Load(key);
+                var fingerprint = String.Join(",", set.Select(p => InstallFiles.Hash(p.Config) + "/" +
+                    Convert.ToBase64String(p.V4) + "/" + Convert.ToBase64String(p.V6 ?? new byte[0]) + "/" + p.Mtu));
+                foreach (var p in set) Array.Clear(p.Config, 0, p.Config.Length);
+                int index = fingerprints.IndexOf(fingerprint);
                 if (index < 0)
                 {
-                    if (profiles.Count >= 8) throw new InvalidDataException("En fazla sekiz farklı WireGuard profili kullanılabilir.");
-                    index = profiles.Count;
-                    profiles.Add(profile);
+                    foreach (var p in set)
+                        if (!used.Add(p.Identity + "/" + p.Endpoint))
+                            throw new InvalidDataException(Locale.Pick("Aynı sunucu için aynı profil listesini seçin.", "Use the same list for a shared server."));
+                    if (used.Count > 8) throw new InvalidDataException(Locale.Pick("En fazla sekiz sunucu seçin.", "Select at most eight servers."));
+                    index = groups.Count;
+                    groups.Add(key);
+                    fingerprints.Add(fingerprint);
                 }
-                else if (profile.Mtu != profiles[index].Mtu || !profile.Config.SequenceEqual(profiles[index].Config) ||
-                    !profile.V4.SequenceEqual(profiles[index].V4) || !(profile.V6 ?? new byte[0]).SequenceEqual(profiles[index].V6 ?? new byte[0]))
-                    throw new InvalidDataException("Her sunucu için ayrı bir WireGuard anahtarı kullanın.");
                 selected.Add(key, index);
             }
-            routes = new FastFlows(profiles.Select(p => new FastFlows.Peer(p.V4, p.V6, p.Mtu)).ToArray(), Select);
+            routes = new FastFlows(new FastFlows.Peer[groups.Count], Select);
             try
             {
-                foreach (var profile in profiles)
+                foreach (var key in groups)
                 {
                     int index = tunnels.Count;
                     byte[] address = new byte[80];
-                    try
-                    {
-                        tunnels.Add(new Tunnel(FastStore.Helper, profile.Config, (data, count) => {
-                            if (stopping || !routes.Inbound(index, data, count, address)) return;
-                            int sent;
-                            if (WinDivertHelperCalcChecksums(data, count, address, 0))
-                                WinDivertSend(handle, data, count, out sent, address);
-                        }));
-                    }
-                    finally { Array.Clear(profile.Config, 0, profile.Config.Length); }
+                    tunnels.Add(new Pool(FastStore.Helper, key, FastStore.Load, routes, index, (data, count) => {
+                        if (stopping || !routes.Inbound(index, data, count, address)) return;
+                        int sent;
+                        if (WinDivertHelperCalcChecksums(data, count, address, 0))
+                            if (WinDivertSend(handle, data, count, out sent, address)) tunnels[index].Received();
+                    }));
                 }
-                handle = WinDivertOpen(Filter, 0, 50, 0);
+                handle = WinDivertOpen(groups.Count == 0 ? GuardFilter : Filter, 0, 50, 0);
                 if (handle == new IntPtr(-1)) throw new Win32Exception(Marshal.GetLastWin32Error());
                 worker = new Thread(Receive) { IsBackground = true, Name = "JosqueDPI WireGuard" };
                 worker.Start();
@@ -177,7 +320,11 @@ internal sealed partial class PacketRouter
         {
             int pid = SocketOwner.Find(local, remote, udp);
             int index = -1;
-            return SocketOwner.Selected(pid, account, path => selected.TryGetValue(AppRules.Key(path), out index)) ?
+            return SocketOwner.Selected(pid, account, path => {
+                var key = AppRules.Key(path);
+                if (guarded.Contains(key)) { index = !udp && remote.Port == 443 ? FastFlows.Direct : FastFlows.Drop; return true; }
+                return selected.TryGetValue(key, out index);
+            }) ?
                 index : FastFlows.Direct;
         }
 

@@ -32,8 +32,10 @@ internal sealed class CountryExits : IDisposable
 
     static bool Enabled(AppRules rules, int country)
     {
-        return country > 0 && country < AppRules.Codes.Length && rules != null &&
-            rules.Countries != null && rules.Countries.IndexOf((char)('0' + country)) >= 0;
+        if (country <= 0 || country == AppRules.Fast || country >= AppRules.Codes.Length || rules == null || rules.Countries == null) return false;
+        for (int i = 0; i < rules.Entries.Length; i++)
+            if (rules.Countries[i] == '0' + country && (rules.Flags(rules.Entries[i]) & AppRules.Paused) == 0) return true;
+        return false;
     }
 
     internal void Retain(AppRules rules)
@@ -56,12 +58,13 @@ internal sealed class CountryExits : IDisposable
 
     internal static string Arguments(int country, int port, string data)
     {
-        if (country < 1 || country >= AppRules.Codes.Length || port < 1024 || port > 65535)
+        if (country < 1 || country == AppRules.Fast || country >= AppRules.Codes.Length || port < 1024 || port > 65535)
             throw new InvalidDataException();
         using (var parent = Process.GetCurrentProcess())
             return "-f empty.conf --ClientOnly 1 --AvoidDiskWrites 1 --SafeSocks 1 --DataDirectory \"" + data +
                 "\" --GeoIPFile geoip --GeoIPv6File geoip6 --SocksPort 127.0.0.1:" + port +
-                " --ExitNodes {" + AppRules.Codes[country] + "} --StrictNodes 1 --__OwningControllerProcess " + parent.Id;
+                (country == AppRules.TorAuto ? "" : " --ExitNodes {" + AppRules.Codes[country] + "} --StrictNodes 1") +
+                " --__OwningControllerProcess " + parent.Id;
     }
 
     static Client Start(int country)

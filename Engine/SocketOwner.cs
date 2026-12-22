@@ -72,6 +72,18 @@ internal static class SocketOwner
     [DllImport("kernel32.dll")]
     static extern bool CloseHandle(IntPtr handle);
 
+    internal static bool Reserved(string path)
+    {
+        switch (System.IO.Path.GetFileName(path).ToLowerInvariant())
+        {
+            case "netbird.exe": case "netbird-ui.exe": case "rustdesk.exe":
+            case "ssh.exe": case "sshd.exe": case "wiresock.exe": case "wiresock-client.exe":
+            case "wiresock-service.exe": case "wiresockui.exe": case "wiresockvpnclient.exe":
+            case "josquetunnel.exe": case "tor.exe": case "josquedpi.exe": return true;
+            default: return false;
+        }
+    }
+
     internal static bool Selected(int pid, SecurityIdentifier user, Func<string, bool> includes)
     {
         if (pid <= 4) return false;
@@ -81,7 +93,7 @@ internal static class SocketOwner
             var path = new StringBuilder(size);
             if (process.IsInvalid || !QueryFullProcessImageName(process, 0, path, ref size)) return false;
             string actual = path.ToString();
-            if (!includes(actual)) return false;
+            if (Reserved(actual) || !includes(actual)) return false;
             IntPtr token;
             if (!OpenProcessToken(process, 8, out token)) return false;
             try { using (var identity = new WindowsIdentity(token)) return identity.User.Equals(user); }

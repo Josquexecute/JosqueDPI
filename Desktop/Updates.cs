@@ -21,7 +21,7 @@ internal sealed class UpdatePackage
     internal readonly Version Version;
     readonly int length;
     readonly string hash;
-    byte[] installer;
+    string installer;
 
     internal UpdatePackage(byte[] signed)
     {
@@ -82,8 +82,8 @@ internal sealed class UpdatePackage
     {
         var package = new UpdatePackage(Read("current.p7m", 32768, token));
         if (!package.NewerThan(JosqueProxy.Version)) return null;
-        package.installer = Read("JosqueDPI-Setup.exe", package.length, token);
-        package.Verify(package.installer);
+        package.CacheInstaller(Path.Combine(Locale.Local, "Updates"),
+            () => Read("JosqueDPI-Setup.exe", package.length, token));
         return package;
     }
 
@@ -110,19 +110,45 @@ internal sealed class UpdatePackage
         }
     }
 
+    void CacheInstaller(string directory, Func<byte[]> fetch)
+    {
+        Directory.CreateDirectory(directory);
+        if ((File.GetAttributes(directory) & FileAttributes.ReparsePoint) != 0) throw new IOException();
+        string file = Path.Combine(directory, "JosqueDPI-" + Version + "-" + hash + ".exe");
+        if (File.Exists(file))
+        {
+            try { CheckInstaller(file); installer = file; return; }
+            catch (CryptographicException) { }
+            catch (InvalidDataException) { }
+        }
+        byte[] bytes = fetch();
+        string temp = Path.Combine(directory, Guid.NewGuid().ToString("N") + ".tmp");
+        try
+        {
+            SaveInstaller(temp, bytes);
+            if (File.Exists(file)) File.Replace(temp, file, null);
+            else File.Move(temp, file);
+        }
+        finally { if (File.Exists(temp)) File.Delete(temp); }
+        CheckInstaller(file);
+        installer = file;
+    }
+
+    void CheckInstaller(string file)
+    {
+        var info = new FileInfo(file);
+        if ((info.Attributes & FileAttributes.ReparsePoint) != 0 || info.Length != length) throw new InvalidDataException();
+        Verify(File.ReadAllBytes(file));
+        if (FileVersionInfo.GetVersionInfo(file).FileVersion != Version + ".0") throw new InvalidDataException();
+    }
+
     internal void Start()
     {
         if (!NewerThan(JosqueProxy.Version) || installer == null) throw new InvalidOperationException();
-        string directory = Path.Combine(Locale.Local, "Updates");
-        Directory.CreateDirectory(directory);
-        if ((File.GetAttributes(directory) & FileAttributes.ReparsePoint) != 0) throw new IOException();
-        string file = Path.Combine(directory, "JosqueDPI-" + Version + "-" + Guid.NewGuid().ToString("N") + ".exe");
-        SaveInstaller(file, installer);
-        using (var locked = File.Open(file, FileMode.Open, FileAccess.Read, FileShare.Read))
+        using (var locked = File.Open(installer, FileMode.Open, FileAccess.Read, FileShare.Read))
         {
-            Verify(File.ReadAllBytes(file));
-            if (FileVersionInfo.GetVersionInfo(file).FileVersion != Version + ".0") throw new InvalidDataException();
-            using (var process = Process.Start(new ProcessStartInfo(file) { UseShellExecute = true, WorkingDirectory = Environment.SystemDirectory }))
+            CheckInstaller(installer);
+            using (var process = Process.Start(new ProcessStartInfo(installer) { UseShellExecute = true, WorkingDirectory = Environment.SystemDirectory }))
                 if (process == null) throw new IOException();
         }
     }
@@ -133,6 +159,7 @@ sealed partial class Dashboard
     UpdatePackage update;
     CancellationTokenSource updating;
     DispatcherTimer updateTimer;
+    int updateFailures;
     string Preference { get { return Path.Combine(Path.GetDirectoryName(appFile), "automatic-updates.txt"); } }
 
     void InitializeUpdates()
@@ -174,22 +201,42 @@ sealed partial class Dashboard
     void StopUpdates()
     {
         if (updateTimer != null) { updateTimer.Stop(); updateTimer = null; }
-        if (updating != null) { updating.Cancel(); updating = null; }
+        updateFailures = 0;
+        if (updating != null)
+        {
+            var pending = updating;
+            updating = null;
+            pending.Cancel();
+            ui.UpdateNote.Text = Locale.Pick("Kontrol iptal edildi.", "Check cancelled.");
+        }
         ui.UpdateCheck.IsEnabled = true;
     }
 
     void BeginAutomaticUpdates()
     {
-        if (ui.AutoUpdate.IsChecked != true || !Setup.Installed) return;
-        updateTimer = new DispatcherTimer { Interval = TimeSpan.FromHours(12) };
+        if (closed || updateTimer != null || ui.AutoUpdate.IsChecked != true || !Setup.Installed) return;
+        updateTimer = new DispatcherTimer { Interval = TimeSpan.FromHours(1) };
         updateTimer.Tick += delegate { CheckForUpdates(); };
         updateTimer.Start();
         CheckForUpdates();
     }
 
+    void ScheduleUpdate(bool failed)
+    {
+        if (updateTimer == null) return;
+        updateFailures = failed ? Math.Min(updateFailures + 1, 3) : 0;
+        int minutes = updateFailures == 0 ? 60 : updateFailures == 1 ? 2 : updateFailures == 2 ? 10 : 30;
+        updateTimer.Interval = TimeSpan.FromMinutes(minutes);
+        updateTimer.Start();
+        if (failed) ui.UpdateNote.Text += Locale.Pick(" Sonraki deneme ", " Next try ") +
+            DateTime.Now.AddMinutes(minutes).ToShortTimeString();
+    }
+
     async void CheckForUpdates()
     {
         if (closed || updating != null) return;
+        if (updateTimer != null) updateTimer.Stop();
+        bool failed = true;
         using (var pending = new CancellationTokenSource(TimeSpan.FromSeconds(45)))
         {
             updating = pending;
@@ -199,11 +246,21 @@ sealed partial class Dashboard
             {
                 var result = await Task.Run(() => UpdatePackage.Download(pending.Token));
                 if (closed || updating != pending) return;
+                failed = false;
+                bool notify = result != null && (update == null || result.Version != update.Version);
                 update = result;
                 ui.UpdateNote.Text = result == null ? Locale.T("En güncel sürümü kullanıyorsunuz.") :
                     Locale.Pick("Yeni sürüm indirildi ve doğrulandı. ", "Update downloaded and verified. ") + result.Version;
                 ui.UpdateInstall.Visibility = ui.UpdateReady.Visibility = result == null ? Visibility.Collapsed : Visibility.Visible;
-                if (result != null) ui.UpdateReady.Content = Locale.Pick("Güncelleme hazır · ", "Update ready · ") + result.Version;
+                if (result != null)
+                {
+                    ui.UpdateReady.Content = Locale.Pick("Güncelleme hazır · ", "Update ready · ") + result.Version;
+                    if (notify && tray != null && !window.IsVisible)
+                        tray.ShowBalloonTip(8000, "JosqueDPI " + result.Version,
+                            Locale.Pick("Güncelleme hazır. Kurmak için tıklayın.", "Update ready. Click to review."),
+                            System.Windows.Forms.ToolTipIcon.Info);
+                }
+                else ui.UpdateNote.Text += " · " + DateTime.Now.ToShortTimeString();
             }
             catch (Exception e)
             {
@@ -214,7 +271,12 @@ sealed partial class Dashboard
             }
             finally
             {
-                if (updating == pending) { updating = null; ui.UpdateCheck.IsEnabled = true; }
+                if (updating == pending)
+                {
+                    updating = null;
+                    ui.UpdateCheck.IsEnabled = true;
+                    ScheduleUpdate(failed);
+                }
             }
         }
     }

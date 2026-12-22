@@ -88,13 +88,17 @@ internal sealed class Deployment
             throw new InvalidOperationException("Daha yeni bir sürüm kurulu. Geri dönmek için Ayarlar bölümünü kullanın.");
         if (rollback && new Version(InstallFiles.VersionIn(restore)) < new Version(1, 1, 0) && !old.Roblox.HasValue)
             throw new InvalidOperationException("Önceki sürüm bu ayarlarla uyumlu değil.");
-        bool keepRunning = install && running && active && rule != null && before == after && host.InUse;
+        // A major upgrade must load the new engine even with a live Discord session.
+        bool keepRunning = install && running && active && rule != null && before == after &&
+            new Version(version).Major == new Version(JosqueProxy.Version).Major && host.InUse;
         if (keepRunning) host.Verify(next);
         bool serviceTouched = false, created = false, settingsTouched = false, hostsTouched = false;
         bool filesTouched = false, registered = false, rulesTouched = false, pointerTouched = false;
         var automatic = changeFiles && host is WindowsHost ? AppRules.Read() : null;
-        if (rollback && automatic != null && automatic.FastApps.Length != 0 && new Version(InstallFiles.VersionIn(restore)) < new Version(3, 0, 0))
-            throw new InvalidOperationException(Locale.Pick("Geri dönmeden önce Hızlı moddaki uygulamaları Normal moda alın.", "Switch Fast apps to Normal before rolling back."));
+        if (rollback && automatic != null && (automatic.States != null || automatic.FastApps.Length > 0 || (automatic.Countries ?? "").Contains("8")) &&
+            new Version(InstallFiles.VersionIn(restore)) < new Version(4, 0, 0))
+            throw new InvalidOperationException(Locale.Pick("Geri dönmek için duraklatılmış, ek korumalı, Hızlı veya Otomatik ülke seçili uygulamaları Normal moda alın.",
+                "Before rolling back, switch paused apps and apps using extra protection, Fast or automatic country selection to Normal."));
         if (rollback && automatic != null && automatic.Countries != null && new Version(InstallFiles.VersionIn(restore)) < new Version(2, 2, 0))
             throw new InvalidOperationException("Geri dönmeden önce uygulamaların ülke seçimini kapatın.");
         bool automaticTouched = false;

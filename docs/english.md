@@ -1,4 +1,4 @@
-# JosqueDPI 3.0 for Windows
+# JosqueDPI 4.0 for Windows
 
 [Download JosqueDPI-Setup.exe](https://raw.githubusercontent.com/Josquexecute/JosqueDPI/main/windows/JosqueDPI-Setup.exe) · [Terms](../TERMS.en.txt) · [Türkçe](kullanim.md)
 
@@ -14,6 +14,12 @@ The installer is signed with the project's own certificate. Windows may show an 
 
 ## Choose which apps to use
 
+Select **Add app**, choose the app and press **Connect**. Review the first-use prompt for automatic Tor exit selection and extra protection. If routing was off, other existing entries start paused. Fully quit the app and reopen it normally. **Pause** keeps your settings and may reveal your usual IP. **Connect** resumes the selected mode.
+
+Extra protection blocks identified public UDP and non-443 TCP connections for the selected app. Voice and games can stop. This requires a running driver and services. Other processes, system DNS, existing sessions, unrecognized traffic and some IPv6 packets can still reveal your IP. Select **Mode and country** to change the settings. With a supported browser, check your IP at ifconfig.co.
+
+### Other options
+
 - **Add app → Brave** saves an executable without asking for sites. On **Connection**, turn on **Route apps automatically**, review the prompt and approve WinDivert if you agree. Close Brave and reopen it from its usual icon. The setting applies to other listed and newly added EXEs too.
 - **Choose sites** next to an app adds computer-wide rules. Review suggested domains before saving. A shared server can produce unrelated suggestions. Presets include Discord, Roblox, Steam, Twitch and Telegram Web.
 - **Add site** accepts a link. Only the hostname is saved. Manual entries match that exact hostname. These settings affect every program and user accessing that address on the PC.
@@ -22,9 +28,11 @@ The installer is signed with the project's own certificate. Windows may show an 
 
 **X** hides the panel in the notification area. Click the icon to reopen it. Right-click and select **Exit panel** to quit the panel. **Stop** turns off computer-wide site rules. To disable automatic app routing, turn off **Route apps automatically** separately.
 
+Discord update checks now verify both App and Phoenix over TLS 1.2 and the Windows default. For repeated **Update failed** errors, try Automatic in 4.0 and fully restart Discord. If Discord is the only enabled site profile, try **multi** in advanced settings.
+
 ## Fast mode (beta)
 
-Choose **Connection → Manage and choose country → Fast**. **Get free profile** opens [Proton VPN’s guide](https://protonvpn.com/support/wireguard-configurations). Download a configuration from your free account, then use **Choose profile** to import your own `.conf`. Never share it. The provider controls server availability, exit country and performance. Fully quit and reopen the app. Check your exit IP before use. Saving a profile does not confirm a working tunnel.
+Choose **Connection → Mode and country → Fast**. **Get free profile** opens [Proton VPN’s guide](https://protonvpn.com/support/wireguard-configurations). Download a configuration from your free account, then use **Choose profiles** to import 1–4 of your own `.conf` files. The app selects a responding server by initial authenticated connection time and retries on failure. This value does not measure game latency or throughput. Never share it. The provider controls server availability, exit country and performance. Fully quit and reopen the app. Check your exit IP before use. Saving a profile does not confirm a working tunnel.
 
 WinDivert filters public TCP and UDP traffic. Recognized connections for your chosen app use WireGuard and do not fall back to a direct connection if the peer is silent. This requires a running driver and service. Windows DNS, LAN, other processes, unidentified connections, fragments and some IPv6 headers are excluded. Your IP can be exposed. Windows encrypts the imported copy. Save **Normal** to remove it or replace it. Turning automatic routing off removes all imported copies.
 
@@ -32,7 +40,7 @@ Use one peer per file, a numeric IPv4 endpoint, an IPv4 tunnel address and a def
 
 ## Optional country selection (beta)
 
-On Windows x64, open **Connection → Manage and choose country**, select **Private**, choose a country and press **Save**. Automatic routing must be on. The first approval downloads the official Tor package (about 24 MB). Quit and reopen the selected app. To go back, save **Normal** and reopen the app. Turning off automatic routing clears all country selections.
+On Windows x64, open **Connection → Mode and country**, select **Private**, choose a country and press **Save**. Automatic routing must be on. The first approval downloads the official Tor package (about 24 MB). Quit and reopen the selected app. To go back, save **Normal** and reopen the app. Turning off automatic routing clears all country selections.
 
 The free Tor network does not require an account. You can request the Netherlands, Germany, France, the United Kingdom, the United States or Switzerland. Speed, exit availability and geolocation vary.
 
@@ -56,9 +64,9 @@ A successful TLS connection can return HTTP 403 or 404. These checks do not sign
 
 ## Updates and removal
 
-Select **Settings → Check for updates**. Automatic checks and downloads are opt-in and run when the panel starts and every 12 hours while it is running. Update metadata is signed. The panel verifies the publisher and installer hash before launching the installer. Installation requires your approval.
+Select **Settings → Check for updates**. Automatic checks and downloads are opt-in and run when the panel starts and hourly while it is open or in the notification area. Failed checks retry after 2, 10 and then 30 minutes. Verified downloads are cached. At sign-in, look for the JosqueDPI icon under hidden icons. Check **Settings** and Windows Startup apps if it is missing. Update metadata is signed. The panel verifies the publisher and installer hash before launching the installer. Installation requires your approval.
 
-To update from 1.x, exit the panel from the notification area, close programs launched through JosqueDPI and run the [new installer](https://raw.githubusercontent.com/Josquexecute/JosqueDPI/main/windows/JosqueDPI-Setup.exe). Profiles are preserved. If active connections are in use, the running service can switch to the new engine at its next start.
+To update from 1.x, exit the panel from the notification area, close programs launched through JosqueDPI and run the [new installer](https://raw.githubusercontent.com/Josquexecute/JosqueDPI/main/windows/JosqueDPI-Setup.exe). Profiles are preserved. Major upgrades restart the engine. Before rolling back to an earlier major version, switch paused apps and apps with extra protection, automatic country selection or Fast mode to Normal. Keep your own copy of any WireGuard profiles.
 
 When a verified backup is available, **Settings → Restore previous version** restores the previous files. To remove JosqueDPI, exit the panel and use Windows **Installed apps**. Backups, logs, user preferences and reports may remain.
 

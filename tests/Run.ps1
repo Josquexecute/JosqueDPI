@@ -85,14 +85,16 @@ $setup=$assembly.GetType('Setup',$true).GetConstructors($flags)[0].Invoke(@($fal
 $win=$setup.GetType().GetField('Window',$flags).GetValue($setup)
 $ui=@{}
 foreach($name in 'Agree','InstallNow','SetupHosts','SetupAuto','SetupAdvanced','TermsText') { $ui[$name]=$win.FindName($name) }
-Assert-True ($ui.TermsText.Text.Contains('Sürüm 3.0') -and $ui.TermsText.Text.Contains('WireGuard') -and -not $ui.SetupAdvanced.IsExpanded) 'Yerleşik sözleşme ve sade kurulum'
+Assert-True ($ui.TermsText.Text.Contains('Sürüm 4.0') -and $ui.TermsText.Text.Contains('WireGuard') -and -not $ui.SetupAdvanced.IsExpanded) 'Yerleşik sözleşme ve sade kurulum'
 Assert-True (-not $ui.Agree.IsChecked -and -not $ui.InstallNow.IsEnabled -and -not $ui.SetupHosts.IsChecked) 'Kurulum onayı'
 Assert-True ($ui.SetupAuto.IsChecked -and $ui.SetupAuto.Content -match 'Discord' -and $ui.SetupAuto.Content -notmatch 'Roblox') 'İlk kurulum seçeneği'
 $ui.Agree.IsChecked = $true
+Assert-True ($win.FindName('SetupTray').IsChecked -and $win.FindName('SetupTray').IsEnabled) 'Oturum açılışı seçeneği'
 Assert-True $ui.InstallNow.IsEnabled 'Kurulum düğmesi'
 $win.Close()
 $setup=$assembly.GetType('Setup',$true).GetConstructors($flags)[0].Invoke(@($true))
 $win=$setup.GetType().GetField('Window',$flags).GetValue($setup)
+Assert-True ($win.FindName('SetupTray').Visibility -eq 'Visible') 'Güncellemede oturum tercihi'
 Assert-True ($win.FindName('InstallNow').Content -eq 'Güncelle' -and $win.FindName('SetupAuto').Visibility -eq 'Collapsed' -and
     $win.FindName('SetupAdvanced').Visibility -eq 'Collapsed' -and !$win.FindName('Agree').IsChecked) 'Güncelleme izinleri'
 $languageFile = Join-Path $env:LOCALAPPDATA 'JosqueDPI\language.txt'

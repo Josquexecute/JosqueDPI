@@ -72,12 +72,15 @@ static class Program
             if (args.Length == 3 && args[2] == "--standard" && (args[0] == "--app" || args[0] == "--chromium"))
                 return new AppProxy().Run(args[1], args[0] == "--chromium", "");
             if (args.Length == 0) return Setup.Installed ? Dashboard.Run() : Setup.Run();
+            if (args.Length == 1 && args[0] == "--tray" && Setup.Installed) return Dashboard.Run(true);
             if (args.Length == 1 && (args[0] == "--uninstall" || args[0] == "--rollback") && Setup.Installed)
             {
                 bool rollback = args[0] == "--rollback", completed = false;
                 try
                 {
                     completed = Setup.ExecuteElevated(rollback ? "-Action Rollback" : "-Action Uninstall");
+                if (completed && (!rollback || FileVersionInfo.GetVersionInfo(WindowsHost.Exe).FileMajorPart < 4))
+                    PanelStartup.Set(false);
                     return completed ? 0 : 1;
                 }
                 finally { if ((rollback || !completed) && File.Exists(WindowsHost.Exe)) Setup.OpenPanel(); }

@@ -37,11 +37,15 @@ try {
     } finally { $udp.Dispose() }
     foreach($channel in 'app','phoenix'){
         $url="https://updates.discord.com/distributions/$channel/manifests/latest?install_id=0&channel=stable&platform=win&arch=x64"
-        $manifest = & "$env:windir\System32\curl.exe" --disable --noproxy '*' --resolve "updates.discord.com:443:$loop" --connect-timeout 10 --max-time 18 -fsS $url
-        if($LASTEXITCODE){throw "Update request failed $channel"}
-        $full=($manifest | ConvertFrom-Json).full
-        if(!$full.host_version -or $full.url -notlike 'https://*'){throw "Update manifest invalid $channel"}
-        "PASS  Discord $channel manifest"
+        foreach($protocol in 'default','1.2'){
+            $extra=@()
+            if($protocol -eq '1.2'){$extra=@('--tlsv1.2','--tls-max','1.2')}
+            $manifest = & "$env:windir\System32\curl.exe" --disable @extra --noproxy '*' --resolve "updates.discord.com:443:$loop" --connect-timeout 10 --max-time 18 -fsS $url
+            if($LASTEXITCODE){throw "Update request failed $channel $protocol"}
+            $full=($manifest | ConvertFrom-Json).full
+            if(!$full.host_version -or $full.url -notlike 'https://*'){throw "Update manifest invalid $channel $protocol"}
+            "PASS  Discord $channel manifest TLS $protocol"
+        }
     }
     foreach($domain in $cfg.CheckHosts()){
         $url = if ($domain -eq 'discord.com') { "https://$domain/api/v10/gateway" } else { "https://$domain/" }

@@ -29,6 +29,26 @@ if ($version.ToString() -ne $assembly.GetType('JosqueProxy').GetField('Version')
     !$type.GetMethod('NewerThan',$flags).Invoke($package,@('1.1.0'))) {throw 'Güncelleme sürüm sıralaması hatalı.'}
 & (Join-Path $PSScriptRoot 'Signature.ps1') -File $setup
 "PASS  JosqueDPI $version, CMS imzası, yayıncı, dosya özeti ve sürüm sıralaması."
+$dir = Join-Path $root ('.local\cache-' + [guid]::NewGuid().ToString('N'))
+$cache = $type.GetMethod('CacheInstaller',$flags)
+$script:downloads = 0
+$fetch = [Func[byte[]]]{ $script:downloads++; return ,$bytes }
+try {
+    $cache.Invoke($package,@([string]$dir,$fetch))
+    $saved = $type.GetField('installer',$flags).GetValue($package)
+    $cache.Invoke((Read-Package $manifest),@([string]$dir,$fetch))
+    if ($script:downloads -ne 1 -or 'ZoneId=3' -notin (Get-Content -LiteralPath $saved -Stream Zone.Identifier)) { throw 'Önbellek veya internet işareti hatalı.' }
+    $changed=$bytes.Clone()
+    $changed[500]=$changed[500] -bxor 1
+    [IO.File]::WriteAllBytes($saved,$changed)
+    $cache.Invoke($package,@([string]$dir,$fetch))
+    if ($script:downloads -ne 2) { throw 'Değiştirilmiş kurucu tekrar indirilmedi.' }
+    $verify.Invoke($package,(,[IO.File]::ReadAllBytes($saved)))
+    'PASS  Doğrulanmış indirme yeniden kullanıldı, değiştirilmiş kopya yenilendi.'
+} finally {
+    if ($saved -and (Split-Path -Parent $saved) -eq $dir -and (Test-Path -LiteralPath $saved)) { Remove-Item -LiteralPath $saved }
+    if (Test-Path -LiteralPath $dir) { [IO.Directory]::Delete($dir) }
+}
 $damaged = $bytes.Clone()
 $damaged[1024] = $damaged[1024] -bxor 1
 Check-Rejected { $verify.Invoke($package,(,$damaged)) }

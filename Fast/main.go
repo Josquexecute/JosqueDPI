@@ -4,10 +4,13 @@ package main
 
 import (
 	"bufio"
+	"bytes"
 	"encoding/binary"
 	"io"
 	"os"
+	"strconv"
 	"sync"
+	"time"
 
 	"golang.zx2c4.com/wireguard/conn"
 	"golang.zx2c4.com/wireguard/device"
@@ -65,6 +68,65 @@ func (p *packets) Write(bufs [][]byte, offset int) (int, error) {
 	return len(bufs), nil
 }
 
+// Read only the handshake timestamp. Never write the configuration, keys or IP
+// addresses to the status pipe. A nonzero value comes from wireguard-go.
+type handshake struct{ at time.Time }
+
+func (h *handshake) Write(b []byte) (int, error) {
+	field := func(name string) int64 {
+		_, tail, ok := bytes.Cut(b, []byte("\n"+name+"="))
+		if !ok {
+			return 0
+		}
+		number, _, _ := bytes.Cut(tail, []byte{'\n'})
+		value, _ := strconv.ParseInt(string(number), 10, 64)
+		return value
+	}
+	if sec := field("last_handshake_time_sec"); sec > 0 {
+		h.at = time.Unix(sec, field("last_handshake_time_nsec"))
+	}
+	return len(b), nil
+}
+
+func monitor(d *device.Device, p *packets, start time.Time) {
+	tick := time.NewTicker(40 * time.Millisecond)
+	defer tick.Stop()
+	var last time.Time
+	for {
+		select {
+		case <-d.Wait():
+			return
+		case <-tick.C:
+			var h handshake
+			if d.IpcGetOperation(&h) != nil {
+				return
+			}
+			if h.at.After(last) {
+				// A four-byte frame cannot be an IP packet. The first response
+				// measures initial connection time, subsequent ones renew trust.
+				var event = [6]byte{0, 4}
+				elapsed := h.at.Sub(start).Milliseconds()
+				if elapsed < 1 {
+					elapsed = 1
+				}
+				if last.IsZero() {
+					binary.BigEndian.PutUint32(event[2:], uint32(elapsed))
+				}
+				p.mu.Lock()
+				_, err := p.output.Write(event[:])
+				p.mu.Unlock()
+				if err != nil {
+					return
+				}
+				last = h.at
+				tick.Reset(3 * time.Second)
+			} else if last.IsZero() && time.Since(start) > 10*time.Second {
+				tick.Reset(time.Second)
+			}
+		}
+	}
+}
+
 func run(input io.ReadCloser, output io.Writer) error {
 	r := bufio.NewReaderSize(input, 32768)
 	var config [1024]byte
@@ -82,13 +144,15 @@ func run(input io.ReadCloser, output io.Writer) error {
 		return err
 	}
 	clear(config[:])
+	start := time.Now()
 	if err = d.Up(); err != nil {
 		return err
 	}
-	// No private data or diagnostic output on stdout. Only framed packets follow.
+	// This acknowledges initialization only. Wait for a separate handshake event.
 	if _, err = output.Write([]byte{0, 0}); err != nil {
 		return err
 	}
+	go monitor(d, p, start)
 	<-d.Wait()
 	return nil
 }

@@ -8,8 +8,30 @@ $script:closedCount = 0
 $win.Add_Closed({ $script:closedCount++ })
 try {
     Invoke-PanelMethod StartTray
+    $timer = [Windows.Threading.DispatcherTimer]::new()
+    $panelType.GetField('updateTimer',$flags).SetValue($panel,$timer)
+    foreach ($minutes in 2,10,30,30,60,2) {
+        Invoke-PanelMethod ScheduleUpdate @(($minutes -ne 60))
+        if (!$timer.IsEnabled -or $timer.Interval.TotalMinutes -ne $minutes) { throw 'Otomatik güncelleme süresi hatalı.' }
+        $timer.Stop()
+    }
+    Invoke-PanelMethod StopUpdates
+    if ($timer.IsEnabled -or (Get-PanelField updateTimer)) { throw 'Güncelleme durmadı.' }
+    if ($Installed) {
+        Invoke-TestClick $ui.AutoUpdate
+        Wait-PanelCondition { !(Get-PanelField updating) }
+        if ((Get-PanelField updateTimer).Interval.TotalMinutes -ne 60 -or !$ui.UpdateCheck.IsEnabled -or
+            $ui.UpdateNote.Text -notlike 'En güncel*') {throw $ui.UpdateNote.Text}
+        Invoke-TestClick $ui.AutoUpdate
+        if (Get-PanelField updateTimer) { throw 'Otomatik güncelleme kapatılamadı.' }
+        'PASS  Kurulu panel gizliyken gerçek otomatik GitHub kontrolü ve kapatma (yalıtılmış tercihler)'
+    }
     $tray = Get-PanelField tray
-    $win.Show()
+    if ($win.IsVisible -or !$tray.Visible) { throw 'Oturum başlangıcında yalnızca simge görünmeli.' }
+    $startup=$assembly.GetType('PanelStartup').GetField('Command',[Reflection.BindingFlags]'NonPublic,Static').GetValue($null)
+    if ($startup -ne ('"'+$env:ProgramFiles+'\JosqueDPI\JosqueDPI.exe" --tray')) { throw 'Başlangıç komutu hatalı.' }
+    $tray.ContextMenuStrip.Items[0].PerformClick()
+    if (!$win.IsVisible) { throw 'Oturum başlangıcından sonra panel açılamadı.' }
     Invoke-TestClick $ui.GoSites
     $ui.SiteName.Text = 'Kaydedilmemiş profil'
     $ui.Domains.Text = 'https://example.org/path'

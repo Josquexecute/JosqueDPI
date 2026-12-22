@@ -117,6 +117,7 @@
    <StackPanel Grid.Row="2" Margin="0,10,0,0">
     <TextBlock Style="{StaticResource Hint}">WinDivert ve Tor ayrı ayrı onayınızla kurulur.</TextBlock>
     <CheckBox Name="SetupAuto" IsChecked="True">Discord yönlendirmesini aç ve Windows ile başlat</CheckBox>
+    <CheckBox Name="SetupTray" IsChecked="True">Oturum açınca JosqueDPI simgesini saatin yanında göster</CheckBox>
     <Expander Name="SetupAdvanced" Foreground="{StaticResource Muted}" Header="Gelişmiş seçenekler" Margin="0,4">
      <CheckBox Name="SetupHosts">Ayrıca hosts dosyasını yedekle ve uyumluluk kayıtlarını ekle</CheckBox>
     </Expander>
@@ -204,23 +205,24 @@
         <ItemsControl.ItemTemplate>
          <DataTemplate>
           <DockPanel Margin="0,7,3,8" ToolTip="{Binding Path}">
+           <Button DockPanel.Dock="Right" Tag="ConnectApp" Content="{Binding ConnectLabel}" Style="{StaticResource Primary}" MinWidth="106" Padding="14,7" Margin="8,0,0,0" VerticalAlignment="Center" AutomationProperties.Name="{Binding ConnectName}"/>
            <Button DockPanel.Dock="Right" Tag="LaunchApp" Content="Başlat" Padding="16,6" Margin="8,0,0,0" VerticalAlignment="Center" AutomationProperties.Name="{Binding StartLabel}">
             <Button.Style>
-             <Style TargetType="Button" BasedOn="{StaticResource Primary}">
-              <Style.Triggers><DataTrigger Binding="{Binding Automatic}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
+              <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+               <Style.Triggers><DataTrigger Binding="{Binding Configured}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
              </Style>
             </Button.Style>
            </Button>
-           <Button DockPanel.Dock="Right" Tag="ManageApp" Content="Yönet ve ülke seç" Padding="12,6" VerticalAlignment="Center" AutomationProperties.Name="{Binding ManageLabel}"/>
+            <Button DockPanel.Dock="Right" Tag="ManageApp" Content="Mod ve ülke" Padding="12,6" VerticalAlignment="Center" AutomationProperties.Name="{Binding ManageLabel}"/>
            <Border DockPanel.Dock="Left" Background="#1A2532" CornerRadius="10" Width="40" Height="40" Margin="0,0,14,0">
             <Image Source="{Binding Icon}" Width="28" Height="28"/>
            </Border>
            <StackPanel VerticalAlignment="Center" Margin="0,0,10,0">
             <TextBlock Text="{Binding Label}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
-            <TextBlock Text="{Binding LaunchHint}">
+            <TextBlock Text="{Binding LaunchHint}" FontSize="15" TextWrapping="Wrap">
              <TextBlock.Style>
               <Style TargetType="TextBlock" BasedOn="{StaticResource Hint}">
-               <Style.Triggers><DataTrigger Binding="{Binding Automatic}" Value="True"><Setter Property="Foreground" Value="{StaticResource Accent}"/></DataTrigger></Style.Triggers>
+                <Style.Triggers><DataTrigger Binding="{Binding Automatic}" Value="True"><Setter Property="Foreground" Value="{StaticResource Accent}"/></DataTrigger><DataTrigger Binding="{Binding Warning}" Value="True"><Setter Property="Foreground" Value="#FFC179"/></DataTrigger></Style.Triggers>
               </Style>
              </TextBlock.Style>
             </TextBlock>
@@ -370,7 +372,9 @@
           <Button Name="ApplyCountry" Style="{StaticResource Primary}" Content="Kaydet" Margin="0,0,0,6"/>
           <Button Name="GetProfile" Content="Ücretsiz profil al" Margin="8,0,0,6" Visibility="Collapsed"/>
          </WrapPanel>
+         <CheckBox Name="Guard" Content="Diğer internet bağlantılarını engelle" Margin="0,5,0,8" FontSize="15" Visibility="Collapsed"/>
          <TextBlock Name="CountryHelp" Style="{StaticResource Hint}" FontSize="15" TextWrapping="Wrap"/>
+         <Button Name="CheckAppIP" Content="IP adresimi kontrol et" HorizontalAlignment="Left" Margin="0,9,0,0" Visibility="Collapsed"/>
         </StackPanel>
        </Border>
        <WrapPanel Margin="0,12,0,0">
@@ -417,6 +421,7 @@
         <TextBlock Style="{StaticResource Title}">Ayarlar</TextBlock>
        </DockPanel>
        <TextBlock Style="{StaticResource Hint}">Yönlendirmeyi açtığınızda hizmet Windows ile başlar. Durdurduğunuzda otomatik başlatma ve DNS kuralları kapanır.</TextBlock>
+       <CheckBox Name="StartTray" Content="Oturum açınca JosqueDPI simgesini saatin yanında göster"/>
        <TextBlock Style="{StaticResource Section}">Güncellemeler</TextBlock>
        <TextBlock Name="UpdateNote" Style="{StaticResource Hint}" AutomationProperties.LiveSetting="Polite"/>
        <CheckBox Name="AutoUpdate" Content="Yeni sürümleri otomatik kontrol et ve indir"/>

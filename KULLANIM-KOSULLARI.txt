@@ -1,5 +1,5 @@
 JosqueDPI • Kullanım koşulları ve izinler
-Sürüm 3.0 • 22 Aralık 2026
+Sürüm 4.0 • 22 Aralık 2026
 
 1. Kararınız
 JosqueDPI seçtiğiniz internet adreslerine erişim için yerel bir bağlantı aracıdır. Yalnız yönetmeye yetkili olduğunuz bilgisayar ve ağlarda, geçerli kurallara uygun olarak kullanın. Kabul etmezseniz kurulum başlamaz. Onay, bu sürümün aşağıda açıklanan işlemleri içindir. Başka amaçla uzaktan erişim, dosyalarınızın toplanması veya sınırsız yetki vermez.
@@ -36,6 +36,13 @@ Sadece seçili EXE’nin desteklenen yeni HTTPS bağlantıları için Tor çık�
 İçe aktarılan profil ve özel anahtar, Windows DPAPI ile korunur. Geçici kullanıcı kopyası işlem sonunda silinir. Kalıcı kopya ProgramData altında yalnızca yöneticilere ve SYSTEM hesabına açık klasörde saklanır. Orijinal dosyanız değişmez. Modu değiştirdiğinizde, uygulamayı listeden çıkardığınızda veya otomatik yönlendirmeyi kaldırdığınızda içe aktarılan kopya silinir.
 
 WinDivert bu mod açıkken bilgisayardaki genel internet TCP ve UDP paketlerini süzer. JosqueDPIApps, pakete dahil wireguard-go tabanlı JosqueTunnel.exe bileşenini SYSTEM olarak çalıştırır. Tanınan uygulama bağlantıları tünelden geçer. Çıkış yanıt vermezse bu paketler doğrudan gönderilmez. Windows DNS ve yönlendirme tablosu değiştirilmez. Yerel ağ, VPN adresleri, sistem DNS’i, ayrı programlar, tanınamayan bağlantılar ve bazı paket türleri kapsam dışındadır. Hizmet veya sürücü durursa koruma da durur. Tam anonimlik, hız, ülke veya kesintisiz çalışma garantisi yoktur. Mod değiştirince uygulamayı tamamen kapatıp açın.
+
+5.3. Bağlan, koruma ve sunucu seçimi
+Bağlan düğmesi ilk kullanımda onayınızla ücretsiz Tor ağını otomatik çıkışla kullanabilir. Uygulamayı duraklatmak korumayı kaldırır. Yeni bağlantılar kendi IP adresinizi kullanabilir. Yeniden bağlanınca kayıtlı mod uygulanır. Bilgisayar genelindeki site kuralları ayrıca çalışır. Mod değişiminden sonra açık uygulamayı yeniden başlatın.
+
+Gizli modda ek korumayı açarsanız o uygulamanın tanınan genel UDP bağlantıları ve 443 dışındaki genel TCP bağlantıları engellenir. WebRTC, sesli sohbet, oyunlar ve indirmeler etkilenebilir. Mevcut ülke seçiminiz güncellemede korunur ve ek koruma kendiliğinden açılmaz. Ek koruma ve Hızlı mod, sistem genelindeki TCP ve UDP paketlerini ve bağlantıların hangi uygulamaya ait olduğunu yerel olarak inceleyebilir. Yalnızca hizmet ve sürücü çalışırken tanınan trafik korunur. Sistem DNS’i, yerel ağ, diğer işlemler, açık oturumlar ve tanınamayan paketler IP veya konum bilgisi sızdırabilir.
+
+Hızlı modda uygulama başına en fazla dört WireGuard profilini birlikte seçebilirsiniz. Seçili sunuculara bağlantı denenir. Sunucular gerçek IP adresinizi görebilir. İlk doğrulama süresi karşılaştırılır. Bağlantı doğrulanmadığında tanınan trafik durur, otomatik olarak yeniden denenir. Sunucu değişirse çıkış IP’si veya ülkesi değişebilir. Hesap ve sunucu limitlerini sağlayıcınız belirler. Ölçülen süre indirme hızı veya oyun pingi değildir. Panel doğrulama durumunu ve ilk bağlantı süresini Windows’ta yerel olarak okur. Elle IP kontrolünde seçtiğiniz tarayıcı ifconfig.co adresini açar ve site bağlantı IP’nizi görür.
 
 6. Veriler ve bağlantı
 Bağlantıları karşılaştır komutu, seçili site hedeflerini hem JosqueDPI üzerinden hem doğrudan dener. Doğrudan isteklerde hedef sunucular normal çıkış adresinizi görür. Discord etkinse bağlantı testi iki güncelleme listesini de okur. Bu işlem Discord güncellemesi yüklemez.

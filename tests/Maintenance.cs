@@ -82,12 +82,37 @@ internal static class Maintenance
         catch (InvalidDataException) { Check(true, "separate WireGuard consent"); }
         rules.SetCountry(@"C:\Test\Brave.exe", 1);
         Check(rules.HasTor && rules.NeedsConsent(parsed) && rules.FastApps.SequenceEqual(parsed.FastApps), "mixed modes");
+        var legacy = AppRules.Parse(rules.ToBytes());
+        rules.SetFlags(@"C:\Test\Brave.exe", AppRules.Shield);
+        Check(rules.NeedsConsent(legacy) && rules.Guarded.Single() == AppRules.Key(@"C:\Test\Brave.exe"), "extra protection consent");
+        rules.SetFlags(@"C:\Test\App.exe", AppRules.Paused);
+        rules.SetFlags(@"C:\Test\Brave.exe", AppRules.Shield | AppRules.Paused);
+        var paused = AppRules.Parse(rules.ToBytes());
+        Check(!paused.ActiveFast.Any() && !paused.Guarded.Any() && paused.HasTor && paused.FastApps.Length == 1, "paused keeps choices");
+        paused.SetFlags(@"C:\Test\App.exe", 0);
+        paused.SetFlags(@"C:\Test\Brave.exe", 0);
+        Check(AppRules.Digest(paused) == AppRules.Digest(legacy), "resume keeps legacy digest");
+        foreach (var invalid in new[] { "1", "00", "44", "22", "00x" })
+        {
+            rules.States = invalid;
+            try { AppRules.Parse(rules.ToBytes()); throw new Exception("Bad state accepted"); }
+            catch (InvalidDataException) { Check(true, "bad state rejected"); }
+        }
+        Check(!CountryExits.Arguments(AppRules.TorAuto, 65520, @"C:\Test").Contains("--ExitNodes"), "automatic Tor exit");
+        Check(new[] { "netbird", "RustDesk", "ssh", "sshd", "WireSock-Client", "Tor", "JosqueTunnel", "JosqueDPI" }
+            .All(name => SocketOwner.Reserved(@"C:\Test\" + name + ".exe")) && !SocketOwner.Reserved("brave.exe"), "reserved tools");
+        Check(PacketRouter.Pool.Best(new[] { 0,90,25 }) == 2 && PacketRouter.Pool.Best(new[] { 0,0 }) == -1, "only authenticated candidates");
         byte[] random = new byte[64];
         using (var rng = System.Security.Cryptography.RandomNumberGenerator.Create()) rng.GetBytes(random);
         string config = "[Interface]\nPrivateKey = " + Convert.ToBase64String(random, 0, 32) +
             "\nAddress = 10.2.0.2/32\nDNS = 10.2.0.1\n[Peer]\nPublicKey = " + Convert.ToBase64String(random, 32, 32) +
             "\nAllowedIPs = 0.0.0.0/0, ::/0\nEndpoint = 1.1.1.1:51820\n";
         var profile = FastProfile.Parse(Encoding.UTF8.GetBytes(config));
+        byte[] first = Encoding.UTF8.GetBytes(config);
+        byte[] second = Encoding.UTF8.GetBytes(config.Replace("1.1.1.1:", "8.8.8.8:"));
+        Check(FastStore.Decode(FastStore.Pack(new[] { first, second })).Length == 2, "two distinct profiles");
+        try { FastStore.Decode(FastStore.Pack(new[] { first, first })); throw new Exception("Duplicate endpoint"); }
+        catch (InvalidDataException) { Check(true, "reject duplicate endpoint"); }
         var token = FastStore.Stage(Encoding.UTF8.GetBytes(config));
         try { Check(token.Length == 32 && token.All(Uri.IsHexDigit), "only an opaque identifier is sent to management"); }
         finally { FastStore.Clear(token); }
@@ -120,6 +145,13 @@ internal static class Maintenance
         Check(flows.Outbound(v6,v6.Length,meta) == FastFlows.Drop, "unsupported IPv6 blocked");
         var noPeer = new FastFlows(peers, (src, dst, udp) => FastFlows.Drop);
         Check(noPeer.Outbound(other, other.Length, meta) == FastFlows.Drop, "never fall back to direct on unavailable tunnel");
+        var pending = new FastFlows(new FastFlows.Peer[1], (src,dst,udp) => 0);
+        Check(pending.Outbound(other, other.Length, meta) == FastFlows.Drop, "waiting for authentication");
+        using (var unavailable = new PacketRouter.Pool("", "", key => { throw new IOException(); }, pending, 0, (p,n) => {}))
+        {
+            unavailable.Check();
+            Check(unavailable.Status() == "blocked" && !unavailable.Send(req, req.Length), "unreadable profile blocks only its pool");
+        }
         var folder = Path.Combine(Path.GetTempPath(), "Josque-check-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(folder);
         string exe = Path.Combine(folder, "JosqueTunnel.exe");
@@ -128,7 +160,7 @@ internal static class Maintenance
             File.WriteAllBytes(exe, Locale.Resource("JosqueTunnel.exe"));
             string ipc = Encoding.ASCII.GetString(profile.Config).Replace("1.1.1.1:51820", "127.0.0.1:51820").Replace("interval=25","interval=0");
             using (var t = new PacketRouter.Tunnel(exe, Encoding.ASCII.GetBytes(ipc), (data,n) => {}))
-                Check(!t.Failed, "WireGuard pipe startup");
+                Check(!t.Failed && !t.Verified && !t.Send(req,req.Length), "unverified tunnel refuses traffic");
             Check(!Directory.EnumerateFiles(folder).Any(file => file != exe), "no plaintext profiles");
         }
         finally { if (File.Exists(exe)) File.Delete(exe); Directory.Delete(folder); }
@@ -294,16 +326,22 @@ internal static class Maintenance
         int port = Int32.Parse(Console.ReadLine());
         var ipc = Encoding.ASCII.GetString(peer.Config).Replace("1.1.1.1:51820", "127.0.0.1:" + port);
         byte[] req = { 69,0,0,28,0,0,0,0,64,17,0,0,192,168,0,3,8,8,8,8,15,160,0,53,0,8,0,0 };
-        var routes = new FastFlows(new[] { new FastFlows.Peer(peer.V4, null, 1380) }, (src,dst,udp) => 0);
+        var routes = new FastFlows(new FastFlows.Peer[1], (src,dst,udp) => 0);
         string exe = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "JosqueTunnel.exe");
         Check(File.ReadAllBytes(exe).SequenceEqual(Locale.Resource("JosqueTunnel.exe")), "embedded helper");
         var meta = new byte[80];
         using (var done = new System.Threading.ManualResetEvent(false))
-        using (var child = new PacketRouter.Tunnel(exe, Encoding.ASCII.GetBytes(ipc), (p,n) => {
+        using (var child = new PacketRouter.Pool(exe, "test", key => new[] {
+            new FastProfile { V4 = peer.V4, Config = Encoding.ASCII.GetBytes(ipc.Replace("interval=25", "interval=0").Replace("127.0.0.1:" + port, "127.0.0.1:1")) },
+            new FastProfile { V4 = peer.V4, Config = Encoding.ASCII.GetBytes(ipc) }
+        }, routes, 0, (p,n) => {
             if (routes.Inbound(0,p,n,new byte[80]) && p[16] == 192 && p[19] == 3 && p[20] == 0 && p[21] == 53)
                 done.Set();
         }))
         {
+            Check(!child.Send(req, req.Length), "no packets before selection");
+            Check(System.Threading.SpinWait.SpinUntil(() => { child.Check(); return child.Status().StartsWith("2/"); }, 6000),
+                "second server authenticated");
             Check(routes.Outbound(req,req.Length,meta) == 0 && child.Send(req,req.Length), "local send");
             Check(done.WaitOne(8000), "local return");
         }

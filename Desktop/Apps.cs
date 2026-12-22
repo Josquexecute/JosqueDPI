@@ -26,13 +26,33 @@ sealed partial class Dashboard
         [ScriptIgnore]
         public bool Automatic { get; set; }
         [ScriptIgnore]
+        public bool Configured { get; set; }
+        [ScriptIgnore]
+        public int Flags { get; set; }
+        [ScriptIgnore]
+        public bool Paused { get { return (Flags & AppRules.Paused) != 0; } }
+        [ScriptIgnore]
+        public bool Guarded { get { return (Flags & AppRules.Shield) != 0; } }
+        [ScriptIgnore]
+        public string Status { get; set; }
+        [ScriptIgnore]
+        public bool Warning { get { return Configured && !Paused && (!Automatic || (Country == AppRules.Fast && !Verified(Status))); } }
+        [ScriptIgnore]
+        public string ConnectLabel { get { return Automatic && Country != 0 ? Locale.Pick("Duraklat", "Pause") : Locale.Pick("Bağlan", "Connect"); } }
+        [ScriptIgnore]
+        public string ConnectName { get { return ConnectLabel + " · " + Label; } }
+        [ScriptIgnore]
         public int Country { get; set; }
         [ScriptIgnore]
-        public string LaunchHint { get { return Automatic ?
-            Country == 0 ? Locale.Pick("Kendi simgesinden açabilirsiniz", "Open it normally from its icon") :
-            Country == AppRules.Fast ? Locale.Pick("Hızlı · WireGuard profili", "Fast · WireGuard profile") :
-            Locale.Pick("Gizli · ", "Private · ") + CountryNames[Country] :
-            Locale.Pick("Yalnızca Başlat ile", "Only when you select Start"); } }
+        public string LaunchHint { get {
+            if (Paused) return Locale.Pick("Duraklatıldı · Kendi IP adresiniz", "Paused · Your own IP");
+            if (!Configured) return Locale.Pick("Bağlan ile ücretsiz Tor kullanın", "Connect using free Tor");
+            if (!Automatic) return Locale.Pick("Hizmet hazır değil · Koruma yok", "Service unavailable · No protection");
+            if (Country == 0) return Locale.Pick("Normal · Kendi IP adresiniz", "Normal · Your own IP");
+            if (Country == AppRules.Fast) return DescribeFast(Status);
+            return Locale.Pick("Gizli · ", "Private · ") + TorName(Country) +
+                (Guarded ? Locale.Pick(" · Ek koruma açık", " · Extra protection on") : Locale.Pick(" · Yalnızca HTTPS", " · HTTPS only"));
+        } }
         public bool Chromium { get; set; }
     }
 
@@ -44,6 +64,9 @@ sealed partial class Dashboard
     void InitializeApps()
     {
         ui.CountryList.ItemsSource = CountryNames;
+        ui.Guard.Click += delegate { UpdateMode(); };
+        ui.CheckAppIP.Click += delegate { CheckAppIP(); };
+        WatchStatus();
         ui.ModeList.ItemsSource = Locale.English ? new[] { "Normal", "Fast", "Private" } : new[] { "Normal", "Hızlı", "Gizli" };
         ui.GetProfile.Click += delegate {
             try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("https://protonvpn.com/support/wireguard-configurations") { UseShellExecute = true }); }
@@ -85,11 +108,12 @@ sealed partial class Dashboard
             }
             catch (Exception error) { Problem(error.Message); }
         }));
-        ui.HomeApps.AddHandler(Button.ClickEvent, new RoutedEventHandler(delegate(object sender, RoutedEventArgs e) {
+        ui.HomeApps.AddHandler(Button.ClickEvent, new RoutedEventHandler(async delegate(object sender, RoutedEventArgs e) {
             var button = e.OriginalSource as Button;
             if (button == null || !(button.DataContext is SavedApp)) return;
             var app = (SavedApp)button.DataContext;
-            if ((string)button.Tag == "LaunchApp") LaunchApp(app);
+            if ((string)button.Tag == "ConnectApp") await ConnectApp(app);
+            else if ((string)button.Tag == "LaunchApp") LaunchApp(app);
             else if ((string)button.Tag == "ManageApp")
             {
                 ui.AppsTab.IsChecked = true;

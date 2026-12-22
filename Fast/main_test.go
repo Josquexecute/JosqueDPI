@@ -35,6 +35,9 @@ func receive(t *testing.T, r io.Reader, expected []byte) {
 	go func() {
 		b := make([]byte, 4096)
 		n, err := readFrame(r, b)
+		if err == nil && n == 4 {
+			n, err = readFrame(r, b)
+		}
 		done <- err == nil && bytes.Equal(b[:n], expected)
 	}()
 	select {

@@ -11,10 +11,31 @@ internal sealed class AppRules
     public string[] Entries { get; set; }
     // One stable code per sorted path digest. A zero means the existing local route.
     public string Countries { get; set; }
-    internal static readonly string[] Codes = { "", "nl", "de", "fr", "gb", "us", "ch" };
+    // Optional per-entry flags. Keep legacy serialized rules and their digests stable.
+    public string States { get; set; }
+    internal const int Paused = 1, Shield = 2;
+    internal static readonly string[] Codes = { "", "nl", "de", "fr", "gb", "us", "ch", "", "auto" };
     internal const int Fast = 7;
-    internal bool HasTor { get { return Countries != null && Countries.Any(c => c >= '1' && c <= '6'); } }
+    internal const int TorAuto = 8;
+    internal bool HasTor { get { return Countries != null && Countries.Any(c => c != '0' && c != 'W'); } }
     internal string[] FastApps { get { return Entries.Where((key, i) => Countries != null && Countries[i] == 'W').ToArray(); } }
+    internal string[] ActiveFast { get { return FastApps.Where(k => (Flags(k) & Paused) == 0).ToArray(); } }
+    internal string[] Guarded { get { return Entries.Where(k => Flags(k) == Shield).ToArray(); } }
+
+    internal int Flags(string key)
+    {
+        int i = Array.BinarySearch(Entries, key, StringComparer.Ordinal);
+        return i < 0 || States == null ? 0 : States[i] - '0';
+    }
+
+    internal void SetFlags(string path, int flags)
+    {
+        int i = Array.BinarySearch(Entries, Key(path), StringComparer.Ordinal);
+        if (i < 0 || flags < 0 || flags > 3) throw new InvalidDataException();
+        var states = (States ?? new string('0', Entries.Length)).ToCharArray();
+        states[i] = (char)('0' + flags);
+        States = states.All(c => c == '0') ? null : new string(states);
+    }
     const string FileName = "applications.json";
     static readonly UTF8Encoding Utf8 = new UTF8Encoding(false, true);
     SecurityIdentifier owner;
@@ -39,7 +60,7 @@ internal sealed class AppRules
     internal void SetCountry(string path, int country)
     {
         int index = Array.BinarySearch(Entries, Key(path), StringComparer.Ordinal);
-        if (index < 0 || country < 0 || country > Fast) throw new InvalidDataException();
+        if (index < 0 || country < 0 || country > TorAuto) throw new InvalidDataException();
         char[] values = (Countries ?? new string('0', Entries.Length)).ToCharArray();
         values[index] = country == Fast ? 'W' : (char)('0' + country);
         Countries = values.All(c => c == '0') ? null : new string(values);
@@ -53,7 +74,8 @@ internal sealed class AppRules
         {
             if (Countries[i] == '0' || Countries[i] == 'W') continue;
             int index = Array.BinarySearch(old.Entries, Entries[i], StringComparer.Ordinal);
-            if (index < 0 || old.Countries[index] != Countries[i]) return true;
+            if (index < 0 || old.Countries[index] != Countries[i] ||
+                (Flags(Entries[i]) & Shield) > (old.Flags(Entries[i]) & Shield)) return true;
         }
         return false;
     }
@@ -62,12 +84,13 @@ internal sealed class AppRules
     {
         if (owner == null) owner = new SecurityIdentifier(Account);
         int result = -1;
-        return SocketOwner.Selected(pid, owner, path => (result = Country(path)) >= 0) ? result : -1;
+        return SocketOwner.Selected(pid, owner, path => (Flags(Key(path)) & Paused) == 0 && (result = Country(path)) >= 0) ? result : -1;
     }
 
     internal byte[] ToBytes()
     {
-        object value = Countries == null ? (object)new { Account, Entries } : this;
+        object value = States != null ? (object)this : Countries == null ? (object)new { Account, Entries } :
+            new { Account, Entries, Countries };
         return Utf8.GetBytes(new JavaScriptSerializer().Serialize(value));
     }
     internal static AppRules Parse(byte[] bytes)
@@ -80,8 +103,11 @@ internal sealed class AppRules
             !data.Entries.SequenceEqual(data.Entries.OrderBy(x => x, StringComparer.Ordinal))) throw new InvalidDataException();
         var sid = new SecurityIdentifier(data.Account);
         if (data.Countries != null && (data.Countries.Length != data.Entries.Length ||
-            data.Countries.All(c => c == '0') || data.Countries.Any(c => c != 'W' && (c < '0' || c - '0' >= Codes.Length))))
+            data.Countries.All(c => c == '0') || data.Countries.Any(c => c != 'W' && c != '8' && (c < '0' || c > '6'))))
             throw new InvalidDataException();
+        if (data.States != null && (data.States.Length != data.Entries.Length || data.States.All(c => c == '0') ||
+            data.States.Where((c,i) => c < '0' || c > '3' || (c >= '2' && (data.Countries == null ||
+            data.Countries[i] == '0' || data.Countries[i] == 'W'))).Any())) throw new InvalidDataException();
         if (!sid.IsAccountSid() || !String.Equals(sid.Value, data.Account, StringComparison.Ordinal)) throw new InvalidDataException();
         return data;
     }

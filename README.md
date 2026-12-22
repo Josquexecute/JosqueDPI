@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <strong>3.0.0</strong> · Windows 10 (1809+) ve 11 · Türkçe &amp; English<br>
+  <strong>4.0.0</strong> · Windows 10 (1809+) ve 11 · Türkçe &amp; English<br>
   <a href="docs/english.md">English guide</a> · <a href="docs/kullanim.md">Kullanım kılavuzu</a> · <a href="docs/testler.md">Testler</a>
 </p>
 
@@ -24,7 +24,7 @@
 
 Kurucu projenin kendi sertifikasıyla imzalıdır. Windows **Bilinmeyen Yayımcı** uyarısı gösterebilir. [İmzayı ve dosyayı kontrol etme](docs/testler.md#indirilen-dosyayı-kontrol-etme)
 
-**2.0.0 veya 2.0.1’de kurulum hatası aldıysanız** yukarıdaki düğmeden güncel sürümü indirin. Önceki sürüm açıksa saat yanındaki JosqueDPI simgesine sağ tıklayın ve **Panelden çık**’ı seçin.
+**Eski sürümü güncellemek için** panelden **Ayarlar → Güncellemeleri kontrol et**’e basın. Yeni sürüm görünmüyorsa saat yanındaki simgeye sağ tıklayıp **Panelden çık**’ı seçin ve yukarıdan kurucuyu indirin.
 
 <p align="center">
   <img src="docs/baglanti.png" width="690" alt="JosqueDPI bağlantı ekranı. İlk kurulumda yalnızca Discord açık.">
@@ -33,8 +33,10 @@ Kurucu projenin kendi sertifikasıyla imzalıdır. Windows **Bilinmeyen Yayımc�
 ## Başka bir uygulama eklemek için
 
 1. **Uygulama ekle → Brave**’e tıklayın veya kısayolunu **Bağlantı** ekranına sürükleyin. Adres gerekmez.
-2. **Bağlantı → Her açılışta yönlendir**’i açın. WinDivert kurulumunu istiyorsanız onaylayın.
-3. Brave’i kapatıp **kendi simgesinden** açın. Bundan sonra eklediğiniz uygulamalar da aynı ayarı kullanır.
+2. Uygulamanın yanında **Bağlan**’a basın. İlk bağlantıda ücretsiz Tor, otomatik ülke ve ek koruma önerilir. İzinleri okuyup onaylayın.
+3. Brave’i tamamen kapatıp **kendi simgesinden** açın. **Duraklat** yönlendirmeyi durdurur. Uygulama normal IP adresinizi kullanabilir.
+
+**Ek koruma** seçili uygulamanın tanınan diğer internet bağlantılarını engeller. Sesli sohbet ve oyunlar durabilir. Discord için başlangıçta hazır gelen site kuralı yeterlidir.
 
 <p align="center">
   <img src="docs/brave.png" width="690" alt="Bağlantı ekranında kayıtlı Brave ve Her açılışta yönlendir anahtarı.">
@@ -44,15 +46,19 @@ Kurucu projenin kendi sertifikasıyla imzalıdır. Windows **Bilinmeyen Yayımc�
 
 ## Uygulama için bağlantı modu seçin
 
-**Bağlantı → Yönet ve ülke seç** düğmesine basın. Modu değiştirdikten sonra uygulamayı tamamen kapatıp kendi simgesinden açın.
+**Bağlantı → Mod ve ülke** düğmesine basın. Modu değiştirdikten sonra uygulamayı tamamen kapatıp kendi simgesinden açın.
 
 | Mod | Nasıl kullanılır? |
 | --- | --- |
 | **Normal** | Kendi IP adresinizle devam etmek için **Kaydet**’e basın. |
-| **Hızlı** · Beta | **Ücretsiz profil al** ile kılavuzu açın. WireGuard sunucunuzun `.conf` dosyasını **Profil seç** ile ekleyin. |
+| **Hızlı** · Beta | **Ücretsiz profil al** ile kılavuzu açın. Kendi WireGuard profillerinizden 1–4 tanesini **Profil seç** ile ekleyin. Bağlantı kurulamazsa otomatik olarak tekrar denenir. |
 | **Gizli** · Beta | Örneğin **Hollanda → Kaydet** ile uygun yeni HTTPS bağlantılarını ücretsiz Tor ağına gönderin. |
 
 Hızlı mod tanınan TCP ve UDP bağlantılarını kapsar. Yerel testten geçti. Gerçek VPN sunucusunda hız ve ping henüz ölçülmedi. Sistem DNS’i ve bazı bağlantılar normal IP adresinizi kullanabilir. [Kapsam ve sınırlar](docs/kullanim.md#hızlı-mod-beta)
+
+## Windows açıldığında
+
+Oturum açınca JosqueDPI simgesi saatin yanında veya **∧** menüsünde görünür. **Ayarlar**’dan bu tercihi değiştirebilirsiniz. **Yeni sürümleri otomatik kontrol et ve indir** açıkken güncelleme hazır olduğunda bildirim alırsınız. Kurulumu siz onaylarsınız.
 
 ## Bağlantıyı karşılaştırmak için
 

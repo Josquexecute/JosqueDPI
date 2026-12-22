@@ -15,7 +15,7 @@ using System.Threading;
 
 public static class JosqueProxy
 {
-    public const string Version = "3.0.0";
+    public const string Version = "4.0.0";
     static readonly object LogLock = new object();
     static string LogPath, StatePath;
     static string networkKey, historyPath;
@@ -55,6 +55,9 @@ public static class JosqueProxy
 
     static volatile int Learned = Array.IndexOf(Strategies, "tlsrec");
     static readonly Dictionary<string, int> HostLearned = new Dictionary<string, int>();
+    static readonly object UpdateLock = new object();
+    static int updateNetwork = -1, updateMethod = -1, updateChecked;
+    static string updateAddress;
     static readonly int[] FailStreak = new int[Strategies.Length];
 
     // ================= log =================
@@ -863,6 +866,49 @@ public static class JosqueProxy
             host.EndsWith(".dl2.discordapp.net", StringComparison.Ordinal);
     }
 
+    // A server hello alone did not prove that older Discord builds could
+    // complete TLS 1.2. Probe our own request, never replay a user's session.
+    internal static int ChooseUpdateMethod(int preferred, Func<int, bool> works)
+    {
+        var tried = new HashSet<int>();
+        foreach (int i in new[] { preferred, Array.IndexOf(Strategies, "multi"),
+            Array.IndexOf(Strategies, "split2"), Array.IndexOf(Strategies, "recfrag"), 0 })
+            if (i >= 0 && i < Strategies.Length && tried.Add(i) && works(i)) return i;
+        return -1;
+    }
+
+    static int ValidateUpdater(string address, int preferred, int generation)
+    {
+        lock (UpdateLock)
+        {
+            if (updateNetwork == generation && updateAddress == address &&
+                unchecked((uint)(Environment.TickCount - updateChecked)) < (updateMethod < 0 ? 30000U : 600000U))
+                return updateMethod;
+            var time = Stopwatch.StartNew();
+            int chosen = ChooseUpdateMethod(preferred, delegate(int i) {
+                int left = 4400 - (int)time.ElapsedMilliseconds;
+                if (left <= 0 || Stopped || netVersion != generation) return false;
+                try
+                {
+                    using (var s = ConnectWithTimeout(address, Math.Min(1000, left)))
+                    {
+                        if (s == null) return false;
+                        using (var deadline = new Timer(_ => s.Close(), null, Math.Max(1, Math.Min(2000, 4400 - (int)time.ElapsedMilliseconds)), Timeout.Infinite))
+                        using (var tls = new SslStream(new HelloStream(s, Strategies[i])))
+                            return ConnectionCheck.Request(tls, "updates.discord.com", "app", SslProtocols.Tls12) == 200;
+                    }
+                }
+                catch (Exception) { return false; }
+            });
+            updateAddress = address;
+            updateNetwork = generation;
+            updateChecked = Environment.TickCount;
+            updateMethod = chosen;
+            if (chosen >= 0) Log("[+] Discord TLS 1.2 · HTTP 200 · " + Strategies[chosen]);
+            return chosen;
+        }
+    }
+
     internal static bool ServerHello(byte[] data, int length)
     {
         if (length < 6 || data[0] != 22 || data[1] != 3 || data[2] > 3 || data[5] != 2) return false;
@@ -1116,6 +1162,11 @@ public static class JosqueProxy
             }
 
             List<int> order = BuildOrder(host);
+            if (Mode == "auto" && host == "updates.discord.com")
+            {
+                int verified = ValidateUpdater(ips[0], order[0], generation);
+                if (verified >= 0) { order.Remove(verified); order.Insert(0, verified); }
+            }
             byte[] first = null; int firstLen = 0;
             int used = -1, ipIdx = 0, noConnect = 0;
             bool relooked = false, update = IsUpdateHost(host);

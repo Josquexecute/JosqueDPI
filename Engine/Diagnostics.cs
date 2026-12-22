@@ -60,29 +60,40 @@ public sealed class ConnectionCheck
                 if (ips == null || ips.Length == 0) throw new IOException();
                 ip = ips[0];
             }
-            string path = host == "discord.com" ? "/api/v10/gateway" : "/";
-            if (manifest != null) path = "/distributions/" + manifest +
-                "/manifests/latest?install_id=0&channel=stable&platform=win&arch=x64";
+            foreach (var protocol in manifest == null ? new[] { SslProtocols.None } :
+                new[] { SslProtocols.Tls12, SslProtocols.None })
             using (var socket = JosqueProxy.ConnectWithTimeout(ip, 3500))
             {
                 if (socket == null) throw new IOException();
                 using (var deadline = new Timer(_ => socket.Close(), null, 16000, Timeout.Infinite))
                 using (var tls = new SslStream(new System.Net.Sockets.NetworkStream(socket)))
                 {
-                    tls.AuthenticateAsClient(host, null, SslProtocols.None, true);
-                    var msg = Encoding.ASCII.GetBytes("GET " + path + " HTTP/1.0\r\nHost: " + host +
-                        "\r\nUser-Agent: JosqueDPI/" + JosqueProxy.Version +
-                        "\r\nAccept: " + (manifest == null ? "*/*" : "application/json") + "\r\nConnection: close\r\n\r\n");
-                    tls.Write(msg, 0, msg.Length);
-                    result.Http = ReadResponse(tls, manifest != null);
-                    if (result.Http == 0) result.Error = "Güncelleme listesi doğrulanamadı";
+                    result.Http = Request(tls, host, manifest, protocol);
+                    if (result.Http == 0) { result.Error = "Güncelleme listesi doğrulanamadı"; break; }
                 }
             }
         }
         catch (AuthenticationException) { result.Error = "Sertifika hatası"; }
         catch (Exception) { result.Error = clock.ElapsedMilliseconds >= 16000 ? "Zaman aşımı" : "Bağlantı kurulamadı"; }
-        finally { result.Milliseconds = clock.ElapsedMilliseconds; }
+        finally
+        {
+            if (result.Error != null) result.Http = 0;
+            result.Milliseconds = clock.ElapsedMilliseconds;
+        }
         return result;
+    }
+
+    internal static int Request(SslStream tls, string host, string manifest, SslProtocols protocol)
+    {
+        string path = host == "discord.com" ? "/api/v10/gateway" : "/";
+        if (manifest != null) path = "/distributions/" + manifest +
+            "/manifests/latest?install_id=0&channel=stable&platform=win&arch=x64";
+        tls.AuthenticateAsClient(host, null, protocol, true);
+        var msg = Encoding.ASCII.GetBytes("GET " + path + " HTTP/1.0\r\nHost: " + host +
+            "\r\nUser-Agent: JosqueDPI/" + JosqueProxy.Version +
+            "\r\nAccept: " + (manifest == null ? "*/*" : "application/json") + "\r\nConnection: close\r\n\r\n");
+        tls.Write(msg, 0, msg.Length);
+        return ReadResponse(tls, manifest != null);
     }
 
     sealed class ReleaseInfo

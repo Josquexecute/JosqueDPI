@@ -1,13 +1,13 @@
-# JosqueDPI 3.0 doğrulama ve uyumluluk
+# JosqueDPI 4.0 doğrulama ve uyumluluk
 
 [İndirme sayfası](../README.md) · [Kullanım kılavuzu](kullanim.md) · [English](english.md)
 
 ## İndirilen dosyayı kontrol etme
 
-3.0.0 kurucusunun adı `JosqueDPI-Setup.exe`. Dosyanın SHA-256 özeti aşağıdadır.
+4.0.0 kurucusunun adı `JosqueDPI-Setup.exe`. Dosyanın SHA-256 özeti aşağıdadır.
 
 ```text
-A23EE034AD4603888AA270D9D982204F7D50DDA9A24C4A0B666715EE90DBB299
+FFB5C8A04254FAF9FEAE47552BBE5DA392DF17E4C4A305CE5E0B60AEE9EF3EC7
 ```
 
 İndirdiğiniz klasörde PowerShell’i açıp şu komutu çalıştırabilirsiniz.
@@ -30,6 +30,10 @@ Paneldeki güncelleyici `main/windows/current.p7m` dosyasının CMS imzasını u
 
 | Kapsam | Gözlenen sonuç |
 | --- | --- |
+| 4.0.0 · Discord | Bağımsız motorda App ve Phoenix listeleri TLS 1.2 ve sistem varsayılanıyla doğrulandı. |
+| 4.0.0 · Panel | Türkçe ve İngilizce ilk bağlantı, izin iptali, tek uygulama seçimi, ek koruma, duraklatma ve devam sınandı. Saat yanında gizli başlangıç ve geri açma denetlendi. |
+| 4.0.0 · Hızlı mod | Yalnızca yerel testte ilk aday sessiz kaldığında ikinci sunucu doğrulandı. Gerçek şifreli istek ve yanıt paketlenmiş yardımcıyla geçti. Ticari sağlayıcı, hız testi ve canlı sürücü üzerinden Hızlı mod denenmedi. |
+| 4.0.0 · Bakım | 147 yalıtılmış kontrol. Otomatik güncellemenin tekrar deneme, sıfırlama ve iptal adımları sınandı. Doğrulanmış kurucu yeniden kullanıldı. İçeriği değiştirilmiş kopya yenilendi. |
 | 3.0.0 · Hızlı mod | Geçici anahtarlar ve yalnızca geri döngü adresiyle iki WireGuard ucu arasında şifreli istek ve yanıt doğrulandı. C# ile paketlenen Go bileşeni arasındaki aktarım da sınandı. |
 | 3.0.0 · Kapsam | WinDivert filtre ifadesi derlendi. Yapay paketlerle uygulama ayrımı, TCP, UDP, yabancı yanıtlar ve IPv6 desteği olmayan profil denetlendi. Canlı VPN hesabı, gerçek uygulama trafiği üzerinden Hızlı mod, ping ve hız ölçümü yapılmadı. |
 | 3.0.0 · Panel | Türkçe ve İngilizce mod seçimi, izni reddetme, mevcut Tor seçimini koruma ve Normal moda dönüş sınandı. |

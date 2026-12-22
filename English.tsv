@@ -32,6 +32,9 @@ Yönet ve ülke seç	Manage and choose country
 IP ve ülke seçimi	IP and country
 Çıkış ülkesi	Exit country
 Bağlantı modu	Connection mode
+Mod ve ülke	Mode and country
+Diğer internet bağlantılarını engelle	Block other internet connections
+IP adresimi kontrol et	Check my IP
 Ücretsiz profil al	Get free profile
 Geri dönmeden önce uygulamaların ülke seçimini kapatın.	Turn off country selection for all apps before rolling back.
 Tor dosyası doğrulanamadı.	Couldn't verify the Tor file.
@@ -247,3 +250,5 @@ Site kuralları açık	Site rules on
 Site kuralları kapalı	Site rules off
 Yönlendirme kapalı	Routing off
 Zaman aşımı	Timed out
+Bu bağlantı aracını yönlendirme dışında tutuyoruz.	This connection tool is excluded from routing.
+Oturum açınca JosqueDPI simgesini saatin yanında göster	Show JosqueDPI in the notification area at sign-in

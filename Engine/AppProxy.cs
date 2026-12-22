@@ -68,7 +68,9 @@ public sealed class AppProxy
             !String.Equals(Path.GetExtension(path), ".exe", StringComparison.OrdinalIgnoreCase) ||
             new DriveInfo(path.Substring(0, 3)).DriveType == DriveType.Network || !File.Exists(path))
             throw new ArgumentException("Bu bilgisayarda bulunan bir .exe dosyası seçin.");
-        return Path.GetFullPath(path);
+        path = Path.GetFullPath(path);
+        if (SocketOwner.Reserved(path)) throw new ArgumentException("Bu bağlantı aracını yönlendirme dışında tutuyoruz.");
+        return path;
     }
 
     public int Run(string path, bool chromium, string arguments)

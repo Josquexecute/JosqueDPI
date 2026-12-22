@@ -11,32 +11,49 @@ sealed partial class Dashboard
         if (selection.Length > 256) throw new InvalidOperationException(Locale.Pick(
             "Otomatik yönlendirmeye en fazla 256 uygulama eklenebilir.", "Automatic routing supports up to 256 apps."));
         var rules = AppRules.ForUser(selection.Select(a => a.Path).ToArray());
-        foreach (var app in selection) if (app.Country != 0) rules.SetCountry(app.Path, app.Country);
+        foreach (var app in selection)
+        {
+            if (app.Country != 0) rules.SetCountry(app.Path, app.Country);
+            if (app.Flags != 0) rules.SetFlags(app.Path, app.Flags);
+        }
         return rules;
     }
 
     static string[] CountryNames { get { return Locale.English ?
-        new[] { "Pick a country", "Netherlands", "Germany", "France", "United Kingdom", "United States", "Switzerland" } :
-        new[] { "Ülke seçin", "Hollanda", "Almanya", "Fransa", "Birleşik Krallık", "ABD", "İsviçre" }; } }
+        new[] { "Pick a country", "Netherlands", "Germany", "France", "United Kingdom", "United States", "Switzerland", "Automatic" } :
+        new[] { "Ülke seçin", "Hollanda", "Almanya", "Fransa", "Birleşik Krallık", "ABD", "İsviçre", "Otomatik" }; } }
+
+    static int TorIndex(int choice) { return choice == AppRules.TorAuto ? 7 : choice; }
+    static string TorName(int choice) { return CountryNames[TorIndex(choice)]; }
 
     int Choice { get { return ui.ModeList.SelectedIndex == 1 ? AppRules.Fast :
-        ui.ModeList.SelectedIndex == 2 ? (ui.CountryList.SelectedIndex > 0 ? ui.CountryList.SelectedIndex : -1) : 0; } }
+        ui.ModeList.SelectedIndex == 2 ? (ui.CountryList.SelectedIndex == 7 ? AppRules.TorAuto :
+            ui.CountryList.SelectedIndex > 0 ? ui.CountryList.SelectedIndex : -1) : 0; } }
+
+    int ChoiceFlags { get { return ui.ModeList.SelectedIndex == 2 && ui.Guard.IsChecked == true ? AppRules.Shield : 0; } }
 
     void UpdateMode()
     {
         int choice = Choice;
         bool fast = choice == AppRules.Fast;
-        bool saved = CurrentApp != null && choice == CurrentApp.Country;
+        bool saved = CurrentApp != null && choice == CurrentApp.Country && ChoiceFlags == CurrentApp.Flags;
+        ui.CheckAppIP.Visibility = saved && CurrentApp.Automatic && Browser(CurrentApp.Path) ?
+            Visibility.Visible : Visibility.Collapsed;
         ui.CountryList.Visibility = ui.ModeList.SelectedIndex == 2 ? Visibility.Visible : Visibility.Collapsed;
+        ui.Guard.Visibility = ui.CountryControls.Visibility == Visibility.Visible ? ui.CountryList.Visibility : Visibility.Collapsed;
         ui.ApplyCountry.IsEnabled = !saved && CurrentApp != null && choice >= 0;
-        ui.ApplyCountry.Content = fast && !saved ? Locale.Pick("Profil seç", "Choose profile") : Locale.Pick("Kaydet", "Save");
-        ui.GetProfile.Visibility = fast && !saved ? Visibility.Visible : Visibility.Collapsed;
-        ui.CountryHelp.Text = fast ? (saved ?
+        ui.ApplyCountry.Content = fast && !saved && CurrentApp != null && CurrentApp.Country != AppRules.Fast ?
+            Locale.Pick("Profil seç", "Choose profiles") : Locale.Pick("Kaydet", "Save");
+        bool hasProfile = CurrentApp != null && CurrentApp.Country == AppRules.Fast;
+        ui.GetProfile.Visibility = fast && !hasProfile ? Visibility.Visible : Visibility.Collapsed;
+        ui.CountryHelp.Text = fast ? (hasProfile ?
             Locale.Pick("Ülkeyi WireGuard profili belirler. Profili değiştirmek için önce Normal modu kaydedin.",
                 "Your WireGuard profile determines the country. Save Normal first to replace it.") :
-            Locale.Pick("Ülkeyi seçmek için o sunucunun .conf dosyasını ekleyin. Ücretsiz Proton VPN hesabı kullanabilirsiniz.",
-                "Choose a server by adding its .conf file. You can use a free Proton VPN account.")) :
+            Locale.Pick("1–4 ücretsiz WireGuard profili seçin. En hızlı yanıt veren sunucu denenir.",
+                "Select 1–4 free WireGuard profiles. The fastest responding server is preferred.")) :
             choice == 0 ? Locale.Pick("Kendi IP adresinizi kullanırsınız.", "Uses your own IP address.") :
+            ChoiceFlags == AppRules.Shield ? Locale.Pick("Ses ve oyun durabilir. Sistem DNS’i ve diğer işlemler korunmaz.",
+                "Voice and games may stop. System DNS and other processes are excluded.") :
             Locale.Pick("Tor yalnızca yeni HTTPS bağlantılarını yönlendirir. Diğer trafik IP adresinizi gösterebilir.",
                 "Tor routes new HTTPS connections only. Other traffic can reveal your IP.");
     }
@@ -51,44 +68,43 @@ sealed partial class Dashboard
         ui.Launch.Visibility = item != null && (item.Automatic || item.Country != 0) ? Visibility.Collapsed : Visibility.Visible;
         int country = item == null ? 0 : item.Country;
         ui.ModeList.SelectedIndex = country == 0 ? 0 : country == AppRules.Fast ? 1 : 2;
-        ui.CountryList.SelectedIndex = country == AppRules.Fast ? 0 : country;
+        ui.CountryList.SelectedIndex = country == AppRules.Fast ? 0 : TorIndex(country);
         ui.CountryControls.Visibility = enabled ? Visibility.Visible : Visibility.Collapsed;
+        ui.Guard.IsChecked = item != null && item.Guarded;
         UpdateMode();
         if (!enabled) ui.CountryHelp.Text = ui.AutoApps.IsEnabled ?
             Locale.Pick("Önce otomatik yönlendirmeyi açın.", "First turn on automatic routing.") : ui.AutoHint.Text;
-        ui.ApplyCountry.IsEnabled = false;
     }
 
     async Task SaveCountry()
     {
         var item = CurrentApp;
         int country = Choice;
-        if (busy || item == null || country < 0 || country == item.Country) return;
+        int flags = ChoiceFlags;
+        if (busy || item == null || country < 0 || (country == item.Country && flags == item.Flags)) return;
         string import = null;
         try
         {
             var saved = AppRules.Read(dataDir);
-            if (saved == null || saved.Account != AppRules.User || saved.Country(item.Path) != item.Country)
+            if (saved == null || saved.Account != AppRules.User || saved.Country(item.Path) != item.Country ||
+                saved.Flags(AppRules.Key(item.Path)) != item.Flags)
                 throw new IOException(Locale.Pick("Liste değişti. Yeniden deneyin.", "The list changed. Try again."));
-            if (item.Country == AppRules.Fast && !confirm(Locale.Pick(
+            if (item.Country == AppRules.Fast && country != AppRules.Fast && !confirm(Locale.Pick(
                 "Hızlı mod kapanacak ve içe aktarılan profil kopyası silinecek. Devam edilsin mi?",
                 "Fast mode will turn off and the imported profile will be removed. Continue?"))) return;
-            if (country == AppRules.Fast)
+            if (country == AppRules.Fast && item.Country != AppRules.Fast)
             {
                 if (!confirm(Locale.Pick(
                     item.Label + " için Hızlı mod açılsın mı?\n\nWireGuard profilinizi yalnızca güvendiğiniz bir sağlayıcıdan alın. Profil bu bilgisayarda Windows ile şifrelenir. WinDivert genel TCP ve UDP trafiğini süzer. Sadece bu uygulamanın tanınan internet bağlantıları tünele gider. Tünel yanıt vermezse bu bağlantılar durur.\n\nWindows DNS, yerel ağ, diğer işlemler ve tanınamayan bağlantılar kapsam dışıdır. Hizmet durursa gerçek IP görünebilir. Hız ve ülke garantisi yok.\n\nProfil seçilsin mi?",
                     "Enable Fast for " + item.Label + "?\n\nChoose a WireGuard profile from a trusted provider. Windows encrypts the profile locally. WinDivert filters public TCP and UDP traffic. Only recognized internet connections from this app use the tunnel. They stop if the tunnel does not respond.\n\nWindows DNS, LAN, other processes and unidentified connections are excluded. Service shutdown may expose your IP. Speed and country are not guaranteed.\n\nChoose profile?"))) return;
-                var picker = new Microsoft.Win32.OpenFileDialog { Filter = "WireGuard (*.conf)|*.conf", CheckFileExists = true };
+                var picker = new Microsoft.Win32.OpenFileDialog { Filter = "WireGuard (*.conf)|*.conf", CheckFileExists = true, Multiselect = true };
                 if (picker.ShowDialog(window) != true) return;
-                byte[] bytes = FastStore.ReadFile(picker.FileName, FastProfile.MaxBytes);
-                try { import = FastStore.Stage(bytes); }
-                finally { Array.Clear(bytes, 0, bytes.Length); }
+                import = StageProfiles(picker.FileNames);
             }
-            else if (country != 0 && !confirm(Locale.Pick(
-                item.Label + " için " + CountryNames[country] + " seçilsin mi?\n\nÜcretsiz Tor paketi (24 MB) torproject.org üzerinden indirilip doğrulanır. Operatörünüz Tor kullanımını görebilir. Yalnızca bu uygulamanın uygun yeni HTTPS bağlantıları yönlendirilir. Diğer trafik gerçek IP adresinizi gösterebilir. Bazı siteler açılmayabilir. Hız ve ülke garanti edilmez.\n\nDevam edilsin mi?",
-                "Use " + CountryNames[country] + " for " + item.Label + "?\n\nThe free Tor package (24 MB) is downloaded from torproject.org and verified. Your ISP can see Tor use. Only eligible new HTTPS connections from this app are routed. Other traffic may expose your IP. Some sites may not work. Speed and country are not guaranteed.\n\nContinue?"))) return;
+            else if (country != AppRules.Fast && country != 0 && !TorConsent(item, country, flags != 0, false)) return;
             var next = AppRules.Parse(saved.ToBytes());
             next.SetCountry(item.Path, country);
+            next.SetFlags(item.Path, flags);
             if (await ApplyAutomatic(saved, next, next.NeedsConsent(saved), import))
                 Feedback(Locale.Pick("Kaydedildi. Uygulamayı tamamen kapatıp yeniden açın.", "Saved. Fully close and reopen the app."));
         }
@@ -108,10 +124,18 @@ sealed partial class Dashboard
             bool owner = saved == null || saved.Account == AppRules.User;
             bool enabled = owner && saved != null;
             bool active = enabled && AppServices.Ready(saved);
+            string[] fast = enabled ? saved.ActiveFast : new string[0];
+            string[] states = active && fast.Length != 0 ? AppServices.Handshakes(saved) : new string[0];
             bool refresh = false;
             foreach (var app in apps)
             {
                 int country = enabled ? Math.Max(0, saved.Country(app.Path)) : 0;
+                string key = AppRules.Key(app.Path);
+                int flags = enabled ? saved.Flags(key) : 0;
+                int i = Array.IndexOf(fast, key);
+                string status = i < 0 || i >= states.Length ? "" : states[i];
+                if (app.Flags != flags || app.Status != status || app.Configured != enabled)
+                { app.Flags = flags; app.Status = status; app.Configured = enabled; refresh = true; }
                 if (app.Country != country) { app.Country = country; refresh = true; }
             }
             bool repair = enabled && (AppRules.Digest(saved) != AppRules.Digest(RulesFor(apps)) || (!active && apps.Length > 0));
@@ -123,13 +147,13 @@ sealed partial class Dashboard
                 !DivertDriver.Supported ? Locale.T("Otomatik uygulama yönlendirmesi Windows x64 gerektirir.") :
                 repair ? Locale.Pick("Liste veya hizmet hazır değil. Yeniden deneyin.", "The list or service isn't ready. Try again.") :
                 enabled ? (apps.Length == 0 ? Locale.Pick("Yeni bir uygulama eklediğinizde çalışır.", "Starts when you add an app.") :
-                saved.FastApps.Length != 0 ?
+                fast.Length != 0 ?
                 Locale.Pick("Hızlı mod · Uygulamayı yeniden açıp IP adresinizi kontrol edin.", "Fast mode · Reopen the app and check your IP.") :
-                Locale.Pick("WinDivert açık · Kendi simgelerini kullanın. Yalnızca HTTPS.", "WinDivert on · Use the usual app icons. HTTPS only.")) :
+                Locale.Pick("Uygulamaları kendi simgelerinden açın.", "Open your apps from their usual icons.")) :
                 Locale.Pick("Uygulamaları kendi simgesinden açmak için WinDivert gerekir.", "Enable WinDivert to open apps normally.");
             foreach (var app in apps)
             {
-                bool routed = active && saved.Includes(app.Path);
+                bool routed = active && !app.Paused && saved.Includes(app.Path);
                 if (app.Automatic != routed) { app.Automatic = routed; refresh = true; }
             }
             if (refresh) ui.HomeApps.Items.Refresh();

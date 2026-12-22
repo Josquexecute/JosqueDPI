@@ -161,6 +161,32 @@ try {
         Invoke-TestClick $ui.AutoApps
         Assert-Experience (!$ui.AutoApps.IsChecked -and !(Test-Path $appRules) -and $ui.HomeApps.Items.Count -eq 2) 'Disable driver, keep saved apps'
         'PASS  WinDivert opt-in, reject, add, remove, recovery, disable (isolated settings)'
+        function Click-Connection {
+            $ui.HomeApps.UpdateLayout()
+            $row=$ui.HomeApps.ItemContainerGenerator.ContainerFromIndex(1)
+            Invoke-TestClick (Find-Button $row 'ConnectApp')
+        }
+        $script:confirmed=$false
+        Click-Connection
+        Assert-Experience (!(Test-Path $appRules)) 'Declined first connection'
+        $script:confirmed=$true
+        Click-Connection
+        $item=$ui.HomeApps.Items[1]
+        Assert-Experience ($script:torConsent -and $item.Country -eq 8 -and $item.Guarded -and !$item.Paused -and
+            $ui.HomeApps.Items[0].Paused -and !$ui.HomeApps.Items[0].Country) 'Only selected app uses automatic Tor'
+        $connected=[IO.File]::ReadAllText($appRules)
+        $item.Automatic=$true
+        $script:confirmed=$false
+        Click-Connection
+        Assert-Experience ([IO.File]::ReadAllText($appRules) -ceq $connected) 'Refuse pause'
+        $script:confirmed=$true
+        $item.Automatic=$true
+        Click-Connection
+        Assert-Experience ($item.Paused -and $item.Guarded -and $item.Country -eq 8) 'Pause keeps settings'
+        Click-Connection
+        Assert-Experience (!$item.Paused -and [IO.File]::ReadAllText($appRules) -ceq $connected) 'Resume selected app'
+        Invoke-TestClick $ui.AutoApps
+        'PASS  Connect, automatic Tor, extra protection, consent, pause, resume and app isolation'
     }
     $resolve=$panelType.GetMethod('ResolveApplication',[Reflection.BindingFlags]'NonPublic,Static')
     foreach($inputPath in @('notepad.exe','\\example.invalid\app\test.lnk',$SettingsFile)) {

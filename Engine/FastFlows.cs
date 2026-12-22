@@ -32,6 +32,17 @@ internal sealed class FastFlows
         choose = select;
     }
 
+    internal void Replace(int index, Peer config)
+    {
+        lock (flows)
+        {
+            peers[index] = config;
+            foreach (var list in flows.Values)
+                foreach (var flow in list)
+                    if (flow.Peer == index) flow.Peer = Drop;
+        }
+    }
+
     static int Header(byte[] p, int count, out bool six, out bool udp)
     {
         six = count >= 40 && count <= p.Length && p[0] >> 4 == 6;
@@ -110,7 +121,7 @@ internal sealed class FastFlows
             {
                 byte[] source = RouteTable.Copy(p, src, len), target = RouteTable.Copy(p, dst, len);
                 int selected = choose(new IPEndPoint(new IPAddress(source), local), new IPEndPoint(new IPAddress(target), remote), udp);
-                if (f != null && !syn && f.Peer >= 0 && selected < 0) return Drop;
+                if (f != null && !f.Closing && f.Peer != Direct && selected == Direct) return Drop;
                 if (f == null)
                 {
                     if (list == null)
@@ -131,6 +142,7 @@ internal sealed class FastFlows
             if (!udp && (p[h + 13] & 5) != 0) f.Closing = true;
             if (f.Peer < 0) return f.Peer;
             var peer = peers[f.Peer];
+            if (peer == null) return Drop;
             byte[] tunnel = six ? peer.V6 : peer.V4;
             if (tunnel == null || count > 65535) return Drop;
             if (syn) ClampMss(p, h, peer.Mtu - h - 20);
@@ -145,7 +157,9 @@ internal sealed class FastFlows
         int h = Header(p, count, out six, out udp);
         int src = six ? 8 : 12, len = six ? 16 : 4, dst = src + len;
         if (h == 0 || !RouteTable.IsInternet(p, src, six)) return false;
-        var ip = six ? peers[peer].V6 : peers[peer].V4;
+        var config = peers[peer];
+        if (config == null) return false;
+        var ip = six ? config.V6 : config.V4;
         if (ip == null || !RouteTable.Same(ip, p, dst, len)) return false;
         long k = Key(six, udp, RouteTable.ReadPort(p, h + 2), RouteTable.ReadPort(p, h));
         lock (flows)

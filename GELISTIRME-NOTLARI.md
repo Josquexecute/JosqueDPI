@@ -1,5 +1,13 @@
 # JosqueDPI geliştirme notları
 
+## 4.0.0
+
+- Bağlan ve Duraklat düğmeleri uygulama başına çalışır. İlk bağlantıda açık onayla otomatik Tor çıkışı ve ek koruma önerilir. Önceki tercihler korunur.
+- Hızlı mod 1–4 profilin ilk doğrulama sürelerini karşılaştırır. Sunucu yanıt vermezse seçili trafik bekler ve yeniden bağlantı denenir.
+- Discord güncelleyicisi için TLS 1.2 ile gerçek liste yanıtı denetlenir. Ana sürüm yükselirken hizmet yeni motorla başlar.
+- Saat yanındaki simge oturum açılışında başlatılabilir. Otomatik güncelleme başarısız olursa yeniden denenir. Doğrulanmış kurucu yeniden kullanılabilir.
+- [Kapsam ve testler](docs/testler.md). Gerçek sağlayıcı performansı ve tüm sistemlerdeki uyumluluk doğrulanmadı.
+
 ## 3.0.0
 
 - Normal, Hızlı ve Gizli modları uygulama başına seçilir. Eski ülke tercihleri Gizli modda korunur.
@@ -14,7 +22,7 @@
 
 ## Ücretsiz ülke seçimi (beta)
 
-**Yönet ve ülke seç** ile her uygulama için ayrı tercih saklanır. Seçenek varsayılan olarak kapalıdır. [Kapsam, gizlilik ve kullanım](docs/kullanim.md#ülke-seçimi-beta)
+**Mod ve ülke** ile her uygulama için ayrı tercih saklanır. Seçenek varsayılan olarak kapalıdır. [Kapsam, gizlilik ve kullanım](docs/kullanim.md#ülke-seçimi-beta)
 
 - [x] Altı Tor çıkış tercihini, ayrı onayı ve yerel yönlendirmeye dönüşü ekle.
 - [x] Tor paketini, çevrimdışı ayarları, uygulamaların birbirinden ayrılmasını ve hata durumlarını test et.

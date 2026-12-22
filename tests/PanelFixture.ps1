@@ -63,3 +63,11 @@ $win.Opacity = 0
 $ui = @{}
 $view = Get-PanelField ui
 foreach ($field in $view.GetType().GetFields($flags)) { $ui[$field.Name] = $field.GetValue($view) }
+
+function Find-Button($Node,[string]$Tag) {
+    if ($Node -is [Windows.Controls.Primitives.ButtonBase] -and (!$Tag -or $Node.Tag -eq $Tag)) { return $Node }
+    for ($i=0; $i -lt [Windows.Media.VisualTreeHelper]::GetChildrenCount($Node); $i++) {
+        $found = Find-Button ([Windows.Media.VisualTreeHelper]::GetChild($Node,$i)) $Tag
+        if ($found) { return $found }
+    }
+}
