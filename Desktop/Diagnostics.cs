@@ -70,17 +70,26 @@ sealed partial class Dashboard
         catch (Exception e) { ui.LogText.Text = Locale.Pick("Günlük okunamadı. ", "Cannot read log. ") + e.Message; }
     }
 
-    async Task<ConnectionCheck> CheckHost(string address)
+    static string CheckLabel(ConnectionCheck check)
     {
-        var row = new DockPanel { Margin = new Thickness(0, 9, 0, 9) };
-        var label = new TextBlock { Text = Locale.T("Sınanıyor…"), Margin = new Thickness(10, 0, 0, 0), Foreground = ColorBrush("#B0BCCD") };
-        DockPanel.SetDock(label, Dock.Right);
+        return check.Manifest == null ? check.Host : Locale.Pick("Discord güncelleme", "Discord update") +
+            (check.Manifest == "app" ? " · App" : " · Phoenix");
+    }
+
+    async Task<ConnectionCheck> CheckHost(string address, string manifest, bool compare)
+    {
+        var row = new StackPanel { Margin = new Thickness(0, 6, 0, 6) };
+        var label = new TextBlock { Text = Locale.T("Sınanıyor…") };
+        var name = new TextBlock { Text = address, FontWeight = FontWeights.SemiBold };
+        row.Children.Add(name);
         row.Children.Add(label);
-        row.Children.Add(new TextBlock { Text = address, TextWrapping = TextWrapping.Wrap });
         ui.TestRows.Children.Add(row);
-        var result = await ConnectionCheck.Run(address);
-        label.Text = Status(result);
+        var result = await ConnectionCheck.Compare(address, manifest, compare);
+        name.Text = CheckLabel(result);
+        label.Text = (compare ? "JosqueDPI  " : "") + Status(result);
         label.Foreground = ColorBrush(result.Http > 0 ? "#6CEAC3" : "#FFBE91");
+        if (compare) row.Children.Add(new TextBlock { Text = DirectStatus(result),
+            Foreground = ColorBrush(result.Direct.Http > 0 ? "#6CEAC3" : "#FFBE91") });
         return result;
     }
 
@@ -89,6 +98,8 @@ sealed partial class Dashboard
         return result.Http == 0 ? Locale.T(result.Error) : Locale.Pick("TLS doğrulandı", "TLS verified") +
             "   ·   HTTP " + result.Http + "   ·   " + result.Milliseconds + " ms";
     }
+
+    static string DirectStatus(ConnectionCheck result) { return Locale.Pick("Doğrudan  ", "Direct  ") + Status(result.Direct); }
 
     sealed class NetworkReview
     {
@@ -122,7 +133,7 @@ sealed partial class Dashboard
         }
     }
 
-    async void StartChecks()
+    async void StartChecks(bool compare = false)
     {
         if (!ui.Check.IsEnabled || checking || !config.Active || dirty) return;
         ResetChecks();
@@ -135,7 +146,10 @@ sealed partial class Dashboard
         try
         {
             var review = Task.Run(() => NetworkReview.Inspect(tested));
-            var results = await Task.WhenAll(tested.CheckHosts().Select(CheckHost));
+            var tasks = tested.CheckHosts().Select(h => CheckHost(h, null, compare)).ToList();
+            if (tested.Discord)
+                foreach (var part in new[] { "app", "phoenix" }) tasks.Add(CheckHost("updates.discord.com", part, compare));
+            var results = await Task.WhenAll(tasks);
             var network = await review;
             if (closed || id != checkId) return;
             int ok = results.Count(r => r.Http > 0);
@@ -143,7 +157,7 @@ sealed partial class Dashboard
             string status = success ? Locale.T("Bağlantı hazır") : ok > 0 && ok < results.Length ?
                 Locale.T("Bazı adreslere ulaşılamadı") : Locale.T("Bağlantı kontrol edilmeli");
             ui.QuickHint.Text = status;
-            ui.Result.Text = status + "  ·  " + ok + " / " + results.Length;
+            ui.Result.Text = (compare ? "JosqueDPI" : status) + "  ·  " + ok + " / " + results.Length;
             ui.NextStep.Text = network.Reason ?? Locale.T(success ?
                 "Seçilen tüm adreslere ulaşıldı. Uygulamanızı açabilirsiniz." :
                 "İnternet bağlantınızı kontrol edin. Sorun sürerse Onar ve tekrar dene’yi kullanın.");
@@ -151,7 +165,15 @@ sealed partial class Dashboard
             ui.VpnStatus.Text = String.IsNullOrEmpty(network.Tunnel) ? "" : Locale.Pick("Etkin tünel: ", "Active tunnel: ") + network.Tunnel +
                 Locale.Pick(". VPN ayarları değiştirilmedi.", ". VPN settings were left unchanged.");
             if (network.Restricted) ui.VpnStatus.Text += " " + Locale.T("Windows tüm DNS ve hizmet bilgilerini göstermedi.");
-            report = results.Select(r => r.Host + "  " + Status(r)).ToArray();
+            if (compare)
+            {
+                int normal = results.Count(r => r.Direct.Http > 0);
+                ui.NextStep.Text = Locale.Pick("Doğrudan bağlantı", "Direct connection") + "  " + normal +
+                    " / " + results.Length + Environment.NewLine + (network.Reason == null && normal > ok ?
+                    Locale.Pick("Doğrudan bağlantıyla daha fazla adrese ulaşıldı.", "More sites responded directly.") : ui.NextStep.Text);
+            }
+            report = results.Select(r => CheckLabel(r) + "   " + (compare ? "JosqueDPI  " : "") + Status(r) +
+                (compare ? Environment.NewLine + DirectStatus(r) : "")).ToArray();
             ui.SaveReport.IsEnabled = true;
             if (ui.Test.IsVisible) Feedback("Test tamamlandı. Raporda yalnızca hedefler, süreler ve sonuçlar bulunur.");
         }

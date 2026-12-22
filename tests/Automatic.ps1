@@ -23,10 +23,9 @@ $table=$null
 $router=$null
 try {
     $table=[Activator]::CreateInstance($assembly.GetType('RouteTable',$true),$true)
-    $lookup=$table.GetType().GetMethod('Destination',$flags).CreateDelegate([Func[Net.IPEndPoint,Net.IPAddress]],$table)
-    $assembly.GetType('JosqueProxy',$true).GetMethod('StartAutomatic',$flags).Invoke($null,@([int]$port,$lookup))
+    $assembly.GetType('JosqueProxy',$true).GetMethod('StartAutomatic',$flags).Invoke($null,@([int]$port,$table,$null))
     $rules=$assembly.GetType('AppRules',$true).GetMethod('ForUser',$flags).Invoke($null,(,[string[]]@($selected)))
-    $match=$rules.GetType().GetMethod('Matches',$flags).CreateDelegate([Func[int,bool]],$rules)
+    $match=$rules.GetType().GetMethod('Route',$flags).CreateDelegate([Func[int,int]],$rules)
     $type=$assembly.GetType('PacketRouter',$true)
     $router=$type.GetConstructors($flags)[0].Invoke(@($table,[int]$port,$match))
     $counter=$type.GetField('Connections',$flags)

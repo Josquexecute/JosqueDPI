@@ -101,6 +101,7 @@ internal static class AppServices
                 if (svc != null)
                     using (var result = svc.InvokeMethod("Delete", null, null)) WindowsHost.EnsureResult(result);
         DivertDriver.RemoveFiles();
+        TorBundle.RemoveFiles();
     }
 
     static void Activate(AppRules rules)
@@ -119,6 +120,7 @@ internal static class AppServices
             return;
         }
         DivertDriver.Prepare();
+        if (rules.Countries != null) TorBundle.Prepare();
         Register(Worker);
         Register(Router);
         AppRules.Write(rules);
@@ -131,6 +133,7 @@ internal static class AppServices
         }
         if (!SpinWait.SpinUntil(() => Ready(rules), TimeSpan.FromSeconds(4)))
             throw new IOException("Uygulama yönlendirmesi hazır değil.");
+        using (var ctl = new ServiceController(Worker)) ctl.ExecuteCommand(Reload);
     }
 
     internal static void ChangeRules(string expected, AppRules next)
@@ -182,6 +185,7 @@ internal static class AppServices
 internal sealed class WebService : ServiceBase
 {
     RouteTable table;
+    readonly CountryExits exits = new CountryExits();
     internal WebService() { ServiceName = AppServices.Worker; AutoLog = false; }
 
     protected override void OnStart(string[] args)
@@ -189,13 +193,21 @@ internal sealed class WebService : ServiceBase
         int port;
         if (args.Length != 2 || !Int32.TryParse(args[1], out port)) throw new InvalidDataException();
         table = new RouteTable(args[0]);
-        try { JosqueProxy.StartAutomatic(port, table.Destination); }
+        try { JosqueProxy.StartAutomatic(port, table, exits.Connect); }
         catch { table.Dispose(); throw; }
+    }
+
+    protected override void OnCustomCommand(int command)
+    {
+        if (command != AppServices.Reload) return;
+        try { exits.Retain(AppRules.Read()); }
+        catch (Exception) { exits.Retain(null); }
     }
 
     protected override void OnStop()
     {
         JosqueProxy.Stop();
+        exits.Dispose();
         table.Dispose();
     }
 }
@@ -225,7 +237,7 @@ internal sealed class RouteService : ServiceBase
                 LoadRules();
                 table = new RouteTable();
                 int port = AppServices.StartWeb(table.Name);
-                router = new PacketRouter(table, port, pid => rules.Matches(pid));
+                router = new PacketRouter(table, port, pid => rules.Route(pid));
                 AppServices.Applied(rules);
                 health = new Timer(Verify, null, 2000, 2000);
             }

@@ -30,12 +30,12 @@ internal static class DivertDriver
 
     static string FileAt(int index) { return Path.Combine(Folder, Files[index]); }
 
-    static byte[] Download()
+    internal static byte[] Download(string url, int limit)
     {
         ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
-        var request = WebRequest.CreateHttp(Url);
+        var request = WebRequest.CreateHttp(url);
         request.UserAgent = "JosqueDPI/" + JosqueProxy.Version;
-        request.Timeout = request.ReadWriteTimeout = 20000;
+        request.Timeout = request.ReadWriteTimeout = limit > 1000000 ? 60000 : 20000;
         using (var response = (HttpWebResponse)request.GetResponse())
         using (var stream = response.GetResponseStream())
         using (var result = new MemoryStream())
@@ -46,7 +46,7 @@ internal static class DivertDriver
             int n;
             while ((n = stream.Read(block, 0, block.Length)) != 0)
             {
-                if (result.Length + n > 405137) throw new InvalidDataException();
+                if (result.Length + n > limit) throw new InvalidDataException();
                 result.Write(block, 0, n);
             }
             return result.ToArray();
@@ -93,7 +93,7 @@ internal static class DivertDriver
         for (int i = 0; i < Files.Length; i++)
         {
             if (Valid(i)) continue;
-            if (payload == null) payload = VerifyArchive(Download());
+            if (payload == null) payload = VerifyArchive(Download(Url, 405137));
             using (var file = new FileStream(FileAt(i), FileMode.CreateNew, FileAccess.Write, FileShare.None))
                 file.Write(payload[i], 0, payload[i].Length);
             if (!Valid(i)) throw new IOException();

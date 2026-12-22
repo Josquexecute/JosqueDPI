@@ -1,5 +1,5 @@
 JosqueDPI • Terms of use and permissions
-Version 2.1 • 21 December 2026
+Version 2.2 • 22 December 2026
 
 1. Your choice
 JosqueDPI is a local connection tool for internet addresses you choose. Use it only on computers and networks you are authorized to manage, in accordance with applicable rules. Installation requires acceptance. Consent covers the operations below for this version. It does not authorize remote access for other purposes, collection of your files or unrestricted access.
@@ -21,11 +21,17 @@ Single app mode stores selected paths and preferences in your account. Add only 
 Route apps automatically (optional, Windows x64)
 With separate consent and administrator approval, JosqueDPI downloads WinDivert 2.2.2-A from github.com/basil00/WinDivert, verifies archive and file hashes and stores the signed kernel driver, unsigned helper DLL and license in a protected ProgramData folder. WinDivert has its own LGPLv3 or GPLv2 license. JosqueDPIApps runs as SYSTEM, JosqueDPIWeb as Local Service. They can start with Windows and run while the panel is closed if your list is not empty.
 
-The driver filters system-wide port 443 traffic. It routes new public HTTPS connections from your account and listed executable paths, including future additions. The account identifier and hashes of full executable paths are kept in ProgramData. A replacement executable at the same path also matches. Initial QUIC packets are dropped for selected applications to encourage TCP fallback. Connections may drop, fail or conflict with VPN, anti-cheat or security products. Your IP country does not change.
+The driver filters system-wide port 443 traffic. It routes new public HTTPS connections from your account and listed executable paths, including future additions. The account identifier and hashes of full executable paths are kept in ProgramData. A replacement executable at the same path also matches. Initial QUIC packets are dropped for selected applications to encourage TCP fallback. Connections may drop, fail or conflict with VPN, anti-cheat or security products. With country selection off, JosqueDPI does not change your public IP address.
 
 Stop controls computer-wide site rules only. Turn off Route apps automatically to remove automatic rules and helper services. Shared driver files may remain until reboot if still in use. You may need to reopen active connections.
 
+5.1. Optional country selection (experimental)
+Country selection is off by default and requires consent per app. On approval, the Windows x64 Tor Project package (16.0.4, about 24 MB) is downloaded from dist.torproject.org. The archive and required files are verified using SHA-256 and installed under ProgramData. Your choice is stored alongside the app path hash. JosqueDPIWeb runs Tor under Local Service. Tor may store network state in this account’s local app data. The Tor Project distributes Tor under its own license terms (torproject.org).
+
+Only supported new HTTPS connections from the chosen executable request a Tor exit. Your ISP may see Tor use. Destinations may see a Tor IP. Exit relays may see your destination. TLS encryption remains intact. DNS, UDP, WebRTC, other ports, separate executables and traffic that cannot be captured may use your usual connection and expose your IP. This feature does not guarantee anonymity, speed, location or access. If an exit fails, the intercepted request is closed. Save Off and restart the app to resume local routing.
+
 6. Data and connections
+Compare connections checks selected site targets through JosqueDPI and directly. Direct requests reveal your usual exit address to these servers. With Discord enabled, connection checks also read two update lists without installing Discord updates.
 The proxy processes destination names and connection information. It does not decrypt HTTPS content. DNS queries may be sent over HTTPS to Cloudflare and, if needed, Google or AdGuard. Tests make real requests to selected destinations. Providers and destination services may see your IP address, the domain and connection time. JosqueDPI is not a VPN or anonymity service. Voice, in-game and other UDP traffic is not tunneled. It does not tunnel your entire internet connection. No telemetry, automatic report uploads or account password collection.
 
 7. Local records and recovery

@@ -117,6 +117,7 @@ sealed partial class Dashboard
         ui.OnlyErrors.Click += delegate { UpdateLog(); };
         ui.GoTest.Click += delegate { ui.TestTab.IsChecked = true; StartChecks(); };
         ui.Check.Click += delegate { StartChecks(); };
+        ui.ComparePaths.Click += delegate { StartChecks(true); };
         ui.SaveReport.Click += delegate { SaveReport(); };
         InitializeSites();
         ReadSettings();
@@ -305,7 +306,7 @@ sealed partial class Dashboard
     {
         bool ready = config.Active && !dirty;
         ui.Power.IsEnabled = !dirty && (config.Active || config.Namespaces().Length > 0);
-        ui.Check.IsEnabled = ui.GoTest.IsEnabled = ui.Repair.IsEnabled = ready && !checking;
+        ui.ComparePaths.IsEnabled = ui.Check.IsEnabled = ui.GoTest.IsEnabled = ui.Repair.IsEnabled = ready && !checking;
         if (!ready)
         {
             ui.QuickHint.Text = ui.NextStep.Text = Locale.T(dirty ? "Önce değişiklikleri uygulayın veya vazgeçin." :

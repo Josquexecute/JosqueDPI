@@ -88,13 +88,15 @@ internal sealed class Deployment
             throw new InvalidOperationException("Daha yeni bir sürüm kurulu. Geri dönmek için Ayarlar bölümünü kullanın.");
         if (rollback && new Version(InstallFiles.VersionIn(restore)) < new Version(1, 1, 0) && !old.Roblox.HasValue)
             throw new InvalidOperationException("Önceki sürüm bu ayarlarla uyumlu değil.");
-        var copy = changeFiles && exists ? files.SaveCopy() : null;
         bool keepRunning = install && running && active && rule != null && before == after && host.InUse;
         if (keepRunning) host.Verify(next);
         bool serviceTouched = false, created = false, settingsTouched = false, hostsTouched = false;
         bool filesTouched = false, registered = false, rulesTouched = false, pointerTouched = false;
         var automatic = changeFiles && host is WindowsHost ? AppRules.Read() : null;
+        if (rollback && automatic != null && automatic.Countries != null && new Version(InstallFiles.VersionIn(restore)) < new Version(2, 2, 0))
+            throw new InvalidOperationException("Geri dönmeden önce uygulamaların ülke seçimini kapatın.");
         bool automaticTouched = false;
+        var copy = changeFiles && exists ? files.SaveCopy() : null;
         try
         {
             if (automatic != null)

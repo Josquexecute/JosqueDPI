@@ -16,7 +16,8 @@ $flags = [Reflection.BindingFlags]'NonPublic,Public,Instance'
 $script:confirmed = $script:failApply = $false
 $save = [Func[string,Threading.Tasks.Task[bool]]]{
     param($options)
-    if ($options -match '^-Action AutoApps -Expected (none|[A-F0-9]{64}) -Applications (\S+) -AcceptDriver$'){
+    if ($options -match '^-Action AutoApps -Expected (none|[A-F0-9]{64}) -Applications (\S+) -AcceptDriver( -AcceptTor)?$'){
+        $script:torConsent=$options.EndsWith(' -AcceptTor')
         $file=Join-Path $testDir 'applications.json'
         $expected=if(Test-Path -LiteralPath $file){ (Get-FileHash -LiteralPath $file).Hash }else{'none'}
         if($expected -cne $Matches[1]){throw 'Eski uygulama listesi.'}

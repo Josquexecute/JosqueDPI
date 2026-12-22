@@ -1,4 +1,4 @@
-# JosqueDPI 2.1 for Windows
+# JosqueDPI 2.2 for Windows
 
 [Download JosqueDPI-Setup.exe](https://raw.githubusercontent.com/Josquexecute/JosqueDPI/main/windows/JosqueDPI-Setup.exe) · [Terms](../TERMS.en.txt) · [Türkçe](kullanim.md)
 
@@ -22,6 +22,18 @@ The installer is signed with the project's own certificate. Windows may show an 
 
 **X** hides the panel in the notification area. Click the icon to reopen it. Right-click and select **Exit panel** to quit the panel. **Stop** turns off computer-wide site rules. To disable automatic app routing, turn off **Route apps automatically** separately.
 
+## Optional country selection (beta)
+
+On Windows x64, open **Connection → Manage and choose country**, select an app, choose a country and press **Save**. Automatic routing must be on. The first approval downloads the official Tor package (about 24 MB). Quit and reopen the selected app. To go back, save **Off · My IP** and reopen the app. Turning off automatic routing clears all country selections.
+
+The free Tor network does not require an account. You can request the Netherlands, Germany, France, the United Kingdom, the United States or Switzerland. Speed, exit availability and geolocation vary. The setting shows your preference. Actual public Tor exit locations have not been verified for this release.
+
+Only eligible new HTTPS connections from the selected executable are sent to Tor. If that exit fails, the intercepted connection is closed. Your ISP may see Tor use. Other traffic, including WebRTC, DNS, UDP and other executables, can reveal your usual IP. This is not an anonymity guarantee.
+
+## Compare connections
+
+Select **Compare connections** to test configured sites directly and through JosqueDPI. Direct tests use an encrypted DNS lookup and expose your usual exit address to each site. With Discord enabled, the two update checks require HTTP 200 and valid version and download fields. The comparison does not measure Tor or install Discord updates.
+
 ## If something goes wrong
 
 If automatic routing times out while a game is running, close the game normally and try again. We observed this once with Easy Anti-Cheat running. The cause is unconfirmed. You can still use **Start** for compatible apps.
@@ -30,7 +42,7 @@ If versions 2.0.0 or 2.0.1 show “Object reference not set to an instance of an
 
 Run **Check connection**. If a DNS conflict is reported, turn off the conflicting profile. When available, choose **Repair and retry** to reapply JosqueDPI's own rules and check again. Routed connections may briefly disconnect. JosqueDPI leaves VPN services, adapter DNS, system proxy and firewall settings alone.
 
-A successful TLS connection can return HTTP 403 or 404. These checks do not sign you in, join a voice call or start a game. JosqueDPI routes selected HTTPS connections. It does not hide your IP address or tunnel gameplay and voice traffic over UDP.
+A successful TLS connection can return HTTP 403 or 404. These checks do not sign you in, join a voice call or start a game. With country selection off, the local proxy keeps your usual IP address. Gameplay and voice over UDP are outside the tunnel.
 
 ## Updates and removal
 

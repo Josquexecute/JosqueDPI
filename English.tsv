@@ -6,7 +6,7 @@ Açıkken GitHub’a bağlanır. Kurulum için onayınızı ister.	When enabled,
 Ayarlar	Settings
 Ayarlara dön	Back to settings
 Bilgisayar genelinde · Bu adresler tüm uygulamalarda geçerli.	Computer-wide · These addresses apply to all apps.
-İsteğe bağlı WinDivert sürücüsü, yalnızca Bağlantı ekranında ayrıca onaylarsanız kurulur.	The optional WinDivert driver requires separate consent on Connection.
+WinDivert ve Tor ayrı ayrı onayınızla kurulur.	WinDivert and Tor each require your approval.
 Her açılışta yönlendir	Route apps automatically
 Yeniden dene	Retry
 Otomatik yönlendirme başka bir kullanıcıya ait.	Automatic routing is configured for another user.
@@ -27,6 +27,15 @@ Bağlantı kontrolü	Connection check
 Bağlantı yöntemi	Connection method
 Bağlantıya dön	Back to connection
 Bağlantıyı kontrol et	Check connection
+Bağlantıları karşılaştır	Compare connections
+Yönet ve ülke seç	Manage and choose country
+IP ve ülke seçimi	IP and country
+Çıkış ülkesi	Exit country
+Geri dönmeden önce uygulamaların ülke seçimini kapatın.	Turn off country selection for all apps before rolling back.
+Tor dosyası doğrulanamadı.	Couldn't verify the Tor file.
+Tor paketi açılamadı.	Couldn't unpack Tor.
+Tor paketi doğrulanamadı.	Couldn't verify the Tor package.
+Güncelleme listesi doğrulanamadı	Update list could not be verified
 Bilgisayar geneline ekle	Add computer-wide
 Adres seç	Choose sites
 Seçtiğiniz adresler tüm uygulamalarda geçerli olur.	Selected sites apply to all apps.
@@ -92,7 +101,8 @@ Uyumluluk	Compatibility
 Vazgeç	Cancel
 Web, hesap ve oyuna katılma hizmetleri	Website, account and joining games
 Windows açılışında	Start with Windows
-Kendi kısayollarınızı kullanmak için Bağlantı ekranında Her açılışta yönlendir’i açın. Sürücüsüz kullanım için aşağıdan Başlat’a basın.	Enable Route apps automatically on Connection to use your usual shortcuts. For driverless mode select Start below.
+Ayarlarını değiştirmek için bir uygulama seçin.	Select an app to change its settings.
+Otomatik yönlendirmeyi aç	Enable automatic routing
 Yalnızca gerektiğinde açın. JosqueDPI önce yedek alır. Başka bir kayıtla çakışırsa değişiklik yapmaz.	Enable only if needed. JosqueDPI backs up the file first and stops if it finds a conflict.
 Yalnızca sorunları göster	Only show problems
 Yeni sürümleri otomatik kontrol et ve indir	Automatically check for and download updates

@@ -1,13 +1,13 @@
-# JosqueDPI 2.1 doğrulama ve uyumluluk
+# JosqueDPI 2.2 doğrulama ve uyumluluk
 
 [İndirme sayfası](../README.md) · [Kullanım kılavuzu](kullanim.md) · [English](english.md)
 
 ## İndirilen dosyayı kontrol etme
 
-2.1.0 kurucusunun adı `JosqueDPI-Setup.exe`. Dosyanın SHA-256 özeti aşağıdadır.
+2.2.0 kurucusunun adı `JosqueDPI-Setup.exe`. Dosyanın SHA-256 özeti aşağıdadır.
 
 ```text
-60D6F187314B9F198C963C8A9984254A9AA0CC2DA4D4DC257FE07ADFF437D423
+9639241253AFAE54933C06643BBD6AFDAB6B482C9BE6BD9900CF7CF35FCF8346
 ```
 
 İndirdiğiniz klasörde PowerShell’i açıp şu komutu çalıştırabilirsiniz.
@@ -30,6 +30,9 @@ Paneldeki güncelleyici `main/windows/current.p7m` dosyasının CMS imzasını u
 
 | Kapsam | Gözlenen sonuç |
 | --- | --- |
+| 2.2.0 · Discord | Bağımsız motorda App ve Phoenix güncelleme listelerindeki sürüm ve HTTPS adresleri doğrulandı. Eksik alanlar, hata sayfası ve yanlış durum kodu reddedildi. |
+| 2.2.0 · Karşılaştırma | Discord ve Roblox birlikte açıkken dokuz hedef için doğrudan ve yönlendirilmiş sonuçlar ayrı ayrı üretildi. Yönlendirilmiş testlerin dokuzu da geçti. Sonuçlar operatöre ve zamana göre değişebilir. |
+| 2.2.0 · Ülke seçimi | Türkçe ve İngilizce arayüzde onay, iptal, uygulama seçimi, hata sonrasında önceki ayar ve kapatma sınandı. Yerel testte HTTPS isteği ve yanıtı seçili çıkışa aktarıldı. Tor üzerinden gerçek dış IP ve ülke henüz doğrulanmadı. |
 | 2.1.0 · Normal açılış | Windows 11 x64 üzerinde Brave iki kez geçici bir profille doğrudan açıldı. Proxy parametresi kullanılmadı. Her açılışta yerel HTTPS hizmeti üzerinden `https://example.com/` yanıtı, HTTP 200, başlık ve sayfa içeriği doğrulandı. |
 | 2.1.0 · Uygulama seçimi | Aynı adrese bağlanan iki ayrı test EXE’sinden sadece seçilenin bağlantısı yönlendirildi. Sekiz isteğin tamamı başarılı oldu. Geri döngüde IPv4 ve IPv6 sınandı. |
 | 2.1.0 · WinDivert | Türkçe ve İngilizce panellerde onaylama, reddetme, ekleme, kaldırma ve hata sonrası geri dönüş sınandı. Ayrı test hizmetlerinde listeyi kesintisiz yenileme, boş listeyle durma, yeniden açma ve kaldırma geçti. |
@@ -39,7 +42,7 @@ Paneldeki güncelleyici `main/windows/current.p7m` dosyasının CMS imzasını u
 | 2.0.1 kurucusu | Kurulum dilini değiştirdikten sonra koşullara yeniden onay gerekiyor. İptal edildiğinde kurulu panelin dil tercihi korunuyor. Türkçe ve İngilizce ekranlarla doğrulandı. |
 | 2.0.2 ilk kurulum | 2.0.0 sürümündeki boş Windows DNS yanıtı hatası yeniden üretildi. Düzeltmeyle eşleşmeyen sorgu boş liste döndürdü. Geçici hizmet, ayrı program klasörü, test `hosts` dosyası ve yalnızca `.invalid` alan adıyla gerçek Windows kurulumu denendi. **Kur** düğmesiyle hem varsayılan hem `hosts` seçili akış geçti. Kural ekleme, çözümleme, onarım ve kaldırma doğrulandı. |
 | Windows 11, 2.0.0 → 2.0.2 | Düzeltilmiş güncelleyiciyle yapılan yerel denemede kurucu Windows internet işaretiyle kaydedildi ve açıldı. Kurulu 2.0.2 dosyası imzalı kurucuyla eşleşti. Panel, geri dönüş yedeği ve 8/8 bağlantı kontrolü doğrulandı. |
-| Çekirdek | 32 ve 64 bit derlemelerin her birinde 175 kontrol ve 250 bozuk veri örneği geçti. Geçici ve kalıcı dosya kilitleri denendi. |
+| Çekirdek | 32 ve 64 bit derlemelerin her birinde 182 kontrol ve 250 bozuk veri örneği geçti. Geçici ve kalıcı dosya kilitleri denendi. |
 | Windows 11, 1.1.0 → 2.0.0 | İmzalı kurucu onay kutusu boşken güncellemeyi engelledi. Onaydan sonra kurulu EXE dağıtım dosyasıyla birebir eşleşti. Önceki sürümün yedi dosyası yedeklendi ve özetleri doğrulandı. |
 | Ayarlar | Discord ve Roblox seçimleri, kayıtlı uygulamalar, `hosts`, bağdaştırıcı DNS ayarları, DNS kuralları, sistem proxy ayarı ve otomatik başlangıç korundu. Etkin VPN ve JosqueDPI hizmeti aynı işlemlerde çalışmaya devam etti. |
 | Yeni motor | Ayrı bir geri döngü adresinde doğrudan UDP DNS yanıtı ve dört Discord ile üç Roblox adresinde HTTPS doğrulandı. Test motoru kapanınca bağlantı noktaları serbest kaldı. |
@@ -47,11 +50,15 @@ Paneldeki güncelleyici `main/windows/current.p7m` dosyasının CMS imzasını u
 | Gerçek panel | Bağlantı kontrolü 7/7. X paneli gizledi. İkinci açılış aynı pencereyi geri getirdi. Kayıtlı uygulama araması, Türkçe ve İngilizce geçişi ve önceki sürüm seçeneği doğrulandı. |
 | Tek uygulama | Sınırlı yetkili test uygulaması ve alt işlemi bağlandı. İlgisiz işlem reddedildi. Çıkıştan sonra port kapandı. |
 | Arayüz testleri | Yeni kurulumda yalnızca Discord, önceki seçimleri koruma, profil ekleme ve çıkarma, hazır web adreslerini gözden geçirme, EXE ve kısayol bırakma, taslak koruma, izinli ve elle adres girişi geçti. |
-| Bakım ve geri alma | 96 kontrol geçti. Geçici klasörlerde gerçek dosya ve izin işlemleri kullanıldı. Bu test grubunda Windows hizmeti, kurallar ve kayıt defteri davranışı taklit edildi. Hata, ikinci bir kurtarma hatası, bozuk yedek, çakışma ve sürüm dönüşü senaryoları sınandı. |
+| Bakım ve geri alma | 111 kontrol geçti. Geçici klasörlerde gerçek dosya ve izin işlemleri kullanıldı. Bu test grubunda Windows hizmeti, kurallar ve kayıt defteri davranışı taklit edildi. Hata, ikinci bir kurtarma hatası, bozuk yedek, çakışma ve sürüm dönüşü senaryoları sınandı. |
 | Güncelleme güvenliği | İmza, yayıncı, boyut ve özet kontrolleri geçti. Değiştirilmiş paket, değişmiş imza, geçersiz sürüm bilgisi ve eksik dosya reddedildi. |
 | Panelin boşta kullanımı | Dil değişimi, arama ve ağ testinden sonra bildirim alanında 15 saniyelik örnekte çalışma kümesi 139,53 MiB, özel bellek 103,81 MiB, işlemci ortalaması %0,013 ve ölçülen GPU süresi 0 ms idi. Bu ölçüm yalnızca panel içindir. |
 
 Bu sonuçlar tek bir bilgisayara ve test sırasındaki ağa aittir. Temiz Windows kurulumu, farklı operatörler, her VPN, her cihaz, gerçek kullanıcı hesabıyla giriş, sesli kanal ve oyun oturumu doğrulanmadı. TLS testinde 403 ve 404 yanıtları sunucuya ulaşıldığını gösterir. Uygulama içindeki her özelliğin çalıştığını kanıtlamaz.
+
+### İsteğe bağlı Tor bileşeni
+
+[Tor Expert Bundle 16.0.4](https://dist.torproject.org/torbrowser/16.0.4/) Windows x64 paketinin Tor Browser Developers imzası doğrulandı. Kurulum sırasında arşiv, tor.exe, geoip ve geoip6 için [sabit SHA-256 özetleri](../Administration/TorBundle.cs) kontrol edilir. Değiştirilmiş arşiv reddedildi. Altı ülke ayarı Tor'un çevrimdışı yapılandırma kontrolünden geçti. Canlı çıkış testi tamamlanmadı. Yeni bir paket kullanmadan önce [imzayı doğrulayın](https://support.torproject.org/tbb/how-to-verify-signature/).
 
 ### Bilinen uyumluluk sorunu
 

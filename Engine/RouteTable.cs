@@ -35,11 +35,13 @@ internal sealed class RouteTable : IDisposable
 
     public void Dispose() { view.Dispose(); file.Dispose(); }
 
-    internal IPAddress Destination(IPEndPoint peer)
+    internal IPAddress Destination(IPEndPoint peer, out int country)
     {
+        country = 0;
         bool v6 = peer.Address.Equals(IPAddress.IPv6Loopback);
         if (!v6 && !peer.Address.Equals(new IPAddress(Client4))) return null;
-        int offset = Stride * peer.Port, length = view.ReadInt32(offset);
+        int offset = Stride * peer.Port, entry = view.ReadInt32(offset), length = entry & 255;
+        country = entry >> 8;
         if (length != (v6 ? 16 : 4)) return null;
         byte[] bytes = new byte[length];
         view.ReadArray(offset + 4, bytes, 0, length);
@@ -102,7 +104,7 @@ internal sealed class RouteTable : IDisposable
     internal enum Effect { Direct, Translated, Drop }
 
     // First SYN only. Connections open before activation or belonging to another process stay direct.
-    internal Effect Process(byte[] data, int count, byte[] address, int listener, Func<IPEndPoint, IPEndPoint, bool, bool> selected)
+    internal Effect Process(byte[] data, int count, byte[] address, int listener, Func<IPEndPoint, IPEndPoint, bool, int> selected)
     {
         if (count < 20) return Effect.Direct;
         bool v6 = (data[0] >> 4) == 6;
@@ -144,7 +146,7 @@ internal sealed class RouteTable : IDisposable
                 bool v2 = (data[off + 8] & 240) == 208 && ReadPort(data, off + 9) == 0x6b33 && ReadPort(data, off + 11) == 0x43cf;
                 if (!v1 && !v2) return Effect.Direct;
                 return selected(new IPEndPoint(new IPAddress(Copy(data, src, size)), sp),
-                    new IPEndPoint(new IPAddress(Copy(data, dst, size)), dp), true) ? Effect.Drop : Effect.Direct;
+                    new IPEndPoint(new IPAddress(Copy(data, dst, size)), dp), true) >= 0 ? Effect.Drop : Effect.Direct;
             }
             List<Entry> list;
             if (forward.TryGetValue(sp, out list))
@@ -156,7 +158,8 @@ internal sealed class RouteTable : IDisposable
             {
                 Expire(now);
                 byte[] from = Copy(data, src, size), to = Copy(data, dst, size);
-                if (!selected(new IPEndPoint(new IPAddress(from), sp), new IPEndPoint(new IPAddress(to), dp), false))
+                int country = selected(new IPEndPoint(new IPAddress(from), sp), new IPEndPoint(new IPAddress(to), dp), false);
+                if (country < 0)
                 {
                     if (route != null) Remove(route);
                     return Effect.Direct;
@@ -168,14 +171,14 @@ internal sealed class RouteTable : IDisposable
                     do
                     {
                         next = next == 65535 ? 1024 : next + 1;
-                        if (next == start) return Effect.Direct;
+                        if (next == start) return country == 0 ? Effect.Direct : Effect.Drop;
                     } while (next == listener || reverse[next] != null);
                     route = new Entry { LocalPort = sp, Port = next, Source = from, Target = to, Interface = Copy(address, 16, 8) };
                     if (!forward.TryGetValue(sp, out list)) forward.Add(sp, list = new List<Entry>());
                     list.Add(route);
                     reverse[next] = route;
                     view.WriteArray(next * Stride + 4, to, 0, size);
-                    view.Write(next * Stride, size);
+                    view.Write(next * Stride, size | (country << 8));
                 }
             }
             if (route == null) return Effect.Direct;

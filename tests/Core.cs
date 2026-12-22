@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Net;
+using System.Net.Sockets;
 using System.Reflection;
 using System.Text;
 
@@ -18,31 +19,32 @@ static class Core
             tcp[0] = 0x45; tcp[9] = 6; tcp[12] = 192; tcp[13] = 168; tcp[15] = 3;
             tcp[16] = 1; tcp[19] = 1; tcp[20] = 190; tcp[21] = 91; tcp[22] = 1; tcp[23] = 187;
             int matches = 0;
-            Func<IPEndPoint,IPEndPoint,bool,bool> choose = (local, remote, udp) => { matches++; return true; };
+            int country;
+            Func<IPEndPoint,IPEndPoint,bool,int> choose = (local, remote, udp) => { matches++; return 2; };
             Check(table.Process(tcp, 40, net, listener, choose) == RouteTable.Effect.Direct && matches == 0, "Önceden açık bağlantı");
             tcp[33] = 2;
             tcp[16] = 100; tcp[17] = 64;
             Check(table.Process(tcp, 40, net, listener, choose) == RouteTable.Effect.Direct && matches == 0, "NetBird hariç");
             tcp[16] = 1; tcp[17] = 0;
-            Check(table.Process(tcp, 40, net, listener, (a,b,c) => false) == RouteTable.Effect.Direct, "Başka EXE");
+            Check(table.Process(tcp, 40, net, listener, (a,b,c) => -1) == RouteTable.Effect.Direct, "Başka EXE");
             var original = (byte[])tcp.Clone();
             Check(table.Process(tcp, 40, net, listener, choose) == RouteTable.Effect.Translated && matches == 1, "Yeni bağlantı");
             int port = RouteTable.ReadPort(tcp, 20);
             Check(RouteTable.ReadPort(tcp, 22) == listener && tcp[16] == 127 && net[10] == 4, "Yalnızca yerel port");
-            Check(table.Destination(new IPEndPoint(IPAddress.Loopback, port)) == null, "Başka istemci reddedildi");
-            Check(table.Destination(new IPEndPoint(new IPAddress(RouteTable.Client4), port)).ToString() == "1.0.0.1", "Doğru hedef");
+            Check(table.Destination(new IPEndPoint(IPAddress.Loopback, port), out country) == null, "Başka istemci reddedildi");
+            Check(table.Destination(new IPEndPoint(new IPAddress(RouteTable.Client4), port), out country).ToString() == "1.0.0.1" && country == 2, "Doğru hedef ve ülke");
             var ack = (byte[])original.Clone();
             ack[33] = 16;
             Check(table.Process(ack, 40, new byte[80], listener, choose) == RouteTable.Effect.Translated && matches == 1, "Tekrar süreç araması yok");
-            Check(table.Process(original, 40, new byte[80], listener, (a,b,c) => false) == RouteTable.Effect.Direct &&
-                table.Destination(new IPEndPoint(new IPAddress(RouteTable.Client4), port)) == null, "Port tekrar kullanıldı");
+            Check(table.Process(original, 40, new byte[80], listener, (a,b,c) => -1) == RouteTable.Effect.Direct &&
+                table.Destination(new IPEndPoint(new IPAddress(RouteTable.Client4), port), out country) == null && country == 0, "Port tekrar kullanıldı");
             byte[] packet = new byte[1228];
             Array.Copy(original, packet, 28);
             packet[9] = 17; packet[28] = 192;
             Check(table.Process(packet, packet.Length, new byte[80], listener, choose) == RouteTable.Effect.Direct, "Sıradan UDP");
             packet[32] = 1;
             Check(table.Process(packet, packet.Length, new byte[80], listener, choose) == RouteTable.Effect.Drop, "QUIC Initial");
-            Check(table.Process(packet, packet.Length, new byte[80], listener, (a,b,c) => false) == RouteTable.Effect.Direct, "İlgisiz QUIC");
+            Check(table.Process(packet, packet.Length, new byte[80], listener, (a,b,c) => -1) == RouteTable.Effect.Direct, "İlgisiz QUIC");
         }
     }
     const BindingFlags Private = BindingFlags.NonPublic | BindingFlags.Static;
@@ -120,9 +122,57 @@ static class Core
             return AppProxy.ReadConnect(stream);
         }
     }
+    static void CountryRoute()
+    {
+        var exit = new TcpListener(IPAddress.Loopback, 0);
+        exit.Start();
+        try
+        {
+            var listener = new TcpListener(IPAddress.Loopback, 0);
+            listener.Start();
+            int port = ((IPEndPoint)listener.LocalEndpoint).Port;
+            listener.Stop();
+            using (var table = new RouteTable())
+            using (var worker = new RouteTable(table.Name))
+            using (var browser = new TcpClient(new IPEndPoint(new IPAddress(RouteTable.Client4), 0)))
+            {
+                int source = ((IPEndPoint)browser.Client.LocalEndPoint).Port;
+                typeof(RouteTable).GetField("next", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(table, source - 1);
+                var packet = new byte[40];
+                packet[0] = 69; packet[9] = 6; packet[12] = 192; packet[13] = 168; packet[15] = 3;
+                packet[16] = 1; packet[19] = 1; packet[20] = 190; packet[21] = 91; packet[22] = 1; packet[23] = 187; packet[33] = 2;
+                Check(table.Process(packet, 40, new byte[80], port, (a,b,c) => 1) == RouteTable.Effect.Translated &&
+                    RouteTable.ReadPort(packet,20)==source, "translated test client");
+                JosqueProxy.StartAutomatic(port, worker, (country, host) => {
+                    if (country != 1 || host != "example.com") throw new IOException();
+                    var socket = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
+                    socket.Connect(exit.LocalEndpoint);
+                    return socket;
+                });
+                browser.Connect(IPAddress.Loopback, port);
+                browser.ReceiveTimeout=4000;
+                byte[] hello = Hello("example.com");
+                byte[] split = Record(hello, 2);
+                browser.GetStream().Write(split,0,split.Length);
+                Check(System.Threading.SpinWait.SpinUntil(() => exit.Pending(),4000), "country socket reached");
+                using (var server = exit.AcceptTcpClient())
+                {
+                    server.ReceiveTimeout=3000;
+                    var stream = server.GetStream();
+                    foreach (byte b in Record(hello,hello.Length))
+                        if (stream.ReadByte()!=b) throw new IOException("unexpected exit payload");
+                    stream.WriteByte(42);
+                    Check(browser.GetStream().ReadByte()==42, "country response reaches correct client");
+                }
+            }
+        }
+        finally { exit.Stop(); JosqueProxy.Stop(); }
+    }
+
     static void Main()
     {
         AutomaticFlows();
+        CountryRoute();
         var fresh = Settings.Parse(Settings.NewInstallation(true, false).ToJson());
         Check(fresh.Discord && fresh.Roblox == null && fresh.Sites.Length == 0, "yeni kurulumda yalnızca Discord");
         Check(!fresh.ToJson().Contains("\"Roblox\""), "yeni kurulumda eski motorun okuyamayacağı null alan yok");
@@ -187,6 +237,20 @@ static class Core
         foreach (string request in new[] { "GET / HTTP/1.1", "CONNECT 127.0.0.1:443 HTTP/1.1", "CONNECT a.example.org:80 HTTP/1.1",
              "CONNECT localhost:443 HTTP/1.0", "CONNECT a.net:443 HTTP/9", new string('X', 8200) })
             Check(Connect(request)==null, "CONNECT reddi");
+        Check(JosqueProxy.IsUpdateHost("updates.discord.com") && JosqueProxy.IsUpdateHost("cdn.dl2.discordapp.net") &&
+            !JosqueProxy.IsUpdateHost("nodl2.discordapp.net") && !JosqueProxy.IsUpdateHost("updates.discord.com.local"), "Discord güncelleme kapsamı");
+        var order=(List<int>)Proxy("BuildOrder").Invoke(null,new object[]{"updates.discord.com"});
+        Check(order.Count>=2 && JosqueProxy.Strategies[order[1]]=="split2" && order.Contains(0), "Discord indirme yedek yöntem sırası");
+        byte[] serverHello = {22,3,3,0,56,2};
+        Check(JosqueProxy.ServerHello(serverHello,6) && !JosqueProxy.ServerHello(serverHello,5) &&
+            !JosqueProxy.ServerHello(new byte[]{21,3,3,0,2,2},6) && !JosqueProxy.ServerHello(new byte[]{22,3,3,0,0,2},6) &&
+            !JosqueProxy.ServerHello(new byte[]{22,3,3,0,4,1},6), "eksik veya geçersiz TLS yanıtı");
+        string okHttp = "HTTP/1.0 200 OK\r\n\r\n";
+        string manifest = "{\"full\":{\"host_version\":[1,0,3],\"url\":\"https://example.org/file\"}}";
+        Func<string,int> read = response => ConnectionCheck.ReadResponse(new MemoryStream(Encoding.UTF8.GetBytes(response)),true);
+        Check(read(okHttp+manifest)==200 && read(okHttp+"{}")==0 && read(okHttp+"<html>")==0 &&
+            read(okHttp+manifest.Replace("https:","http:"))==0 && read(okHttp.Replace("200","403")+manifest)==0,
+            "güncelleme listesi şema ve durum denetimi");
         byte[] hello=Hello("discord.com");
         for(int i=1; i<=hello.Length; i++)
            Check(ReadHello(Record(hello,i))=="discord.com","TLS kayıt bölünmesi "+i);

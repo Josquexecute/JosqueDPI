@@ -22,12 +22,15 @@ sealed partial class Dashboard
         [ScriptIgnore]
         public string StartLabel { get { return Locale.Pick(Label + " başlat", "Start " + Label); } }
         [ScriptIgnore]
-        public string ManageLabel { get { return Locale.Pick(Label + " yönet", "Manage " + Label); } }
+        public string ManageLabel { get { return Locale.Pick(Label + " yönet ve ülke seç", "Manage and choose country for " + Label); } }
         [ScriptIgnore]
         public bool Automatic { get; set; }
         [ScriptIgnore]
+        public int Country { get; set; }
+        [ScriptIgnore]
         public string LaunchHint { get { return Automatic ?
-            Locale.Pick("Kendi simgesinden açabilirsiniz", "Open it normally from its icon") :
+            Country == 0 ? Locale.Pick("Kendi simgesinden açabilirsiniz", "Open it normally from its icon") :
+            Locale.Pick("Seçilen ülke · ", "Selected country · ") + CountryNames[Country] :
             Locale.Pick("Yalnızca Başlat ile", "Only when you select Start"); } }
         public bool Chromium { get; set; }
     }
@@ -39,6 +42,13 @@ sealed partial class Dashboard
 
     void InitializeApps()
     {
+        ui.CountryList.ItemsSource = CountryNames;
+        ui.EnableForCountry.Click += async delegate { await ToggleAutomatic(true); };
+        ui.CountryList.SelectionChanged += delegate {
+            ui.ApplyCountry.IsEnabled = CurrentApp != null && ui.CountryList.SelectedIndex >= 0 &&
+                ui.CountryList.SelectedIndex != CurrentApp.Country;
+        };
+        ui.ApplyCountry.Click += async delegate { await SaveCountry(); };
         window.AllowDrop = true;
         window.PreviewDragOver += delegate(object sender, DragEventArgs e) {
             if (!e.Data.GetDataPresent(DataFormats.FileDrop, false)) return;
@@ -133,6 +143,11 @@ sealed partial class Dashboard
     {
         try
         {
+            if (app.Country != 0)
+            {
+                Feedback(Locale.Pick("Ülke seçiliyken uygulamayı kendi simgesinden açın.", "Open the app normally when a country is selected."));
+                return;
+            }
             string path = AppProxy.CheckPath(app.Path);
             if (app.Chromium && AppDiscovery.RunningIds(path).Count > 0)
             {
@@ -154,6 +169,7 @@ sealed partial class Dashboard
         ui.Launch.IsEnabled = ui.ForgetApp.IsEnabled = ui.Chromium.IsEnabled = ui.MakeGlobal.IsEnabled = item != null;
         ui.Chromium.IsChecked = item != null && item.Chromium;
         ui.ExePath.Text = item == null ? "" : item.Path;
+        ShowCountry();
         ui.EmptyApps.Visibility = apps.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 

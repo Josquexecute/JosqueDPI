@@ -15,7 +15,7 @@ using System.Threading;
 
 public static class JosqueProxy
 {
-    public const string Version = "2.1.0";
+    public const string Version = "2.2.0";
     static readonly object LogLock = new object();
     static string LogPath, StatePath;
     static string networkKey, historyPath;
@@ -25,7 +25,8 @@ public static class JosqueProxy
     static string[] Domains = new string[0];
     static Func<TcpClient, bool> OwnsConnection;
     static TcpListener Listener, V6Listener;
-    static Func<IPEndPoint, IPAddress> OriginalTarget;
+    static RouteTable OriginalTarget;
+    static Func<int, string, Socket> ExitSocket;
     static Socket Dns;
     static volatile bool Stopped;
     static readonly Semaphore Connections = new Semaphore(192, 192);
@@ -46,7 +47,7 @@ public static class JosqueProxy
     // multi    : alan adı 3 baytlık çok sayıda TLS kaydına bölünür.
     // frag     : alan adı bitene kadar 1 baytlık TCP parçaları.
     public static readonly string[] Strategies = {
-        "plain", "tlsrec", "oob2", "oob", "disorder", "fake", "fake8", "fake3", "mix", "recfrag", "multi", "frag"
+        "plain", "tlsrec", "oob2", "oob", "disorder", "fake", "fake8", "fake3", "mix", "recfrag", "multi", "frag", "split2"
     };
     const string StateVersion = "v5:";
     const int ConnectTimeoutMs = 3000;
@@ -106,13 +107,14 @@ public static class JosqueProxy
         return StartCore(settings, logPath, ownsConnection, null, 0);
     }
 
-    internal static void StartAutomatic(int port, Func<IPEndPoint, IPAddress> target)
+    internal static void StartAutomatic(int port, RouteTable target, Func<int, string, Socket> exit)
     {
         if (target == null || port < 1024 || port > 65535) throw new ArgumentException();
+        ExitSocket = exit;
         StartCore(new Settings { Mode = "auto", Sites = new SiteProfile[0] }, null, null, target, port);
     }
 
-    static int StartCore(Settings settings, string logPath, Func<TcpClient, bool> ownsConnection, Func<IPEndPoint, IPAddress> target, int port)
+    static int StartCore(Settings settings, string logPath, Func<TcpClient, bool> ownsConnection, RouteTable target, int port)
     {
         OriginalTarget = target;
         OwnsConnection = ownsConnection;
@@ -146,7 +148,7 @@ public static class JosqueProxy
             }
             new Thread(() => Accept(Listener)) { IsBackground = true }.Start();
             Log("[+] JosqueDPI " + Version + " başladı · yöntem: " + Mode);
-            if (Mode == "auto" && TestHost != null) ThreadPool.QueueUserWorkItem(delegate { Tune(false); });
+            if (Mode == "auto" && TestHost != null) ThreadPool.QueueUserWorkItem(delegate { Tune(); });
             return ((IPEndPoint)Listener.LocalEndpoint).Port;
         }
         catch { Stop(); throw; }
@@ -202,7 +204,7 @@ public static class JosqueProxy
             if (Mode == "auto") LoadLearned(my);
             if (Stopped || my != netVersion) return;
             LogOnce("net", 10, "[i] Ağ değişti (Wi-Fi, modem veya VPN). Bağlantı yeniden kontrol ediliyor.");
-            if (TestHost != null && Mode == "auto") Tune(false);
+            if (TestHost != null && Mode == "auto") Tune();
         });
     }
 
@@ -519,7 +521,7 @@ public static class JosqueProxy
         }
     }
 
-    static string[] Resolve(string host)
+    internal static string[] Resolve(string host)
     {
         var ips = ResolveRecord(host, 1);
         if (ips != null && ips.Length == 0 && Socket.OSSupportsIPv6)
@@ -758,6 +760,11 @@ public static class JosqueProxy
             case "plain":
                 Send(ss, all, 0, all.Length);
                 break;
+            case "split2":
+                Send(ss, all, 0, 2);
+                Thread.Sleep(2);
+                Send(ss, all, 2, all.Length - 2);
+                break;
             case "oob":
             case "oob2":
                 {
@@ -832,7 +839,7 @@ public static class JosqueProxy
         }
     }
 
-    static Socket ConnectWithTimeout(string ip, int ms)
+    internal static Socket ConnectWithTimeout(string ip, int ms)
     {
         IPAddress address = IPAddress.Parse(ip);
         Socket s = null;
@@ -848,31 +855,56 @@ public static class JosqueProxy
         catch (Exception) { if (s != null) s.Close(); return null; }
     }
 
-    enum TryResult { Ok, NoConnect, Blocked }
+    enum TryResult { Ok, NoConnect, Blocked, Timeout }
+
+    internal static bool IsUpdateHost(string host)
+    {
+        return host == "updates.discord.com" || host == "dl2.discordapp.net" ||
+            host.EndsWith(".dl2.discordapp.net", StringComparison.Ordinal);
+    }
+
+    internal static bool ServerHello(byte[] data, int length)
+    {
+        if (length < 6 || data[0] != 22 || data[1] != 3 || data[2] > 3 || data[5] != 2) return false;
+        int size = (data[3] << 8) | data[4];
+        return size >= 1 && size <= 16384;
+    }
 
     // NoConnect: sunucuya hiç ulaşılamadı (internet / IP sorunu). Blocked: bağlantı kuruldu ama geçerli cevap yok (DPI).
     static TryResult TryStrategy(string ip, string strategy, byte[] hdr, byte[] body, int nameOff, int nameLen,
-                                 out Socket server, out byte[] first, out int firstLen)
+                                 bool automatic, int remaining, out Socket server, out byte[] first, out int firstLen)
     {
         first = null; firstLen = 0;
-        server = ConnectWithTimeout(ip, ConnectTimeoutMs);
+        var clock = Stopwatch.StartNew();
+        server = ConnectWithTimeout(ip, Math.Min(remaining, automatic ? 1500 : ConnectTimeoutMs));
         if (server == null) return TryResult.NoConnect;
         try
         {
+            server.SendTimeout = Math.Max(1, remaining - (int)clock.ElapsedMilliseconds);
             SendHello(server, strategy, hdr, body, nameOff, nameLen);
-            server.ReceiveTimeout = ReplyTimeoutMs;
-            byte[] buf = new byte[64 * 1024];
-            int n = server.Receive(buf);
-            // 0x16: TLS el sıkışması. 0x15 (hata) gelirse yöntem bu hatta veriyi bozuyor demektir, sıradakine geç.
-            if (n <= 0 || buf[0] != 0x16) throw new IOException("geçerli TLS cevabı yok");
-            server.ReceiveTimeout = 0;
+            int deadline = Math.Min(remaining, (int)clock.ElapsedMilliseconds + (automatic ? 1750 : ReplyTimeoutMs));
+            byte[] buf = new byte[16384];
+            int n = 0;
+            while (n < 6)
+            {
+                int left = deadline - (int)clock.ElapsedMilliseconds;
+                if (left <= 0) throw new SocketException((int)SocketError.TimedOut);
+                server.ReceiveTimeout = left;
+                int read = server.Receive(buf, n, buf.Length - n, SocketFlags.None);
+                if (read == 0 || buf[0] != 22) throw new IOException();
+                n += read;
+            }
+            if (!ServerHello(buf, n)) throw new IOException();
+            server.SendTimeout = server.ReceiveTimeout = 0;
             first = buf; firstLen = n;
             return TryResult.Ok;
         }
-        catch
+        catch (Exception error)
         {
             try { server.Close(); } catch { }
             server = null;
+            var socketError = error as SocketException;
+            if (socketError != null && socketError.SocketErrorCode == SocketError.TimedOut) return TryResult.Timeout;
             return TryResult.Blocked;
         }
     }
@@ -923,7 +955,7 @@ public static class JosqueProxy
             using (HelloStream hs = new HelloStream(s, strategy))
             using (SslStream ssl = new SslStream(hs))
             {
-                ssl.AuthenticateAsClient(host, null, SslProtocols.Tls12, false);
+                ssl.AuthenticateAsClient(host, null, SslProtocols.None, false);
                 byte[] req = Encoding.ASCII.GetBytes("HEAD / HTTP/1.1\r\nHost: " + host + "\r\nUser-Agent: JosqueDPI\r\nConnection: close\r\n\r\n");
                 ssl.Write(req);
                 byte[] b = new byte[64];
@@ -965,36 +997,31 @@ public static class JosqueProxy
     static readonly object TuneLock = new object();
     static DateTime lastTune = DateTime.MinValue;
 
-    // force=false: kayıtlı yöntem hâlâ çalışıyorsa dokunmaz
-    static void Tune(bool force)
+    static void Tune()
     {
         int generation = netVersion;
         DateTime asked = DateTime.Now;
         lock (TuneLock)
         {
             if (lastTune > asked) return;                                           // beklerken başkası yaptı
-            if (force && (DateTime.Now - lastTune).TotalSeconds < 20) return;       // çok sık deneme
             string host = TestHost;
             if (host == null) return;
             string[] ips = Resolve(host);
             if (ips == null || ips.Length == 0) { LogOnce("tunedns", 60, "[!] Şifreli DNS yanıt vermedi."); return; }
             string ip = ips[0];
-            if (!force)
+            for (int t = 0; t < 2; t++)
             {
-                for (int t = 0; t < 2; t++)
+                int r = Probe(host, ips[t % ips.Length], Strategies[Learned]);
+                if (r >= 0)
                 {
-                    int r = Probe(host, ips[t % ips.Length], Strategies[Learned]);
-                    if (r >= 0)
-                    {
-                        if (generation != netVersion || Stopped) return;
-                        SaveLearned(Learned, generation);
-                        Log("[+] Bağlantı hazır · yöntem: " + Strategies[Learned] + " · " + r + " ms");
-                        lastTune = DateTime.Now;
-                        return;
-                    }
-                    if (r == -1) break;        // engellendi: aşağıda hepsi aynı anda denenir
-                    if (t == 1) { LogOnce("tunenet", 60, "[!] İnternete ulaşılamıyor. Bağlantı gelince kendiliğinden devam edecek."); return; }
+                    if (generation != netVersion || Stopped) return;
+                    SaveLearned(Learned, generation);
+                    Log("[+] Bağlantı hazır · yöntem: " + Strategies[Learned] + " · " + r + " ms");
+                    lastTune = DateTime.Now;
+                    return;
                 }
+                if (r == -1) break;
+                if (t == 1) { LogOnce("tunenet", 60, "[!] İnternete ulaşılamıyor. Bağlantı gelince kendiliğinden devam edecek."); return; }
             }
             Log("[i] " + Strategies[Learned] + " yöntemi bu hatta geçemedi. Tüm yöntemler deneniyor...");
             int[] ms = ProbeAll(host, ip, Strategies);
@@ -1021,6 +1048,12 @@ public static class JosqueProxy
             if (HostLearned.TryGetValue(host, out h)) order.Add(h);
         }
         if (!order.Contains(Learned)) order.Add(Learned);
+        if (IsUpdateHost(host))
+        {
+            int split = Array.IndexOf(Strategies, "split2");
+            if (!order.Contains(split)) order.Insert(1, split);
+            if (!order.Contains(0)) order.Add(0);
+        }
         return order;
     }
 
@@ -1038,9 +1071,10 @@ public static class JosqueProxy
             NetworkStream cs = client.GetStream();
             string requested = null;
             IPAddress destination = null;
+            int country = 0;
             if (OriginalTarget != null)
             {
-                destination = OriginalTarget((IPEndPoint)client.Client.RemoteEndPoint);
+                destination = OriginalTarget.Destination((IPEndPoint)client.Client.RemoteEndPoint, out country);
                 if (destination == null) return;
             }
             if (OwnsConnection != null)
@@ -1059,6 +1093,16 @@ public static class JosqueProxy
             if (host == null) { client.Close(); return; }
             if (host != JosqueRoutes.Normalize(host)) return;
             if (destination == null && (requested == null ? !IsAllowed(host) : requested != host)) return;
+            if (country != 0)
+            {
+                // Keep both resolution and TLS on the selected exit. Never retry through the ISP.
+                if (ExitSocket == null) return;
+                server = ExitSocket(country, host);
+                if (server == null) return;
+                SendHello(server, "plain", hdr, body, nameOff, nameLen);
+                Relay(client, cs, server, null, 0);
+                return;
+            }
             if (requested != null && TestHost == null) Interlocked.CompareExchange(ref TestHost, host, null);
             string svc = ServiceOf(host);
             Stopwatch sw = Stopwatch.StartNew();
@@ -1074,26 +1118,22 @@ public static class JosqueProxy
             List<int> order = BuildOrder(host);
             byte[] first = null; int firstLen = 0;
             int used = -1, ipIdx = 0, noConnect = 0;
-            bool relooked = false, tuned = false;
+            bool relooked = false, update = IsUpdateHost(host);
+            int timeouts = 0, attempts = 0, budget = Mode == "auto" && update ? 10000 : 14000;
             List<int> blocked = new List<int>();
             for (int k = 0; server == null; )
             {
+                if (attempts != 0 && (sw.ElapsedMilliseconds >= budget || timeouts >= 3 ||
+                    (client.Client.Poll(0, SelectMode.SelectRead) && client.Client.Available == 0))) break;
                 if (k >= order.Count)
                 {
                     if (Mode != "auto") break;
-                    if (!tuned)
-                    {
-                        // bilinen yöntem geçemedi: hepsini aynı anda dene, kazananı kullan
-                        tuned = true;
-                        Tune(true);
-                        if (!order.Contains(Learned)) { order.Add(Learned); continue; }
-                    }
                     int nextIdx = -1;
                     for (int i = 0; i < Strategies.Length && nextIdx < 0; i++) if (!order.Contains(i)) nextIdx = i;
-                    if (nextIdx < 0 || sw.ElapsedMilliseconds > 20000) break;
+                    if (nextIdx < 0) break;
                     order.Add(nextIdx);
                 }
-                if (noConnect >= Math.Min(ips.Length, 3))
+                if (noConnect >= Math.Min(ips.Length, update ? 5 : 3))
                 {
                     // kayıtlı IP'lere ulaşılamadı: IP değişmiş olabilir, bir kez taze DNS sorgusuyla tekrar dene
                     if (relooked) break;
@@ -1105,10 +1145,17 @@ public static class JosqueProxy
                     if (fresh == null || fresh.Length == 0 || string.Join(",", fresh) == string.Join(",", ips)) break;
                     ips = fresh; ipIdx = 0; noConnect = 0;
                 }
-                TryResult r = TryStrategy(ips[ipIdx % ips.Length], Strategies[order[k]], hdr, body, nameOff, nameLen, out server, out first, out firstLen);
+                int remaining = budget - (int)sw.ElapsedMilliseconds;
+                if (remaining <= 0) break;
+                attempts++;
+                TryResult r = TryStrategy(ips[ipIdx % ips.Length], Strategies[order[k]], hdr, body, nameOff, nameLen,
+                    Mode == "auto", remaining, out server, out first, out firstLen);
                 if (r == TryResult.Ok) { used = order[k]; break; }
-                ipIdx++;
+                // A reset is immediate. Try one alternative on the same update server before changing IP.
+                if (!update || r != TryResult.Blocked || attempts % 2 == 0) ipIdx++;
+                if (r == TryResult.Timeout) timeouts++;
                 if (r == TryResult.NoConnect) { noConnect++; continue; }   // yöntem sorunu değil: aynı yöntemle başka IP
+                noConnect = 0;
                 blocked.Add(order[k]);
                 k++;
             }
@@ -1127,28 +1174,35 @@ public static class JosqueProxy
                     if (HostLearned.Count >= 1024) HostLearned.Clear();
                     HostLearned[host] = used;
                     FailStreak[used] = 0;
-                    foreach (int b in blocked) FailStreak[b]++;
-                    switchGlobal = blocked.Contains(Learned) && FailStreak[Learned] >= 2;
+                    if (!update) foreach (int b in blocked) FailStreak[b]++;
+                    switchGlobal = !update && blocked.Contains(Learned) && FailStreak[Learned] >= 2;
                 }
                 if (switchGlobal) SaveLearned(used, generation);
             }
 
             Log("[+] " + svc + ": bağlandı · " + Strategies[used] + " · " + sw.ElapsedMilliseconds + " ms");
-            server.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.KeepAlive, true);
-            client.Client.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.KeepAlive, true);
-            NetworkStream ss = new NetworkStream(server, true);
-            cs.Write(first, 0, firstLen);
-            Socket cliSock = client.Client;
-            Socket srvSock = server;
-            Thread up = new Thread(delegate () { Pump(cs, ss, srvSock, cliSock); }, 256 * 1024);
-            up.IsBackground = true;
-            up.Start();
-            Pump(ss, cs, cliSock, srvSock);
-            up.Join(2000);
+            Relay(client, cs, server, first, firstLen);
         }
         catch { }
-        try { client.Close(); } catch { }
-        try { if (server != null) server.Close(); } catch { }
+        finally
+        {
+            client.Close();
+            if (server != null) server.Close();
+        }
+    }
+
+    static void Relay(TcpClient client, NetworkStream cs, Socket server, byte[] first, int firstLen)
+    {
+        server.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.KeepAlive, true);
+        client.Client.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.KeepAlive, true);
+        NetworkStream ss = new NetworkStream(server, true);
+        if (firstLen > 0) cs.Write(first, 0, firstLen);
+        Socket cliSock = client.Client;
+        Thread up = new Thread(delegate () { Pump(cs, ss, server, cliSock); }, 256 * 1024);
+        up.IsBackground = true;
+        up.Start();
+        Pump(ss, cs, cliSock, server);
+        up.Join(2000);
     }
 
     static void Pump(Stream from, Stream to, Socket toSock, Socket fromSock)

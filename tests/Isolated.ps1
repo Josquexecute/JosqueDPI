@@ -35,6 +35,14 @@ try {
         if ($addr -ne $loop -or $from.Address.IPAddressToString -ne $loop -or $answer[0] -ne 54 -or $answer[1] -ne 57) {throw 'DNS yanıtı geçersiz'}
         "PASS  Yerel UDP DNS yanıtı $addr"
     } finally { $udp.Dispose() }
+    foreach($channel in 'app','phoenix'){
+        $url="https://updates.discord.com/distributions/$channel/manifests/latest?install_id=0&channel=stable&platform=win&arch=x64"
+        $manifest = & "$env:windir\System32\curl.exe" --disable --noproxy '*' --resolve "updates.discord.com:443:$loop" --connect-timeout 10 --max-time 18 -fsS $url
+        if($LASTEXITCODE){throw "Update request failed $channel"}
+        $full=($manifest | ConvertFrom-Json).full
+        if(!$full.host_version -or $full.url -notlike 'https://*'){throw "Update manifest invalid $channel"}
+        "PASS  Discord $channel manifest"
+    }
     foreach($domain in $cfg.CheckHosts()){
         $url = if ($domain -eq 'discord.com') { "https://$domain/api/v10/gateway" } else { "https://$domain/" }
         $status = & "$env:windir\System32\curl.exe" --disable --noproxy '*' --resolve "$($domain):443:$loop" --connect-timeout 10 --max-time 18 -sS -o NUL -w '%{http_code} %{remote_ip}' $url

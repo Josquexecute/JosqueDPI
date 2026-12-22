@@ -9,7 +9,7 @@ using System.Text;
 
 internal sealed class InstallFiles
 {
-    const string ReadAccess = "(A;OICI;0x1200a9;;;BU)(A;OICI;0x1200a9;;;LS)";
+    internal const string ReadAccess = "(A;OICI;0x1200a9;;;BU)(A;OICI;0x1200a9;;;LS)";
     const string EngineAccess = "(A;OICI;0x1200a9;;;BU)(A;OICI;0x1301bf;;;LS)";
     internal const string App = "JosqueDPI.exe";
     static readonly string[] Documents = { "LICENSE", "KULLANIM-KOSULLARI.txt", "TERMS.en.txt" };

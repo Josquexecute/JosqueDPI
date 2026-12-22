@@ -1,10 +1,15 @@
 # JosqueDPI geliştirme notları
 
-## Ücretsiz IP değiştirme ve ülke seçimi
+## 2.2.0
 
-Bu özellik planlama aşamasında. JosqueDPI 2.1.0 bağlantıları yerel olarak yönlendirir. İnternette görünen IP adresinizi ve ülkenizi değiştirmez.
+- Discord’un App ve Phoenix güncelleme listeleri için gerçek yanıt doğrulaması eklendi.
+- Otomatik mod, hızlı bağlantı kesilmelerinde başka yönteme geçer. Uzun beklemeler için süre sınırı vardır.
+- **Bağlantı kontrolü** ekranında aynı hedefler doğrudan ve JosqueDPI üzerinden karşılaştırılabilir.
 
-- [ ] Özellik varsayılan olarak kapalı olsun. Kullanıcı ayrı bir anahtarla istediği zaman açıp kapatabilsin. Kapatınca mevcut JosqueDPI yönlendirmesi kendi ayarlarıyla devam etsin.
-- [ ] Seçilen uygulamalar için ücretsiz bir VPN çıkışı üzerinden genel IP adresini değiştirme ve ülke seçme özelliği ekle.
-- [ ] Ücretsiz planda hangi ülkelerin seçilebildiğini, kota ve gizlilik koşullarını doğrula.
-- [ ] Brave kendi simgesinden açıldığında seçilen ülkenin çıkış IP’sini kullandığını, diğer uygulamaların ve NetBird bağlantısının etkilenmediğini test et.
+## Ücretsiz ülke seçimi (beta)
+
+**Yönet ve ülke seç** ile her uygulama için ayrı tercih saklanır. Seçenek varsayılan olarak kapalıdır. [Kapsam, gizlilik ve kullanım](docs/kullanim.md#ülke-seçimi-beta)
+
+- [x] Altı Tor çıkış tercihini, ayrı onayı ve yerel yönlendirmeye dönüşü ekle.
+- [x] Tor paketini, çevrimdışı ayarları, uygulamaların birbirinden ayrılmasını ve hata durumlarını test et.
+- [ ] Canlı bir Tor bağlantısında Brave’in dış IP adresini ve ülkesini bağımsız olarak doğrula. Aynı anda ikinci bir uygulamanın IP’sini ve VPN bağlantısını karşılaştır.

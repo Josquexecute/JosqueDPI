@@ -1,5 +1,5 @@
 JosqueDPI • Kullanım koşulları ve izinler
-Sürüm 2.1 • 21 Aralık 2026
+Sürüm 2.2 • 22 Aralık 2026
 
 1. Kararınız
 JosqueDPI seçtiğiniz internet adreslerine erişim için yerel bir bağlantı aracıdır. Yalnız yönetmeye yetkili olduğunuz bilgisayar ve ağlarda, geçerli kurallara uygun olarak kullanın. Kabul etmezseniz kurulum başlamaz. Onay, bu sürümün aşağıda açıklanan işlemleri içindir. Başka amaçla uzaktan erişim, dosyalarınızın toplanması veya sınırsız yetki vermez.
@@ -21,11 +21,17 @@ Tek uygulama bölümü seçilen programların yollarını ve tercihlerinizi kull
 Her açılışta yönlendir (isteğe bağlı, Windows x64)
 Ayrı onay ve yönetici izni verdiğinizde WinDivert 2.2.2-A arşivi github.com/basil00/WinDivert adresinden indirilir. Yönetici korumalı ProgramData klasöründe dosya özetleri doğrulanır. İmzalı çekirdek sürücüsü, imzasız yardımcı DLL ve lisans dosyası kullanılır. WinDivert kendi LGPLv3 veya GPLv2 koşullarına tabidir. JosqueDPIApps hizmeti SYSTEM, JosqueDPIWeb hizmeti Yerel Hizmet hesabıyla çalışır. Liste doluyken Windows ile başlayabilir ve panel kapalıyken çalışabilirler.
 
-Sürücü sistem çapında 443 trafiğini süzer. Hesabınızdaki seçili EXE’lerin yeni genel internet HTTPS bağlantıları yerel proxy üzerinden yönlendirilir. Bu tercih sonradan eklenen uygulamaları da kapsar. Hesap kimliği ve tam dosya yollarının özetleri ProgramData altında tutulur. Aynı yola kurulan farklı bir program da kurala uyar. Seçili uygulamalarda QUIC başlangıç paketleri engellenerek TCP’ye geçiş denenir. VPN, oyun koruması veya güvenlik yazılımlarıyla çakışma, bağlantı kesintisi ve erişim hatası olabilir. IP adresinizin ülkesi değişmez.
+Sürücü sistem çapında 443 trafiğini süzer. Hesabınızdaki seçili EXE’lerin yeni genel internet HTTPS bağlantıları yerel proxy üzerinden yönlendirilir. Bu tercih sonradan eklenen uygulamaları da kapsar. Hesap kimliği ve tam dosya yollarının özetleri ProgramData altında tutulur. Aynı yola kurulan farklı bir program da kurala uyar. Seçili uygulamalarda QUIC başlangıç paketleri engellenerek TCP’ye geçiş denenir. VPN, oyun koruması veya güvenlik yazılımlarıyla çakışma, bağlantı kesintisi ve erişim hatası olabilir. Ülke seçimi kapalıyken JosqueDPI dış IP adresinizi değiştirmez.
 
 Durdur yalnızca bilgisayar genelindeki adres kurallarını kapatır. Her açılışta yönlendir anahtarını kapatmak otomatik kuralları ve yardımcı hizmetleri kaldırır. Başka bir yazılımla paylaşılmış sürücü kullanımdaysa dosyalar yeniden başlatmaya kadar kalabilir. Mevcut oturumları yeniden açmanız gerekebilir.
 
+5.1. İsteğe bağlı ülke seçimi (deneysel)
+Bu seçenek varsayılan olarak kapalıdır. Her uygulama için ayrı onay verirsiniz. Onayla birlikte Tor Project’in Windows x64 paketi (16.0.4, yaklaşık 24 MB) dist.torproject.org üzerinden alınır. Arşiv ve gerekli dosyalar SHA-256 ile doğrulanır. ProgramData altında saklanır. Seçim, uygulama yolunun özetiyle birlikte kaydedilir. JosqueDPIWeb, Tor istemcisini Yerel Hizmet hesabıyla çalıştırır. Tor ağ durumunu bu hesabın yerel uygulama verilerinde tutabilir. Tor kendi lisans koşullarına tabidir (torproject.org).
+
+Sadece seçili EXE’nin desteklenen yeni HTTPS bağlantıları için Tor çıkışı istenir. İnternet sağlayıcınız Tor kullanıldığını görebilir. Hedefler Tor çıkış adresini görebilir. Tor çıkış noktası hedefi görebilir. TLS şifrelemesi korunur. DNS, UDP, WebRTC, diğer portlar, farklı EXE’ler ve yakalanamayan trafik normal bağlantınızı ve IP adresinizi kullanabilir. Bu özellik anonimlik sağlamaz. Ülke, hız ve erişim garanti edilmez. Seçili çıkış kurulamazsa yakalanan istek kesilir. Kapalı’yı kaydedip uygulamayı yeniden başlatarak yerel yönlendirmeye dönebilirsiniz.
+
 6. Veriler ve bağlantı
+Bağlantıları karşılaştır komutu, seçili site hedeflerini hem JosqueDPI üzerinden hem doğrudan dener. Doğrudan isteklerde hedef sunucular normal çıkış adresinizi görür. Discord etkinse bağlantı testi iki güncelleme listesini de okur. Bu işlem Discord güncellemesi yüklemez.
 Yerel proxy TLS bağlantısının hedef alan adını ve bağlantı bilgilerini işler. HTTPS içeriğini çözmez. DNS sorguları HTTPS üzerinden Cloudflare'a ve gerektiğinde Google veya AdGuard'a iletilebilir. Bağlantı testi seçili adreslere gerçek istek gönderir. Bu sağlayıcılar ve hedef hizmetler IP adresinizi, ilgili alan adını ve bağlantı zamanını görebilir. JosqueDPI bir VPN veya anonimlik hizmeti değildir. Geleneksel ses, oyun ve diğer UDP trafiğini tünellemez. Genel internet trafiğiniz şifreli bir tünele taşınmaz. Telemetri, otomatik rapor gönderimi veya hesap parolası toplama yoktur.
 
 7. Yerel kayıtlar ve geri alma

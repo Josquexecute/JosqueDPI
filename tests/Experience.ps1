@@ -117,9 +117,31 @@ try {
         Invoke-TestClick $ui.AutoApps
         $savedRules=[IO.File]::ReadAllText($appRules)
         Assert-Experience ($ui.AutoApps.IsChecked -and !$savedRules.Contains('brave.exe') -and ($savedRules|ConvertFrom-Json).Entries.Count -eq 2) 'Approved rules'
-        $script:failApply=$true
         Invoke-TestClick $ui.AppsTab
         $ui.AppList.SelectedIndex=1
+        Assert-Experience ($ui.CountryControls.IsVisible -and $ui.CountryList.SelectedIndex -eq 0 -and !$ui.ApplyCountry.IsEnabled) 'Default country off'
+        $script:confirmed=$false
+        $ui.CountryList.SelectedIndex=1
+        Invoke-TestClick $ui.ApplyCountry
+        Assert-Experience ($ui.CountryList.SelectedIndex -eq 0 -and [IO.File]::ReadAllText($appRules) -ceq $savedRules) 'Decline Tor'
+        $script:confirmed=$true
+        $ui.CountryList.SelectedIndex=1
+        Invoke-TestClick $ui.ApplyCountry
+        $withCountry=[IO.File]::ReadAllText($appRules)
+        Assert-Experience ($script:torConsent -and $ui.CountryList.SelectedIndex -eq 1 -and ($withCountry | ConvertFrom-Json).Countries -match '^(01|10)$') 'Save country on one EXE'
+        $ui.AppList.SelectedIndex=0
+        Assert-Experience ($ui.CountryList.SelectedIndex -eq 0) 'Second app stays local'
+        $ui.AppList.SelectedIndex=1
+        $script:failApply=$true
+        $ui.CountryList.SelectedIndex=2
+        Invoke-TestClick $ui.ApplyCountry
+        Assert-Experience ($ui.CountryList.SelectedIndex -eq 1 -and [IO.File]::ReadAllText($appRules) -ceq $withCountry) 'Preserve country on failed change'
+        $script:failApply=$false
+        $ui.CountryList.SelectedIndex=0
+        Invoke-TestClick $ui.ApplyCountry
+        Assert-Experience ([IO.File]::ReadAllText($appRules) -ceq $savedRules) 'Turn off country and keep local routing'
+        'PASS  Country selection per EXE, consent, default off, failed changes, restore'
+        $script:failApply=$true
         Invoke-TestClick $ui.ForgetApp
         Assert-Experience ($ui.AppList.Items.Count -eq 2 -and [IO.File]::ReadAllText($appRules) -ceq $savedRules) 'Driver update refused, app preserved'
         $script:failApply=$false
@@ -147,7 +169,7 @@ try {
         Invoke-TestClick $ui.HomeTab
         Invoke-TestClick $ui.GoTest
         Wait-PanelCondition { !(Get-PanelField checking) }
-        $count=$real.CheckHosts().Length
+        $count=$real.CheckHosts().Length + $(if ($real.Discord){2}else{0})
         Assert-Experience ($ui.SaveReport.IsEnabled -and $ui.Result.Text.EndsWith("$count / $count") -and !$ui.FixAndCheck.IsVisible) "Network check $($ui.Result.Text) $($ui.NextStep.Text)"
         Assert-Experience (!$ui.TestDetails.IsExpanded -and (Get-PanelField report).Count -eq $count) 'Details'
         $ui.TestDetails.IsExpanded = $true
@@ -155,6 +177,12 @@ try {
         Wait-PanelCondition { $ui.SaveReport.IsVisible }
         Assert-Experience ($ui.SaveReport.IsVisible -and $ui.TestRows.Children.Count -eq $count) 'Show results'
         "PASS  $($ui.Result.Text) $($ui.VpnStatus.Text)"
+        Invoke-TestClick $ui.ComparePaths
+        Wait-PanelCondition { !(Get-PanelField checking) }
+        $lines=Get-PanelField report
+        Assert-Experience ($ui.Result.Text.Contains('JosqueDPI') -and $lines.Count -eq $count -and
+            @($lines | Where-Object {$_ -match 'JosqueDPI' -and $_ -match 'Direct|Doğrudan'}).Count -eq $count) 'Separate direct and routed results'
+        "PASS  $count comparisons"
     }
 } finally {
     Close-PanelTest

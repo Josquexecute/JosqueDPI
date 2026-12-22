@@ -6,6 +6,13 @@ using System.Text;
 
 internal static class Maintenance
 {
+    sealed class SocksTest : MemoryStream
+    {
+        internal readonly MemoryStream Output = new MemoryStream();
+        internal SocksTest(byte[] reply) : base(reply) { }
+        public override void Write(byte[] buffer, int offset, int count) { Output.Write(buffer, offset, count); }
+        protected override void Dispose(bool disposing) { if (disposing) Output.Dispose(); base.Dispose(disposing); }
+    }
     sealed class SystemFixture : ISystemHost
     {
         internal DnsRule Owned;
@@ -67,6 +74,38 @@ internal static class Maintenance
     }
     static void Run()
     {
+        var entries = AppRules.ForUser(new[] { @"C:\Test\Brave.exe", @"C:\Test\Other.exe" });
+        var old = entries.ToBytes();
+        Check(!Encoding.UTF8.GetString(old).Contains("Countries") && entries.Country(@"C:\Test\Other.exe")==0,
+            "existing automatic list stays local");
+        entries.SetCountry(@"C:\TEST\brave.exe", 1);
+        var parsed = AppRules.Parse(entries.ToBytes());
+        Check(parsed.NeedsConsent(null) && parsed.NeedsConsent(AppRules.Parse(old)) && !parsed.NeedsConsent(entries),
+            "separate consent required to enable Tor");
+        Check(parsed.Country(@"C:\Test\Brave.exe")==1 && parsed.Country(@"C:\Test\Other.exe")==0 &&
+            parsed.Country(@"C:\Test\not-saved.exe")==-1, "select by path");
+        entries.SetCountry(@"C:\Test\Brave.exe", 0);
+        Check(old.SequenceEqual(entries.ToBytes()), "restore exact legacy rules");
+        foreach (string invalid in new[] { "", "00", "01a", "77", "1", "8x" })
+        {
+            entries.Countries = invalid;
+            try { AppRules.Parse(entries.ToBytes()); throw new Exception("Invalid country accepted"); }
+            catch (InvalidDataException) { Check(true, "invalid country rejected"); }
+        }
+        Check(CountryExits.Arguments(1, 65520, @"C:\Test App").Contains("--ExitNodes {nl}"), "country selection");
+        byte[] name = Encoding.ASCII.GetBytes("example.com");
+        var reply = new byte[] {5,0,5,0,0,1,127,0,0,1,1,187};
+        using (var wire = new SocksTest(reply))
+        {
+            CountryExits.Handshake(wire, "example.com");
+            Check(wire.Output.ToArray().SequenceEqual(new byte[]{5,1,0,5,1,0,3,11}.Concat(name).Concat(new byte[]{1,187})),
+                "remote DNS and HTTPS port");
+        }
+        foreach (byte[] failure in new[] { new byte[]{5,255}, new byte[]{5,0,5,5}, reply.Take(9).ToArray() })
+        {
+            try { using(var wire = new SocksTest(failure)) CountryExits.Handshake(wire,"example.com"); throw new Exception("Invalid exit"); }
+            catch (IOException) { Check(true, "broken SOCKS response fails closed"); }
+        }
         string panel = "\"" + WindowsHost.Exe + "\"";
         string proxy = panel + " --chromium \"C:\\Örnek Program\\brave.exe\" --standard";
         Check(WindowsHost.KeepManualProxy(Change.Install, proxy) &&

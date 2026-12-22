@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <strong>2.1.0</strong> · Windows 10 (1809+) ve 11 · Türkçe &amp; English<br>
+  <strong>2.2.0</strong> · Windows 10 (1809+) ve 11 · Türkçe &amp; English<br>
   <a href="docs/english.md">English guide</a> · <a href="docs/kullanim.md">Kullanım kılavuzu</a> · <a href="docs/testler.md">Testler</a>
 </p>
 
@@ -40,7 +40,17 @@ Kurucu projenin kendi sertifikasıyla imzalıdır. Windows **Bilinmeyen Yayımc�
   <img src="docs/brave.png" width="690" alt="Bağlantı ekranında kayıtlı Brave ve Her açılışta yönlendir anahtarı.">
 </p>
 
-**Otomatik mod** Windows x64’te [WinDivert 2.2.2-A](https://github.com/basil00/WinDivert/releases/tag/v2.2.2) sürücüsü ve iki yardımcı hizmet kullanır. Ayrı onay ve yönetici izni gerekir. Yalnızca seçtiğiniz EXE’lerin yeni HTTPS bağlantıları hedeflenir. İnternette görünen IP adresiniz ve ülkeniz değişmez. Ses ve oyun için UDP tüneli sağlanmaz.
+**Otomatik mod** Windows x64’te [WinDivert 2.2.2-A](https://github.com/basil00/WinDivert/releases/tag/v2.2.2) ve iki yardımcı hizmet kullanır. Yönetici izni gerekir. Yalnızca seçtiğiniz EXE’lerin yeni HTTPS bağlantıları hedeflenir. Varsayılan ayarla IP adresiniz aynı kalır.
+
+## Ülke seçmek isterseniz
+
+**Bağlantı → Yönet ve ülke seç → Hollanda → Kaydet**. Onay verdikten sonra uygulamayı tamamen kapatıp tekrar açın. Eski ayara dönmek için **Kapalı · Kendi IP adresim** seçeneğini kaydedin.
+
+Bu ücretsiz **beta** özelliği ayrı onayla [Tor](https://www.torproject.org/) kullanır. Yalnızca desteklenen HTTPS bağlantılarını kapsar. UDP, sesli sohbet ve oyun trafiği normal IP adresinizi kullanabilir. Hız ve ülke garantisi yoktur. [Kapsam ve test durumu](docs/kullanim.md#ülke-seçimi-beta)
+
+## Bağlantıyı karşılaştırmak için
+
+**Bağlantı kontrolü → Bağlantıları karşılaştır** ile seçili sitelerden kaçının doğrudan ve JosqueDPI ile yanıt verdiğini görebilirsiniz. Discord açıksa iki güncelleme listesi de doğrulanır.
 
 **Sürücüsüz** kullanmak için anahtarı kapalı bırakın. Uyumlu uygulamaları JosqueDPI’deki **Başlat** ile açabilirsiniz.
 
@@ -53,7 +63,7 @@ Bir adresi tüm programlarda kullanmak için **Adres seç**, **Site ekle** veya 
 <p align="center">
   <a href="docs/kullanim.md#güncelleme-ve-geri-dönüş">Güncelleme ve geri dönüş</a> ·
   <a href="docs/kullanim.md#kaldırma">Kaldırma</a> ·
-  <a href="GELISTIRME-NOTLARI.md">Planlanan özellikler</a> ·
+  <a href="GELISTIRME-NOTLARI.md">Geliştirme notları</a> ·
   <a href="LICENSE">MIT lisansı</a>
 </p>
 

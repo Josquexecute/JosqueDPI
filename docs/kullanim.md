@@ -1,4 +1,4 @@
-# JosqueDPI 2.1 kullanım kılavuzu
+# JosqueDPI 2.2 kullanım kılavuzu
 
 [Windows için indir](https://raw.githubusercontent.com/Josquexecute/JosqueDPI/main/windows/JosqueDPI-Setup.exe) · [English](english.md) · [Kullanım koşulları](../KULLANIM-KOSULLARI.txt)
 
@@ -34,15 +34,36 @@ Aynı sunucuyu birden fazla site kullanabilir. Yalnızca tanıdığınız adresl
 1. **Uygulama ekle → Brave**’e basın. Kayıt **Bağlantı** ve **Tek uygulama** ekranlarında kalır. Önceden eklediğiniz programlar otomatik görünür.
 2. **Bağlantı → Her açılışta yönlendir** anahtarını açın. Açıklamayı okuyup WinDivert kurulumunu kabul ediyorsanız onaylayın. Windows yönetici izni ister.
 3. Brave’i kapatıp normal simgesinden açın. Yeni bağlantılarda otomatik yönlendirme uygulanır. Paneli açık tutmanız gerekmez.
-4. **Yönet → Listeden çıkar** ile bir programı kaldırabilirsiniz. Otomatik mod açıkken yeni bir EXE eklemek veya kaldırmak da yönetici izni gerektirir.
+4. **Yönet ve ülke seç → Listeden çıkar** ile bir programı kaldırabilirsiniz. Otomatik mod açıkken yeni bir EXE eklemek veya kaldırmak da yönetici izni gerektirir.
 
-**Açıldığını nasıl anlarım?** Bağlantı ekranında **WinDivert açık** ve Brave’in altında **Kendi simgesinden açabilirsiniz** yazılarını arayın. Bu ifadeler otomatik modun hazır olduğunu gösterir. Bir IP kontrol sitesinde aynı IP adresini görmeniz normaldir.
+**Açıldığını nasıl anlarım?** Bağlantı ekranında **WinDivert açık** ve Brave’in altında **Kendi simgesinden açabilirsiniz** yazılarını arayın. Ülke seçimi kapalıyken bir IP kontrol sitesinde aynı IP adresini görmeniz normaldir.
 
 ![Brave listede ve Her açılışta yönlendir anahtarı açık](brave.png)
 
 **Otomatik modu açarken zaman aşımı olursa** uygulamanın yanında “Yalnızca Başlat ile” yazıyorsa otomatik mod devreye girmemiştir. Bir oyun açıksa normal şekilde kapattıktan sonra yeniden deneyin. Güvenlik yazılımını veya VPN’i kapatmanız gerekmez. Sorun sürerse desteklenen uygulamalar için **Başlat** düğmesini kullanabilirsiniz.
 
 Anahtar kapalıyken **Başlat** ile açılan uyumlu uygulama ve alt işlemleri yerel proxy ayarını alır. Bazı programlar bu ayarı yok sayabilir. Bilgisayar genelindeki adresler ayrı çalışır.
+
+### Ülke seçimi (beta)
+
+1. **Bağlantı** ekranında uygulamanın yanındaki **Yönet ve ülke seç** düğmesine basın. Gerekirse **Otomatik yönlendirmeyi aç** düğmesini kullanın.
+2. Listeden Hollanda, Almanya, Fransa, Birleşik Krallık, ABD veya İsviçre’yi seçin. **Kaydet**’e basın ve izin metnini okuyun.
+3. Onaylarsanız ilk kullanımda Tor Project’in yaklaşık 24 MB’lık paketi indirilir. Uygulamayı tamamen kapatıp kendi simgesinden açın. İlk bağlantı zaman alabilir.
+4. Kapatmak için **Kapalı · Kendi IP adresim** seçeneğini kaydedip uygulamayı yeniden açın. **Her açılışta yönlendir** anahtarını kapatırsanız tüm ülke seçimleri kaldırılır.
+
+![Tek uygulama ekranında Brave için Hollanda seçimi](ulke.png)
+
+Ekrandaki ülke, tercih ettiğiniz çıkışı gösterir. Bir sitede görünen konum farklı olabilir. Bu sürümde ülke ayarları ve yerel yönlendirme ayrı ayrı sınandı. Gerçek bir Tor çıkışından görünen IP ve ülke doğrulanmadı.
+
+Ücretsiz Tor ağına hesap açmadan bağlanılır. Belirli bir ülke için kullanılabilir çıkış bulunmayabilir. Bazı siteler Tor bağlantılarını engeller. Operatörünüz Tor kullanımını görebilir. Yakalanan bağlantı Tor’a ulaşamazsa istek kesilir. Diğer EXE’ler, kapsama girmeyen adresler, DNS, UDP, WebRTC, oyun ve ses trafiği gerçek IP adresinizi gösterebilir. Özellik anonimlik sağlamaz.
+
+### Bağlantıları karşılaştırma
+
+**Bağlantı kontrolü → Bağlantıları karşılaştır** düğmesi seçili siteleri aynı HTTPS isteğiyle iki yoldan dener. Doğrudan istekte şifreli DNS’ten alınan sunucu IP’si kullanılır. Bu sırada siteler normal çıkış adresinizi görür. Mevcut ağ ve VPN ayarlarınız korunur. Sonuçlar site kurallarını gösterir. Bir uygulamanın Tor çıkışını ölçmez.
+
+**Teknik ayrıntılar** bölümünde her hedefin sürelerini görebilirsiniz. Normal sitelerde HTTP 403 veya 404 sunucuya erişildiğini gösterir. Discord güncelleme listeleri için HTTP 200, sürüm bilgisi ve bir HTTPS indirme adresi gerekir. Discord güncellemesi indirilmez.
+
+![JosqueDPI ve doğrudan bağlantı sonuçlarının örneği](karsilastirma.png)
 
 ### Otomatik modun kapsamı
 
@@ -90,6 +111,6 @@ Yedek varsa **Ayarlar → Önceki sürüme dön** seçeneğinde sürüm numaras�
 - `hosts` uyumluluğu ayrıca açılırsa önce yedek alınır. Yalnızca JosqueDPI’nin işaretli bölümü yönetilir. Başka bir kayıtla çakışma veya daha önce eklenen bölümde bir değişiklik saptanırsa işlem durur.
 - Sistem ayarları, yerel ağ kimliklerinin özetleri, günlükler ve yönetici yedekleri `%ProgramData%\JosqueDPI` altındadır. Kişisel tercihler ve uygulama listesi `%LOCALAPPDATA%\JosqueDPI` altında saklanır. Raporlar otomatik gönderilmez.
 
-JosqueDPI seçili HTTPS trafiği için tasarlanmıştır. IP adresinizi gizlemez, HTTPS içeriğini çözmez, oyun veya ses için UDP tüneli oluşturmaz. DNS kuralları aynı adreslerde 443 dışındaki bağlantıları etkileyebilir. Uygulamanın kendi DNS’i, şifreli sunucu adı (ECH), ağ politikaları veya farklı protokoller erişimi sınırlayabilir.
+JosqueDPI seçili HTTPS trafiği için tasarlanmıştır. HTTPS içeriğini çözmez, oyun veya ses için UDP tüneli oluşturmaz. DNS kuralları aynı adreslerde 443 dışındaki bağlantıları etkileyebilir. Uygulamanın kendi DNS’i, şifreli sunucu adı (ECH), ağ politikaları veya farklı protokoller erişimi sınırlayabilir.
 
 [Derleme ve testler](testler.md) · [Kaynak alınan EMYDPI sürümü](https://github.com/yigitislamoglu/EMYDPI/commit/85c8dd990fb6c518473856e6caf8ec7a06c1cac7) · [MIT lisansı](../LICENSE)

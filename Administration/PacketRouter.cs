@@ -30,7 +30,7 @@ internal sealed class PacketRouter : IDisposable
     readonly RouteTable routes;
     readonly int port;
     readonly Thread thread;
-    readonly Func<IPEndPoint, IPEndPoint, bool, bool> select;
+    readonly Func<IPEndPoint, IPEndPoint, bool, int> select;
     readonly IntPtr device;
     volatile bool stopping;
     internal volatile bool Failed;
@@ -52,17 +52,18 @@ internal sealed class PacketRouter : IDisposable
         finally { WinDivertClose(h); }
     }
 
-    internal PacketRouter(RouteTable table, int listener, Func<int, bool> match)
+    internal PacketRouter(RouteTable table, int listener, Func<int, int> match)
     {
         routes = table;
         port = listener;
         select = delegate(IPEndPoint from, IPEndPoint to, bool udp)
         {
             int pid = SocketOwner.Find(from, to, udp);
-            if (pid <= 0 || !match(pid)) return false;
+            int country = pid <= 0 ? -1 : match(pid);
+            if (country < 0) return -1;
             if (udp) Interlocked.Increment(ref Quic);
             else Interlocked.Increment(ref Connections);
-            return true;
+            return country;
         };
 
         // Capture only outbound web traffic. Do not divert return traffic, VPN addresses or other loopback ports.
