@@ -175,6 +175,15 @@ try {
         Assert-Experience ($script:torConsent -and $item.Country -eq 8 -and $item.Guarded -and !$item.Paused -and
             $ui.HomeApps.Items[0].Paused -and !$ui.HomeApps.Items[0].Country) 'Only selected app uses automatic Tor'
         $connected=[IO.File]::ReadAllText($appRules)
+        $timer=Get-PanelField statusTimer
+        Assert-Experience $timer.IsEnabled 'Refresh selected mode on visible home page'
+        Invoke-TestClick $ui.SettingsTab
+        Assert-Experience (!$timer.IsEnabled) 'No refresh on settings'
+        Invoke-TestClick $ui.HomeTab
+        $win.Hide()
+        Assert-Experience (!$timer.IsEnabled) 'No refresh in tray'
+        $win.Show()
+        Assert-Experience $timer.IsEnabled 'Resume refresh when panel opens'
         $item.Automatic=$true
         $script:confirmed=$false
         Click-Connection
@@ -183,6 +192,7 @@ try {
         $item.Automatic=$true
         Click-Connection
         Assert-Experience ($item.Paused -and $item.Guarded -and $item.Country -eq 8) 'Pause keeps settings'
+        Assert-Experience (!$timer.IsEnabled) 'No refresh while paused'
         Click-Connection
         Assert-Experience (!$item.Paused -and [IO.File]::ReadAllText($appRules) -ceq $connected) 'Resume selected app'
         Invoke-TestClick $ui.AutoApps

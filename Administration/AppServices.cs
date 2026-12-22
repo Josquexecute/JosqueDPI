@@ -149,12 +149,28 @@ internal static class AppServices
         using (var ctl = new ServiceController(Router))
         {
             if (ctl.Status == ServiceControllerStatus.Running) ctl.ExecuteCommand(Reload);
-            else ctl.Start();
-            ctl.WaitForStatus(ServiceControllerStatus.Running, TimeSpan.FromSeconds(18));
+            else
+            {
+                try
+                {
+                    ctl.Start();
+                    ctl.WaitForStatus(ServiceControllerStatus.Running, TimeSpan.FromSeconds(18));
+                }
+                catch (System.ServiceProcess.TimeoutException e) { throw StartupError(e); }
+                catch (InvalidOperationException e) { throw StartupError(e); }
+            }
         }
         if (!SpinWait.SpinUntil(() => Ready(rules), TimeSpan.FromSeconds(rules.FastApps.Length == 0 ? 4 : 15)))
             throw new IOException("Uygulama yönlendirmesi hazır değil.");
         using (var ctl = new ServiceController(Worker)) ctl.ExecuteCommand(Reload);
+    }
+
+    static IOException StartupError(Exception cause)
+    {
+        return new IOException(Locale.Pick(
+            "Uygulama hizmeti başlatılamadı. Bir oyun açıksa oyunu kapatıp tekrar deneyin. Güvenlik yazılımını açık bırakın. ",
+            "App routing could not start. If a game is running, close the game and try again. Leave security software on. ") +
+            cause.GetBaseException().Message, cause);
     }
 
     internal static void ChangeRules(string expected, AppRules next, string import = null)

@@ -30,15 +30,20 @@ sealed partial class Dashboard
             Locale.Pick(" · İlk bağlantı ", " · Initial connection ") + fields[1] + " ms";
     }
 
+    readonly DispatcherTimer statusTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
+
+    void ScheduleStatus()
+    {
+        statusTimer.IsEnabled = !closed && window.IsVisible && window.WindowState != WindowState.Minimized &&
+            ui.Home.IsVisible && apps.Any(a => a.Country != 0 && !a.Paused);
+    }
+
     void WatchStatus()
     {
-        var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
-        timer.Tick += delegate {
-            if (!busy && window.IsVisible && ui.Home.IsVisible && apps.Any(a => a.Country != 0 && !a.Paused))
-                RefreshAutomatic();
-        };
-        window.IsVisibleChanged += delegate { if (window.IsVisible) timer.Start(); else timer.Stop(); };
-        window.Closed += delegate { timer.Stop(); };
+        statusTimer.Tick += delegate { if (!busy) RefreshAutomatic(); };
+        ui.Home.IsVisibleChanged += delegate { ScheduleStatus(); };
+        window.StateChanged += delegate { ScheduleStatus(); };
+        window.Closed += delegate { statusTimer.Stop(); };
     }
 
     static string StageProfiles(string[] paths)

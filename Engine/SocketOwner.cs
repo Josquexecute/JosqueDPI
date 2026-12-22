@@ -79,6 +79,9 @@ internal static class SocketOwner
             case "netbird.exe": case "netbird-ui.exe": case "rustdesk.exe":
             case "ssh.exe": case "sshd.exe": case "wiresock.exe": case "wiresock-client.exe":
             case "wiresock-service.exe": case "wiresockui.exe": case "wiresockvpnclient.exe":
+            case "easyanticheat.exe": case "easyanticheat_eos.exe": case "beservice.exe":
+            case "beservice_x64.exe": case "vgc.exe": case "vgtray.exe": case "faceitservice.exe":
+            case "eaanticheat.gameservice.exe": case "eaanticheat.gameservicelauncher.exe":
             case "josquetunnel.exe": case "tor.exe": case "josquedpi.exe": return true;
             default: return false;
         }

@@ -12,10 +12,11 @@ using System.Runtime.InteropServices;
 using System.Security.Authentication;
 using System.Text;
 using System.Threading;
+using System.Threading.Tasks;
 
 public static class JosqueProxy
 {
-    public const string Version = "4.0.1";
+    public const string Version = "4.0.2";
     static readonly object LogLock = new object();
     static string LogPath, StatePath;
     static string networkKey, historyPath;
@@ -140,8 +141,8 @@ public static class JosqueProxy
             Listener.ExclusiveAddressUse = true;
             Listener.Start(256);
             if (!application) StartDns(JosqueRoutes.Address);
-            NetworkChange.NetworkAddressChanged += delegate { OnNetworkChanged(); };
-            NetworkChange.NetworkAvailabilityChanged += delegate { OnNetworkChanged(); };
+            NetworkChange.NetworkAddressChanged += OnNetworkChanged;
+            NetworkChange.NetworkAvailabilityChanged += OnNetworkChanged;
             if (target != null && Socket.OSSupportsIPv6)
             {
                 V6Listener = new TcpListener(IPAddress.IPv6Loopback, port);
@@ -160,6 +161,13 @@ public static class JosqueProxy
     public static void Stop()
     {
         Stopped = true;
+        NetworkChange.NetworkAddressChanged -= OnNetworkChanged;
+        NetworkChange.NetworkAvailabilityChanged -= OnNetworkChanged;
+        lock (StateLock)
+        {
+            if (pendingNetwork != null) pendingNetwork.Dispose();
+            pendingNetwork = null;
+        }
         if (Listener != null) Listener.Stop();
         if (V6Listener != null) V6Listener.Stop();
         if (Dns != null) Dns.Close();
@@ -179,36 +187,40 @@ public static class JosqueProxy
                 client.Close();
                 continue;
             }
-            var worker = new Thread(delegate(object state)
-            {
-                try { Handle(state); }
-                finally { ((TcpClient)state).Close(); Connections.Release(); }
-            }, 256 * 1024) { IsBackground = true };
+            // Handshakes may block on DNS or Tor. The relay releases this thread once connected.
+            var worker = new Thread(Handle, 256 * 1024) { IsBackground = true };
             worker.Start(client);
         }
     }
 
     static int netVersion = 0;
-    static void OnNetworkChanged()
+    static Timer pendingNetwork;
+    static void OnNetworkChanged(object sender, EventArgs args)
     {
-        // aynı değişiklik için art arda birçok olay gelir: sonuncusundan 2 sn sonra bir kez işle
-        int my = Interlocked.Increment(ref netVersion);
-        ThreadPool.QueueUserWorkItem(delegate
+        // Coalesce Wi-Fi/VPN events without keeping a thread asleep for each one.
+        lock (StateLock)
         {
-            Thread.Sleep(2000);
-            if (Stopped || my != netVersion) return;
-            lock (HostLearned)
-            {
-                HostLearned.Clear();
-                for (int i = 0; i < FailStreak.Length; i++) FailStreak[i] = 0;
-            }
-            lock (Cache) Cache.Clear();
-            GoodResolver = 0;
-            if (Mode == "auto") LoadLearned(my);
-            if (Stopped || my != netVersion) return;
-            LogOnce("net", 10, "[i] Ağ değişti (Wi-Fi, modem veya VPN). Bağlantı yeniden kontrol ediliyor.");
-            if (TestHost != null && Mode == "auto") Tune();
-        });
+            if (Stopped) return;
+            if (pendingNetwork != null) pendingNetwork.Dispose();
+            pendingNetwork = new Timer(RefreshNetwork, Interlocked.Increment(ref netVersion), 2000, Timeout.Infinite);
+        }
+    }
+
+    static void RefreshNetwork(object version)
+    {
+        int my = (int)version;
+        if (Stopped || my != netVersion) return;
+        lock (HostLearned)
+        {
+            HostLearned.Clear();
+            Array.Clear(FailStreak, 0, FailStreak.Length);
+        }
+        lock (Cache) Cache.Clear();
+        GoodResolver = 0;
+        if (Mode == "auto") LoadLearned(my);
+        if (Stopped || my != netVersion) return;
+        LogOnce("net", 10, "[i] Ağ değişti (Wi-Fi, modem veya VPN). Bağlantı yeniden kontrol ediliyor.");
+        if (TestHost != null && Mode == "auto") Tune();
     }
 
     static void LoadLearned(int generation)
@@ -1104,7 +1116,7 @@ public static class JosqueProxy
     }
 
     // ================= bağlantı =================
-    static void Handle(object o)
+    static async void Handle(object o)
     {
         int generation = netVersion;
         TcpClient client = (TcpClient)o;
@@ -1146,7 +1158,7 @@ public static class JosqueProxy
                 server = ExitSocket(country, host);
                 if (server == null) return;
                 SendHello(server, "plain", hdr, body, nameOff, nameLen);
-                Relay(client, cs, server, null, 0);
+                await Relay(client, cs, server, null, 0).ConfigureAwait(false);
                 return;
             }
             if (requested != null && TestHost == null) Interlocked.CompareExchange(ref TestHost, host, null);
@@ -1232,38 +1244,45 @@ public static class JosqueProxy
             }
 
             Log("[+] " + svc + ": bağlandı · " + Strategies[used] + " · " + sw.ElapsedMilliseconds + " ms");
-            Relay(client, cs, server, first, firstLen);
+            await Relay(client, cs, server, first, firstLen).ConfigureAwait(false);
         }
         catch { }
         finally
         {
-            client.Close();
-            if (server != null) server.Close();
+            try { client.Close(); }
+            finally
+            {
+                try { if (server != null) server.Close(); }
+                finally { Connections.Release(); }
+            }
         }
     }
 
-    static void Relay(TcpClient client, NetworkStream cs, Socket server, byte[] first, int firstLen)
+    static async Task Relay(TcpClient client, NetworkStream cs, Socket server, byte[] first, int firstLen)
     {
         server.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.KeepAlive, true);
         client.Client.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.KeepAlive, true);
         NetworkStream ss = new NetworkStream(server, true);
         if (firstLen > 0) cs.Write(first, 0, firstLen);
         Socket cliSock = client.Client;
-        Thread up = new Thread(delegate () { Pump(cs, ss, server, cliSock); }, 256 * 1024);
-        up.IsBackground = true;
-        up.Start();
-        Pump(ss, cs, cliSock, server);
-        up.Join(2000);
+        var up = Pump(cs, ss, server, cliSock);
+        await Pump(ss, cs, cliSock, server).ConfigureAwait(false);
+        if (!up.IsCompleted) await Task.WhenAny(up, Task.Delay(2000)).ConfigureAwait(false);
     }
 
-    static void Pump(Stream from, Stream to, Socket toSock, Socket fromSock)
+    static async Task Pump(Stream from, Stream to, Socket toSock, Socket fromSock)
     {
-        byte[] buf = new byte[64 * 1024];
+        // Keep idle sockets small. Grow once when a transfer fills the first buffer.
+        byte[] buf = new byte[4096];
         bool clean = false;
         try
         {
             int n;
-            while ((n = from.Read(buf, 0, buf.Length)) > 0) to.Write(buf, 0, n);
+            while ((n = await from.ReadAsync(buf, 0, buf.Length).ConfigureAwait(false)) > 0)
+            {
+                await to.WriteAsync(buf, 0, n).ConfigureAwait(false);
+                if (n == buf.Length && buf.Length == 4096) buf = new byte[64 * 1024];
+            }
             clean = true;
         }
         catch { }

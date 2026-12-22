@@ -99,7 +99,9 @@ internal static partial class Maintenance
             catch (InvalidDataException) { Check(true, "bad state rejected"); }
         }
         Check(!CountryExits.Arguments(AppRules.TorAuto, 65520, @"C:\Test").Contains("--ExitNodes"), "automatic Tor exit");
-        Check(new[] { "netbird", "RustDesk", "ssh", "sshd", "WireSock-Client", "Tor", "JosqueTunnel", "JosqueDPI" }
+        Check(new[] { "netbird", "RustDesk", "ssh", "sshd", "WireSock-Client", "Tor", "JosqueTunnel", "JosqueDPI",
+            "EasyAntiCheat", "EasyAntiCheat_EOS", "BEService", "BEService_x64", "vgc", "vgtray",
+            "FACEITService", "EAAntiCheat.GameService", "EAAntiCheat.GameServiceLauncher" }
             .All(name => SocketOwner.Reserved(@"C:\Test\" + name + ".exe")) && !SocketOwner.Reserved("brave.exe"), "reserved tools");
         Check(PacketRouter.Pool.Best(new[] { 0,90,25 }) == 2 && PacketRouter.Pool.Best(new[] { 0,0 }) == -1, "only authenticated candidates");
         byte[] random = new byte[64];

@@ -169,6 +169,7 @@ sealed partial class Dashboard
             ui.HomeApps.Items.Refresh();
         }
         ShowCountry();
+        ScheduleStatus();
     }
 
     async Task<bool> ApplyAutomatic(AppRules old, AppRules next, bool accepted = false, string import = null)

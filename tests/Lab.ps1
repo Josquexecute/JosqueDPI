@@ -15,7 +15,7 @@ function Invoke-LabCase([string]$Name,[string]$Script,[string[]]$Options=@()) {
     $code=$LASTEXITCODE
     $results.Add([pscustomobject]@{test=$Name; exitCode=$code; ms=$watch.ElapsedMilliseconds})
     if($code -ne 0){throw "$Name failed ($code)"}
-    $lines | Where-Object {$_ -match '^(PASS|ok\s)'}
+    $lines | Where-Object {$_ -match '^(PASS|LOAD |ok\s)'}
     "PASS  $Name ($($watch.ElapsedMilliseconds) ms)"
 }
 

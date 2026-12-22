@@ -15,10 +15,14 @@ foreach ($file in @(Get-ChildItem -LiteralPath $root,$PSScriptRoot -File -Filter
 $targets = if ([Environment]::Is64BitOperatingSystem) { @('x64','x86') } else { @('x86') }
 foreach ($platform in $targets) {
     $runner = Join-Path $output "core-$platform.exe"
-    & $compiler /nologo /target:exe /main:Core /optimize+ /warnaserror+ "/platform:$platform" /reference:System.Management.dll /reference:System.ServiceProcess.dll /reference:System.Web.Extensions.dll /reference:System.Windows.Forms.dll "/out:$runner" @src (Join-Path $PSScriptRoot 'Core.cs')
+    & $compiler /nologo /target:exe /main:Core /optimize+ /warnaserror+ "/platform:$platform" /reference:System.Management.dll /reference:System.ServiceProcess.dll /reference:System.Web.Extensions.dll /reference:System.Windows.Forms.dll "/out:$runner" @src (Join-Path $PSScriptRoot 'Core.cs') (Join-Path $PSScriptRoot 'Relay.cs')
     if ($LASTEXITCODE -ne 0) { throw 'Test kodu derlenemedi.' }
     & $runner
     if ($LASTEXITCODE -ne 0) { throw "$platform denetimleri başarısız." }
+    if ($platform -eq 'x64') {
+        & $runner --relay
+        if ($LASTEXITCODE -ne 0) { throw 'Aktarım testi başarısız.' }
+    }
 }
 $assembly = [Reflection.Assembly]::LoadFrom((Join-Path $root 'bin\JosqueDPI.exe'))
 # Exercise the actual Windows provider without touching any DNS rules. For no matches it can

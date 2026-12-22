@@ -6,7 +6,7 @@ using System.Net.Sockets;
 using System.Reflection;
 using System.Text;
 
-static class Core
+static partial class Core
 {
     static int cases;
     static void AutomaticFlows()
@@ -169,8 +169,9 @@ static class Core
         finally { exit.Stop(); JosqueProxy.Stop(); }
     }
 
-    static void Main()
+    static void Main(string[] args)
     {
+        if (args.Length == 1 && args[0] == "--relay") { RelayLoad(); return; }
         AutomaticFlows();
         CountryRoute();
         var fresh = Settings.Parse(Settings.NewInstallation(true, false).ToJson());

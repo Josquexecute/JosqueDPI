@@ -17,8 +17,9 @@ sealed partial class Dashboard
         public string Name { get { return System.IO.Path.GetFileName(Path); } }
         [ScriptIgnore]
         public string Label { get { return AppChoice.LabelFor(Path); } }
+        System.Windows.Media.ImageSource icon;
         [ScriptIgnore]
-        public System.Windows.Media.ImageSource Icon { get { return AppChoice.IconFor(Path); } }
+        public System.Windows.Media.ImageSource Icon { get { return icon ?? (icon = AppChoice.IconFor(Path)); } }
         [ScriptIgnore]
         public string StartLabel { get { return Locale.Pick(Label + " başlat", "Start " + Label); } }
         [ScriptIgnore]

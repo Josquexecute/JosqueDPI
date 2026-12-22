@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <strong>4.0.1</strong> · Windows 10 (1809+) ve 11 · Türkçe &amp; English<br>
+  <strong>4.0.2</strong> · Windows 10 (1809+) ve 11 · Türkçe &amp; English<br>
   <a href="docs/english.md">English guide</a> · <a href="docs/kullanim.md">Kullanım kılavuzu</a> · <a href="docs/testler.md">Testler</a>
 </p>
 
@@ -54,7 +54,7 @@ Kurucu projenin kendi sertifikasıyla imzalıdır. Windows **Bilinmeyen Yayımc�
 | **Hızlı** · Beta | **Ücretsiz profil al** ile kılavuzu açın. Kendi WireGuard profillerinizden 1–4 tanesini **Profil seç** ile ekleyin. Bağlantı kurulamazsa otomatik olarak tekrar denenir. |
 | **Gizli** · Beta | Örneğin **Hollanda → Kaydet** ile uygun yeni HTTPS bağlantılarını ücretsiz Tor ağına gönderin. |
 
-Hızlı mod tanınan TCP ve UDP bağlantılarını kapsar. Yerel testten geçti. Gerçek VPN sunucusunda hız ve ping henüz ölçülmedi. Sistem DNS’i ve bazı bağlantılar normal IP adresinizi kullanabilir. [Kapsam ve sınırlar](docs/kullanim.md#hızlı-mod-beta)
+Hızlı mod tanınan TCP ve UDP bağlantılarını kapsar. [WireGuard demo sunucusuyla yapılan ölçümde](docs/testler.md#402-performans-ve-uyumluluk) tünel, doğrudan bağlantıdan daha yavaştı. Sonuç seçtiğiniz sunucuya ve ağa bağlıdır. Sistem DNS’i ve bazı bağlantılar normal IP adresinizi kullanabilir. [Kapsam ve sınırlar](docs/kullanim.md#hızlı-mod-beta)
 
 ## Windows açıldığında
 

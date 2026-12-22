@@ -2,6 +2,8 @@
 
 [Download JosqueDPI-Setup.exe](https://raw.githubusercontent.com/Josquexecute/JosqueDPI/main/windows/JosqueDPI-Setup.exe) · [Terms](../TERMS.en.txt) · [Türkçe](kullanim.md)
 
+Version 4.0.2 reduces memory use for idle connections and stops status polling when the panel is hidden. [Benchmark results](testler.md#402-performans-ve-uyumluluk) include a remote WireGuard demo server. The demo was slower than the direct connection. Game compatibility depends on the game and its security software.
+
 Version 4.0.1 refreshes the route when a new connection reuses a port after an exit country or adapter change. [Scenario tests](testler.md#senaryo-testleri) cover both IPv4 and IPv6.
 
 ## Get started
@@ -38,7 +40,7 @@ Choose **Connection → Mode and country → Fast**. **Get free profile** opens 
 
 WinDivert filters public TCP and UDP traffic. Recognized connections for your chosen app use WireGuard and do not fall back to a direct connection if the peer is silent. This requires a running driver and service. Windows DNS, LAN, other processes, unidentified connections, fragments and some IPv6 headers are excluded. Your IP can be exposed. Windows encrypts the imported copy. Save **Normal** to remove it or replace it. Turning automatic routing off removes all imported copies.
 
-Use one peer per file, a numeric IPv4 endpoint, an IPv4 tunnel address and a default IPv4 route. IPv6 requires a tunnel address and `::/0`. Otherwise identified public IPv6 traffic is blocked. Profile DNS and scripts are not applied. Up to eight distinct profiles can run at once. Tests used local peers only.
+Use one peer per file, a numeric IPv4 endpoint, an IPv4 tunnel address and a default IPv4 route. IPv6 requires a tunnel address and `::/0`. Otherwise identified public IPv6 traffic is blocked. Profile DNS and scripts are not applied. Up to eight distinct profiles can run at once. Local tests cover profile selection. The separate remote test used the bundled tunnel helper without the Windows packet filter.
 
 ## Optional country selection (beta)
 

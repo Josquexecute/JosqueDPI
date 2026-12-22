@@ -46,6 +46,8 @@ Aynı sunucuyu birden fazla site kullanabilir. Yalnızca tanıdığınız adresl
 
 ![Brave listede ve Her açılışta yönlendir anahtarı açık](brave.png)
 
+**Oyun ve anti-cheat uyumu** — JosqueDPI bilinen bazı oyun koruma hizmetlerini uygulama yönlendirmesi dışında tutar. WinDivert sistem genelinde çalıştığı için bir oyun sürücüyü kabul etmeyebilir. Sorun yaşarsanız oyunu normal şekilde kapatın ve sürücüsüz site kurallarını kullanın. Otomatik yönlendirmeyi kapatmak, içe aktarılan WireGuard kopyalarını siler. Kendi `.conf` dosyanızı saklayın. Güvenlik yazılımını açık bırakın.
+
 **Otomatik modu açarken zaman aşımı olursa** uygulamanın yanında “Yalnızca Başlat ile” yazıyorsa otomatik mod devreye girmemiştir. Bir oyun açıksa normal şekilde kapattıktan sonra yeniden deneyin. Güvenlik yazılımını veya VPN’i kapatmanız gerekmez. Sorun sürerse desteklenen uygulamalar için **Başlat** düğmesini kullanabilirsiniz.
 
 Anahtar kapalıyken **Başlat** ile açılan uyumlu uygulama ve alt işlemleri yerel proxy ayarını alır. Bazı programlar bu ayarı yok sayabilir. Bilgisayar genelindeki adresler ayrı çalışır.

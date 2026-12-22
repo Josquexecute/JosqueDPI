@@ -4,10 +4,10 @@
 
 ## İndirilen dosyayı kontrol etme
 
-4.0.1 kurucusunun adı `JosqueDPI-Setup.exe`. Dosyanın SHA-256 özeti aşağıdadır.
+4.0.2 kurucusunun adı `JosqueDPI-Setup.exe`. Dosyanın SHA-256 özeti aşağıdadır.
 
 ```text
-5B933709CA5C577E9C4ECD9BE2E159E12B1246C9D04856A16A20AC4ABE4C0518
+4645E8A9AED2047CFAF473CD875B6C5AAECE5948F6BDB82C6D5ED155437533AA
 ```
 
 İndirdiğiniz klasörde PowerShell’i açıp şu komutu çalıştırabilirsiniz.
@@ -25,6 +25,33 @@ CEF9E8A19AED59E3310E504FDE0B78DD7DCCE978B19537E1935A1BAB8AC10D12
 ```
 
 Paneldeki güncelleyici `main/windows/current.p7m` dosyasının CMS imzasını uygulamada gömülü sertifikayla kontrol eder. Sadece daha yeni bir sürüm varsa aynı dizindeki kurucuyu indirir. Boyut, SHA-256 ve sürüm uyuşmazsa çalıştırmaz. Güncelleme kontrolü veya indirme başarısız olursa mevcut kurulum çalışmaya devam eder.
+
+## 4.0.2 performans ve uyumluluk
+
+**Yerel aktarım** — Aynı Windows 11 x64 bilgisayarda 4.0.1 ve 4.0.2 aktarım kodlarıyla üçer koşu yapıldı. Test sürecinde 80 yerel bağlantı açıldı. Bir bağlantı üzerinden iki yönde toplam 64 MiB aktarıldı. Diğer bağlantılar açık kaldı. İki yönün bağımsız kapanması ve yanıtların doğru uygulamaya ulaşması denetlendi.
+
+| Ortanca değer | 4.0.1 | 4.0.2 |
+| --- | ---: | ---: |
+| Açık bağlantılarda işlem özel belleği | 69,0 MiB | 18,1 MiB |
+| Fiziksel bellekteki çalışma kümesi | 45,3 MiB | 34,0 MiB |
+| İş parçacığı sayısı | 169 | 16 |
+| Aktarım sırasında CPU süresi | 62,5 ms | 46,9 ms |
+
+Ölçümler test sürecine aittir. CPU süreleri koşular arasında değişti. Tüm bilgisayar için sabit bir kazanç beklenmemelidir. `tests\Lab.ps1` çıktısındaki `LOAD` satırları aynı testi gösterir.
+
+**Uzak WireGuard testi** — [Resmî demo sunucusuna](https://www.wireguard.com/quickstart/#demo-server) üç geçici oturumla bağlanıldı. WireGuard doğrulaması 155, 155 ve 163 ms sürdü. Paketlenmiş JosqueTunnel.exe ile bellekte çalışan bir TCP/IP test istemcisi kullanıldı. Windows rotaları değiştirilmedi. Demo sunucusu deney amaçlıdır. Kişisel trafik gönderilmedi.
+
+Son oturumda aynı Cloudflare hız testi hedefine her yol için üç kez 1 MiB indirme ve 512 KiB yükleme yapıldı. İlk HTTPS isteğinden sonraki üç küçük isteğin süresi de ölçüldü.
+
+| Ortanca değer | Doğrudan | Demo tüneli |
+| --- | ---: | ---: |
+| İndirme | 123,03 Mbps | 23,99 Mbps |
+| Yükleme | 33,65 Mbps | 4,62 Mbps |
+| Küçük HTTPS isteği | 46,2 ms | 203,8 ms |
+
+Bu kısa ölçümler oyun pingini veya hattın maksimum kapasitesini göstermez. Canlı WinDivert ile uçtan uca uygulama yönlendirmesi ve diğer sağlayıcılar bu testin dışındadır.
+
+**Oyunlar** — Kurulu WinDivert sürücüsünün dosya özeti ve Microsoft çekirdek imzası doğrulandı. Easy Anti-Cheat, BattlEye, Vanguard, FACEIT ve EA hizmetlerinin bilinen bazı EXE adlarının seçim dışında kaldığı sınandı. Bu kontrol tüm oyunlarla uyumluluğu garanti etmez. Oyunla eş zamanlı sürücü denemesi yapılmadı.
 
 ## 21–22 Aralık 2026 tarihli yerel sonuçlar
 

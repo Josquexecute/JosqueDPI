@@ -1,5 +1,12 @@
 # JosqueDPI geliştirme notları
 
+## 4.0.2
+
+- Açık bağlantılarda eşzamansız aktarım ve trafiğe göre büyüyen tamponlar kullanılır. Ağ değişimi bildirimleri tek zamanlayıcıda birleştirilir.
+- Simge önbelleği eklendi. Panel gizliyken, küçültüldüğünde ve Bağlantı sayfasından çıkınca durum kontrolü durur.
+- Bazı oyun koruma hizmetleri uygulama seçimi dışında tutulur. Uygulama hizmeti başlatılamadığında izlenebilecek adımlar gösterilir.
+- [Yük testi, uzak WireGuard ölçümleri ve sınırlar](docs/testler.md#402-performans-ve-uyumluluk).
+
 ## 4.0.1
 
 - Uygulama aynı yerel port ve hedefle yeniden bağlanırken önceki ülke veya ağ bağdaştırıcısına ait kayıt artık kullanılmaz. Aynı bağlantı için yinelenen istekler mevcut eşleşmeyi korur.
