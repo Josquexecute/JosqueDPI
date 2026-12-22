@@ -12,4 +12,4 @@
 
 - [x] Altı Tor çıkış tercihini, ayrı onayı ve yerel yönlendirmeye dönüşü ekle.
 - [x] Tor paketini, çevrimdışı ayarları, uygulamaların birbirinden ayrılmasını ve hata durumlarını test et.
-- [ ] Canlı bir Tor bağlantısında Brave’in dış IP adresini ve ülkesini bağımsız olarak doğrula. Aynı anda ikinci bir uygulamanın IP’sini ve VPN bağlantısını karşılaştır.
+- [x] Hollanda seçiliyken Brave’in çıkışını bağımsız olarak doğrula. [Canlı testte](docs/testler.md) Brave ve doğrudan bağlanan ikinci uygulama farklı IP adresleri kullandı. NetBird bağlı kaldı.

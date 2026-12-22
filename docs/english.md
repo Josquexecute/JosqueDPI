@@ -26,7 +26,9 @@ The installer is signed with the project's own certificate. Windows may show an 
 
 On Windows x64, open **Connection → Manage and choose country**, select an app, choose a country and press **Save**. Automatic routing must be on. The first approval downloads the official Tor package (about 24 MB). Quit and reopen the selected app. To go back, save **Off · My IP** and reopen the app. Turning off automatic routing clears all country selections.
 
-The free Tor network does not require an account. You can request the Netherlands, Germany, France, the United Kingdom, the United States or Switzerland. Speed, exit availability and geolocation vary. The setting shows your preference. Actual public Tor exit locations have not been verified for this release.
+The free Tor network does not require an account. You can request the Netherlands, Germany, France, the United Kingdom, the United States or Switzerland. Speed, exit availability and geolocation vary.
+
+To check the result, open [ifconfig.co](https://ifconfig.co/) in the selected browser. In the 2.2.0 test, it reported the Netherlands for Brave and a different IP address for the direct connection. Some sites display a Tor label instead of a country or block Tor connections.
 
 Only eligible new HTTPS connections from the selected executable are sent to Tor. If that exit fails, the intercepted connection is closed. Your ISP may see Tor use. Other traffic, including WebRTC, DNS, UDP and other executables, can reveal your usual IP. This is not an anonymity guarantee.
 

@@ -53,7 +53,9 @@ Anahtar kapalıyken **Başlat** ile açılan uyumlu uygulama ve alt işlemleri y
 
 ![Tek uygulama ekranında Brave için Hollanda seçimi](ulke.png)
 
-Ekrandaki ülke, tercih ettiğiniz çıkışı gösterir. Bir sitede görünen konum farklı olabilir. Bu sürümde ülke ayarları ve yerel yönlendirme ayrı ayrı sınandı. Gerçek bir Tor çıkışından görünen IP ve ülke doğrulanmadı.
+Sonucu görmek için seçtiğiniz tarayıcıda [ifconfig.co](https://ifconfig.co/) adresini açın. 2.2.0 testinde Brave’in ülkesi Hollanda olarak göründü. Doğrudan bağlantının IP adresi farklıydı.
+
+Uygulama seçtiğiniz ülkeyi gösterir. Siteler farklı bir konum veya ülke yerine Tor kodu (`T1`) gösterebilir.
 
 Ücretsiz Tor ağına hesap açmadan bağlanılır. Belirli bir ülke için kullanılabilir çıkış bulunmayabilir. Bazı siteler Tor bağlantılarını engeller. Operatörünüz Tor kullanımını görebilir. Yakalanan bağlantı Tor’a ulaşamazsa istek kesilir. Diğer EXE’ler, kapsama girmeyen adresler, DNS, UDP, WebRTC, oyun ve ses trafiği gerçek IP adresinizi gösterebilir. Özellik anonimlik sağlamaz.
 

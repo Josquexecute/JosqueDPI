@@ -26,13 +26,15 @@ CEF9E8A19AED59E3310E504FDE0B78DD7DCCE978B19537E1935A1BAB8AC10D12
 
 Paneldeki güncelleyici `main/windows/current.p7m` dosyasının CMS imzasını uygulamada gömülü sertifikayla kontrol eder. Sadece daha yeni bir sürüm varsa aynı dizindeki kurucuyu indirir. Boyut, SHA-256 ve sürüm uyuşmazsa çalıştırmaz. Güncelleme kontrolü veya indirme başarısız olursa mevcut kurulum çalışmaya devam eder.
 
-## 21 Aralık 2026 tarihli yerel sonuçlar
+## 21–22 Aralık 2026 tarihli yerel sonuçlar
 
 | Kapsam | Gözlenen sonuç |
 | --- | --- |
 | 2.2.0 · Discord | Bağımsız motorda App ve Phoenix güncelleme listelerindeki sürüm ve HTTPS adresleri doğrulandı. Eksik alanlar, hata sayfası ve yanlış durum kodu reddedildi. |
 | 2.2.0 · Karşılaştırma | Discord ve Roblox birlikte açıkken dokuz hedef için doğrudan ve yönlendirilmiş sonuçlar ayrı ayrı üretildi. Yönlendirilmiş testlerin dokuzu da geçti. Sonuçlar operatöre ve zamana göre değişebilir. |
-| 2.2.0 · Ülke seçimi | Türkçe ve İngilizce arayüzde onay, iptal, uygulama seçimi, hata sonrasında önceki ayar ve kapatma sınandı. Yerel testte HTTPS isteği ve yanıtı seçili çıkışa aktarıldı. Tor üzerinden gerçek dış IP ve ülke henüz doğrulanmadı. |
+| 2.2.0 · Ülke seçimi | Türkçe ve İngilizce arayüzde onay, iptal, uygulama seçimi, hata sonrasında önceki ayar ve kapatma sınandı. Yerel testte HTTPS isteği ve yanıtı seçili çıkışa aktarıldı. |
+| 2.2.0 · Canlı Hollanda çıkışı | 22 Aralık’ta ayrı bir Brave profili ve yönlendirme dışındaki Node.js aynı anda `https://ifconfig.co/json` adresine bağlandı. İki istek de HTTP 200 döndürdü. Dış IP adresleri farklıydı. Brave için hem site hem de Tor’un GeoIP veritabanı Hollanda (`NL`) gösterdi. |
+| 2.2.0 · Güncelleme | Kurulu 2.2.0 site hizmetiyle dokuz bağlantı testi geçti. NetBird bağlantısı korundu. Windows DNS kuralları, bağdaştırıcı DNS ayarları, hosts ve sistem proxy ayarları değişmedi. |
 | 2.1.0 · Normal açılış | Windows 11 x64 üzerinde Brave iki kez geçici bir profille doğrudan açıldı. Proxy parametresi kullanılmadı. Her açılışta yerel HTTPS hizmeti üzerinden `https://example.com/` yanıtı, HTTP 200, başlık ve sayfa içeriği doğrulandı. |
 | 2.1.0 · Uygulama seçimi | Aynı adrese bağlanan iki ayrı test EXE’sinden sadece seçilenin bağlantısı yönlendirildi. Sekiz isteğin tamamı başarılı oldu. Geri döngüde IPv4 ve IPv6 sınandı. |
 | 2.1.0 · WinDivert | Türkçe ve İngilizce panellerde onaylama, reddetme, ekleme, kaldırma ve hata sonrası geri dönüş sınandı. Ayrı test hizmetlerinde listeyi kesintisiz yenileme, boş listeyle durma, yeniden açma ve kaldırma geçti. |
@@ -58,7 +60,9 @@ Bu sonuçlar tek bir bilgisayara ve test sırasındaki ağa aittir. Temiz Window
 
 ### İsteğe bağlı Tor bileşeni
 
-[Tor Expert Bundle 16.0.4](https://dist.torproject.org/torbrowser/16.0.4/) Windows x64 paketinin Tor Browser Developers imzası doğrulandı. Kurulum sırasında arşiv, tor.exe, geoip ve geoip6 için [sabit SHA-256 özetleri](../Administration/TorBundle.cs) kontrol edilir. Değiştirilmiş arşiv reddedildi. Altı ülke ayarı Tor'un çevrimdışı yapılandırma kontrolünden geçti. Canlı çıkış testi tamamlanmadı. Yeni bir paket kullanmadan önce [imzayı doğrulayın](https://support.torproject.org/tbb/how-to-verify-signature/).
+[Tor Expert Bundle 16.0.4](https://dist.torproject.org/torbrowser/16.0.4/) Windows x64 paketinin Tor Browser Developers imzası doğrulandı. Kurulum sırasında arşiv, tor.exe, geoip ve geoip6 için [sabit SHA-256 özetleri](../Administration/TorBundle.cs) kontrol edilir. Değiştirilmiş arşiv reddedildi. Yeni bir paket kullanmadan önce [imzayı doğrulayın](https://support.torproject.org/tbb/how-to-verify-signature/).
+
+Altı ülke ayarı Tor’un çevrimdışı yapılandırma kontrolünden geçti. Canlı çıkış yalnızca Hollanda için sınandı. Cloudflare ve country.is ülke yerine Tor kodu (`T1`) döndürdü. İki konum hizmeti ise Brave isteğine HTTP 403 ve 429 yanıtı verdi. Sonuçlar siteye ve çıkış noktasına göre değişebilir.
 
 ### Bilinen uyumluluk sorunu
 
